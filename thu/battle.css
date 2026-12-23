@@ -353,5 +353,26 @@ main { grid-template-areas: "head head" "stage panel" "roster roster" "fight fig
 .fighter.tired > .face { filter: grayscale(.8) brightness(.75); }
 #f-foe.dazed::before { left: auto; right: 14px; }
 @keyframes dizzy { to { transform: rotate(360deg); } }
-.board-wrap { max-width: max(260px, calc(100dvh - 326px)); }
+.board-wrap { max-width: max(260px, calc(100dvh - 304px)); }
 .fighter .armor { white-space: nowrap; overflow: hidden; }
+.fighter .mp { height: 12px; }
+.fighter .mp span { position: relative; display: block; text-align: center; font-size: 9px; font-weight: 700; line-height: 12px; text-shadow: 0 1px 2px #000; }
+
+/* ---------- khung nhân vật gọn: avatar nhỏ, các thanh chạy hết chiều ngang ---------- */
+#battle .fighter { grid-template-columns: 34px minmax(0, 1fr); gap: 2px 6px; padding: 4px 5px; }
+#battle #f-foe { grid-template-columns: minmax(0, 1fr) 34px; }
+#battle .fighter > .face { width: 34px; height: 34px; grid-row: 1; }
+#battle .fighter > .hp, #battle .fighter > .ar, #battle .fighter > .mp, #battle .fighter > .nu { grid-column: 1 / -1; }
+#battle .fighter > div:not(.face):not(.hp):not(.ar):not(.mp):not(.nu):not(.sockets) { text-align: left; align-self: center; }
+#battle #f-foe > div:not(.face):not(.hp):not(.ar):not(.mp):not(.nu):not(.sockets) { text-align: right; }
+#battle .fighter b { line-height: 15px; }
+#battle .fighter small { line-height: 12px; }
+#battle .fighter .armor { display: inline; margin: 0 4px; font-size: 10px; }
+#battle .fighter > .sockets { position: absolute; top: 3px; right: 4px; display: flex; gap: 2px; }
+#battle #f-foe > .sockets { right: auto; left: 4px; }
+#battle .fighter .sockets button, #battle .fighter .sockets i { width: 15px; height: 15px; font-size: 9px; }
+#battle .fighter .sockets em { font-size: 7px; }
+.fighter .ar { position: relative; height: 12px; border-radius: 6px; overflow: hidden; background: #000a; }
+.fighter .ar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ffe36b, #c8900f); transition: width .3s; }
+.fighter .ar span { position: relative; display: block; text-align: center; font-size: 9px; font-weight: 700; line-height: 12px; text-shadow: 0 1px 2px #000; }
+#f-me.dazed::before, #f-foe.dazed::before { font-size: 20px; top: -4px; }
