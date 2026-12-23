@@ -246,3 +246,8 @@ body main .menubar > button { font-size: 12.5px !important; padding: 0 2px !impo
 .guide .who-rule { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; padding: 8px; border: 1px solid var(--e); border-radius: 12px; background: #00000030; }
 .guide .who-rule .art { width: 46px; height: 46px; flex: none; object-fit: cover; object-position: top; border-radius: 50%; background: var(--e); }
 .guide .who-rule p { margin: 0; font-size: 12.5px; }
+
+/* ---------- nhân vật trên thẻ thở nhẹ (dùng translate/scale để không đụng các hiệu ứng khác) ---------- */
+#battle#battle .fighter > .face > .art { animation: tho 2.6s ease-in-out infinite !important; transform-origin: 50% 100%; }
+#battle#battle #f-foe > .face > .art { animation-delay: -1.3s !important; }
+@keyframes tho { 50% { translate: 0 -1.5px; scale: 1.035 1.05; } }

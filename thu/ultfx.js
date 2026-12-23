@@ -47,7 +47,7 @@ window.ULTFX = (() => {
   function ring(x, y, r, color, width, alpha, flat = 1) {
     if (alpha <= 0 || r <= 0) return;
     g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, alpha);
-    g.strokeStyle = color; g.lineWidth = width;
+    g.strokeStyle = color; g.lineWidth = width * 0.35; g.globalAlpha *= 0.3; // gợn mờ, không thành vòng đặc
     g.beginPath(); g.ellipse(x, y, r, r * flat, 0, 0, 7); g.stroke(); g.restore();
   }
   // tia lửa văng ra rồi rơi xuống

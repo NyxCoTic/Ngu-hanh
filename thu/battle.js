@@ -130,6 +130,47 @@
   const ELEMENT_ICON = { kim: '⚔️', moc: '🍃', thuy: '💧', hoa: '🔥', tho: '⛰️' };
   const feel = (side, mood, ms) => { artMood(side, ART_MOOD[mood], ms); };
 
+  /* ---------- phản ứng của nhân vật trên thẻ và cú giáng chiêu ---------- */
+  // dùng element.animate nên vẫn chạy khi máy bật "Giảm chuyển động"
+  function react(side, kind, power = 0) {
+    const el = faceBox(side);
+    if (!G.speed || !el?.animate) return;
+    const dir = seat(side) === 'me' ? 1 : -1, push = Math.min(20, 9 + power / 8);
+    const moves = {
+      attack: [[{ translate: '0 0', scale: 1 }, { translate: `${-7 * dir}px 0`, scale: 0.94, offset: 0.25 }, { translate: `${20 * dir}px 4px`, scale: 1.24, offset: 0.55 }, { translate: '0 0', scale: 1 }], 430],
+      hurt: [[{ translate: '0 0', rotate: '0deg', filter: 'brightness(1)' }, { translate: `${-push * dir}px 0`, rotate: `${-14 * dir}deg`, filter: 'brightness(3.2)', offset: 0.14 }, { translate: `${push * 0.5 * dir}px 0`, rotate: `${7 * dir}deg`, filter: 'brightness(1) saturate(2.2) hue-rotate(-18deg)', offset: 0.4 }, { translate: `${-push * 0.25 * dir}px 0`, rotate: `${-3 * dir}deg`, offset: 0.66 }, { translate: '0 0', rotate: '0deg', filter: 'brightness(1)' }], 460],
+      cast: [[{ scale: 1, filter: 'brightness(1)' }, { scale: 1.32, filter: 'brightness(1.6) drop-shadow(0 0 10px var(--e))', offset: 0.3 }, { scale: 1.26, filter: 'brightness(1.4) drop-shadow(0 0 16px var(--e))', offset: 0.8 }, { scale: 1, filter: 'brightness(1)' }], 1500],
+      win: [[{ translate: '0 0' }, { translate: '0 -12px', scale: 1.12, offset: 0.4 }, { translate: '0 0' }], 650],
+      ko: [[{ translate: '0 0', rotate: '0deg', filter: 'grayscale(0) brightness(1)' }, { translate: `${-6 * dir}px 0`, rotate: `${-6 * dir}deg`, filter: 'grayscale(0) brightness(2.5)', offset: 0.2 }, { translate: '0 9px', rotate: `${-24 * dir}deg`, scale: 0.88, filter: 'grayscale(1) brightness(.55)' }], 800],
+    };
+    const [frames, duration] = moves[kind];
+    el.getAnimations().forEach(a => a.id === 'pu' && a.cancel());
+    el.animate(frames, { duration, id: 'pu', easing: 'ease-out', iterations: kind === 'win' ? 3 : 1, fill: kind === 'ko' ? 'forwards' : 'none' });
+  }
+  const calm = () => ['me', 'foe'].forEach(side => faceBox(side)?.getAnimations?.().forEach(a => a.id === 'pu' && a.cancel()));
+  // chiêu giáng xuống: như giọt nước rơi giữa bàn, sóng lan ra làm méo mọi thứ nó đi qua
+  function ripple(cx, cy, power) {
+    const parts = [...wrap.querySelectorAll('.tile'), ...view.querySelectorAll('.fighter, .cast')];
+    const reach = Math.hypot(innerWidth, innerHeight) * 0.5;
+    for (const el of parts) {
+      if (!el.animate) return;
+      const r = el.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy, d = Math.hypot(dx, dy) || 1;
+      const amp = 13 * power * Math.max(0.15, 1 - d / reach), grow = amp / 75;
+      // đẩy ra, hút vào, nảy nhẹ rồi yên: mỗi nhịp yếu hơn nhịp trước
+      const at = (push, scale, offset) => ({ translate: `${dx / d * push}px ${dy / d * push}px`, scale, offset });
+      el.animate([at(0, 1, 0), at(amp, 1 + grow, 0.18), at(-amp * 0.7, 1 - grow * 0.8, 0.4), at(amp * 0.4, 1 + grow * 0.45, 0.62), at(-amp * 0.18, 1 - grow * 0.2, 0.82), at(0, 1, 1)],
+        { duration: 620, delay: d * 1.7, easing: 'ease-in-out' });
+    }
+  }
+  function slam(color, full) {
+    if (!G.speed || !wrap.animate) return;
+    const k = full ? 1 : 0.6, p = FX.mid(wrap);
+    wrap.animate([{ scale: 1 }, { scale: 1 - 0.035 * k, offset: 0.2 }, { scale: 1 + 0.015 * k, offset: 0.55 }, { scale: 1 }], { duration: 460, easing: 'ease-out' });
+    ripple(p.x, p.y, k);
+    FX.shock?.(p.x, p.y, p.w * 0.85 * k);
+  }
+
   let audio = null, muted = false;
   try { muted = localStorage.getItem('nguhanh.mute') === '1'; } catch { /* bị chặn thì thôi */ }
   function tone(from, to, dur, type = 'triangle', vol = 0.12, delay = 0) {
@@ -649,10 +690,12 @@
       artMood(side, 'dau', dmg >= 40 ? 1100 : 750);
       artMood(attacker, 'cuoi', 900);
       SFX.hit();
+      react(side, 'hurt', dmg);
       if (dmg >= 40) FX.quake(wrap, Math.min(9, dmg / 8));
     };
     const from = G.origin?.length && G.originSide === attacker ? G.origin : [FX.mid(faceBox(attacker))];
     feel(attacker, 'angry', 700);
+    react(attacker, 'attack');
     FX.swords(from, faceBox(side), byId(G[attacker].id).color, Math.max(1, Math.min(3, 1 + Math.floor(amount / 30))), amount >= 50 ? 34 : 26, impact);
   }
   function heal(u, amount, x) {
@@ -795,6 +838,7 @@
     cutin(side, `${h.icon} ${h.ult}`, full ? u.name : `${u.name} · bản non`);
     SFX.cast();
     feel(side, 'angry', 1600);
+    react(side, 'cast');
     say(`${u.name} tung ${h.ult}${full ? ' với toàn bộ nộ!' : ' khi mới tích một nửa.'}`);
     await sleep(1350);
     if (round !== G.round) return;
@@ -805,6 +849,9 @@
     if (round !== G.round) return;
     SFX.boom();
     if (G.speed) flash(byId(u.id).color);
+    slam(byId(u.id).color, full);
+    await sleep(full ? 200 : 110); // khựng một nhịp trước khi trừ máu
+    if (round !== G.round) return;
     let amount = Math.round(v.max * (full ? TUNE.ultFull : TUNE.ultHalf));
     const caught = v.guard, dodged = resist(v);
     if (dodged) say(`${v.name} miễn kháng, né trọn chiêu!`);
@@ -1276,6 +1323,7 @@
     if (!online) closeRoom();
     if (G.speed) G.speed = watch ? PACES[pace] : 1; // 0 = bỏ hết hoạt cảnh (khi chạy thử)
     G.step = 0; turnKey = '';
+    calm();
     setPause(false);
     clearInterval(ticker);
     if (G.speed) { last = Date.now(); ticker = setInterval(tick, 250); }
@@ -1360,6 +1408,8 @@
     hud();
     feel(win ? 'me' : 'foe', 'happy', 0);
     feel(win ? 'foe' : 'me', 'ko', 0);
+    react(win ? 'me' : 'foe', 'win');
+    react(win ? 'foe' : 'me', 'ko');
     const online = !!G.net, round = G.round;
     if (online) win = win === (G.my === 'me');
     const mine = online ? G[G.my] : me, theirs = online ? G[foeOf(G.my)] : foe;
