@@ -6,7 +6,7 @@ window.FX = (() => {
   const g = canvas.getContext('2d');
   let W = 0, H = 0;
   function resize() {
-    const ratio = Math.min(devicePixelRatio, 2);
+    const ratio = Math.min(devicePixelRatio, 1.25); // hiệu ứng nhoè nhẹ không sao, đỡ giật hẳn
     W = innerWidth; H = innerHeight;
     canvas.width = W * ratio; canvas.height = H * ratio;
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -62,10 +62,19 @@ window.FX = (() => {
     if (r <= 0) return;
     g.globalCompositeOperation = 'lighter';
     g.globalAlpha = alpha;
-    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    g.drawImage(sprite(color), x - r, y - r, r * 2, r * 2);
+  }
+  const sprites = new Map();
+  function sprite(color) {
+    let c = sprites.get(color);
+    if (c) return c;
+    c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, color); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr;
-    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    sprites.set(color, c);
+    return c;
   }
   function star(x, y, r, rot, color) {
     g.translate(x, y); g.rotate(rot);
@@ -98,17 +107,16 @@ window.FX = (() => {
       }, null, delay);
     }
   }
-  function burst(x, y, color, size = 40, delay = 0) {
-    add(0.28, k => glow(x, y, size * (0.5 + k), color, 1 - k), null, delay);
-    ring(x, y, size * 1.1, '#ffffff', 0.35, delay, 5);
-    debris(x, y, color, 9, size * 6, size * 0.22, delay);
+  function burst(x, y, color, size = 40, delay = 0, bits = 4) {
+    add(0.28, k => glow(x, y, size * (0.5 + k), color, 0.8 * (1 - k)), null, delay);
+    debris(x, y, color, bits, size * 5, size * 0.22, delay);
   }
 
   // Đá trên bàn nổ tung.
   function pieces(els, colorOf) {
     els.forEach((el, i) => {
       const p = mid(el);
-      burst(p.x, p.y, colorOf(el), p.w * 0.72, i * 0.012);
+      burst(p.x, p.y, colorOf(el), p.w * 0.55, i * 0.012, els.length > 8 ? 2 : 3);
     });
   }
   // Quét sáng cả hàng hoặc cả cột (ghép 4).
@@ -116,7 +124,7 @@ window.FX = (() => {
     const p = mid(el), b = mid(board);
     add(0.42, k => {
       g.globalCompositeOperation = 'lighter';
-      const thick = p.w * 1.1 * (1 - k), len = Math.min(1, k * 3);
+      const thick = p.w * 0.55 * (1 - k), len = Math.min(1, k * 3);
       for (const [mul, col, a] of [[1.6, color, 0.5], [0.8, color, 0.9], [0.3, '#ffffff', 1]]) {
         g.globalAlpha = a * (1 - k);
         g.fillStyle = col;
@@ -166,7 +174,6 @@ window.FX = (() => {
   /* ---------- kiếm bay ---------- */
   function sword(size, color) {
     // mũi kiếm hướng theo trục x
-    g.shadowColor = color; g.shadowBlur = 14;
     g.fillStyle = '#f4fbff'; g.strokeStyle = color; g.lineWidth = 2;
     g.beginPath(); g.moveTo(size, 0); g.lineTo(size * 0.68, -size * 0.13); g.lineTo(-size * 0.3, -size * 0.11);
     g.lineTo(-size * 0.3, size * 0.11); g.lineTo(size * 0.68, size * 0.13); g.closePath(); g.fill(); g.stroke();
@@ -177,9 +184,14 @@ window.FX = (() => {
     g.beginPath(); g.arc(-size * 0.72, 0, size * 0.11, 0, 7); g.fill();
   }
   // n thanh kiếm từ các điểm `from` lao vào phần tử `target`; onHit gọi khi thanh đầu chạm đích.
+  let volley = 0;
   function swords(from, target, color, n, size, onHit) {
     const to = mid(target);
     let struck = false;
+    // nổ dây chuyền thì không chồng cả đàn kiếm lên nhau: đợt sau sát đợt trước chỉ bay một thanh
+    const now = performance.now();
+    if (now - volley < 700) n = 1;
+    volley = now;
     for (let i = 0; i < n; i++) {
       const a = from[i % from.length];
       const end = { x: to.x + rnd(-22, 22), y: to.y + rnd(-22, 18) };
@@ -190,7 +202,7 @@ window.FX = (() => {
         const t = k < 0.25 ? k * 0.3 : 0.075 + ((k - 0.25) / 0.75) ** 2 * 0.925; // khựng lại rồi phóng
         const p = at(t), q = at(Math.min(1, t + 0.02)), o = at(Math.max(0, t - 0.02));
         const angle = Math.atan2(q.y - o.y, q.x - o.x);
-        for (let j = 1; j <= 6; j++) { const s = at(Math.max(0, t - j * 0.035)); g.save(); glow(s.x, s.y, size * 0.32 * (1 - j / 7), color, 0.5); g.restore(); }
+        for (let j = 1; j <= 2; j++) { const s = at(Math.max(0, t - j * 0.05)); g.save(); glow(s.x, s.y, size * 0.3 * (1 - j / 4), color, 0.4); g.restore(); }
         g.translate(p.x, p.y); g.rotate(angle);
         sword(size * Math.min(1, 0.4 + k * 3), color);
       }, () => {
@@ -216,7 +228,7 @@ window.FX = (() => {
   }
   function sparkles(target, color) {
     const p = mid(target);
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 6; i++) {
       const x = p.x + rnd(-p.w / 2, p.w / 2), y = p.y + rnd(0, p.h / 2);
       add(rnd(0.5, 0.9), k => { g.globalAlpha = Math.sin(k * Math.PI); star(x, y - k * 60, 8, k * 4, color); }, null, i * 0.04);
     }

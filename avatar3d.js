@@ -5,7 +5,7 @@ window.Avatar3D = async () => {
   const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
   const K = Kit3D(THREE), BUILD = Heroes3D(THREE, K);
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const SIZE = 256;
+  const SIZE = 160; // thẻ đấu sĩ chỉ rộng 56px
 
   function gemImages() {
     const snap = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -102,7 +102,9 @@ window.Avatar3D = async () => {
   let last = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    if (now - last < 30) return; // khoảng 30 hình/giây là đủ cho avatar
+    // đứng yên thì 10 hình/giây là đủ; đang biểu cảm mới vẽ dày hơn
+    const busy = Object.values(list).some(a => a.kick > 0.05 || now < a.until || a.hold);
+    if (now - last < (busy ? 40 : 100)) return;
     const dt = Math.min(0.1, (now - last) / 1000), t = now / 1000;
     last = now;
     for (const a of Object.values(list)) {

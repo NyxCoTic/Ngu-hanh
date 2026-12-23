@@ -398,7 +398,6 @@
     G.turn = side;
     if (G.net || (side === 'me' && !G.watch)) {
       if (extra) banner('THÊM LƯỢT!', '#9df27a');
-      if (G.net) say(side === G.my ? (extra ? 'Bạn được thêm lượt!' : 'Đến lượt bạn.') : `Lượt của ${G[side].name}...`);
       G.busy = false; hud();
       return;
     }
@@ -408,7 +407,7 @@
 
   async function botTurn(side, extra) {
     const round = G.round, other = foeOf(side), u = G[side], v = G[other], lv = LEVELS[G.lv[side]];
-    say(extra ? `${u.name} được thêm lượt!` : `Lượt của ${u.name}...`);
+    if (extra) say(`${u.name} được thêm lượt!`);
     await sleep(500);
     if (round !== G.round) return;
     const minor = SKILLS[u.id];
@@ -432,7 +431,6 @@
     if (round !== G.round) return;
     if (side === 'me' && G.swap && --G.swap === 0) restoreElements();
     await nextTurn(done?.extra ? side : other, !!done?.extra);
-    if (round === G.round && !G.over && !G.watch && G.turn === 'me') say('Đến lượt bạn.');
   }
 
   function dead() {
@@ -467,8 +465,8 @@
       G.origin = origin.map(FX.mid); G.originSide = side;
       if (G.speed) {
         FX.pieces([...clear].map(x => x.el), tint);
-        FX.quake(wrap, 3 + clear.size * 0.7 + combo * 2);
-        if (combo >= 2 || clear.size >= 5) {
+        if (combo >= 2 || clear.size >= 5) FX.quake(wrap, Math.min(8, combo * 2 + clear.size * 0.4));
+        if (combo >= 3 || clear.size >= 7) {
           const p = FX.mid(wrap);
           FX.words(['NGON!', 'TUYỆT!', 'ĐỈNH!', 'SIÊU CẤP!', 'BÙNG NỔ!'][Math.min(4, combo - 1 + (clear.size >= 7 ? 2 : 0))], p.x, p.y - p.h * 0.3, '#ffd23f', Math.min(46, 30 + combo * 4));
         }
@@ -558,7 +556,6 @@
     const dot = box.querySelector(`[data-kind="${kind}"]`);
     if (dot) { dot.classList.remove('proc'); void dot.offsetWidth; dot.classList.add('proc'); }
     if (burst && G.speed) {
-      pop('burst', relic.icon, `color:${relic.color}`, box, 800);
       SFX.gem();
     }
   }
@@ -685,9 +682,17 @@
   async function duel() {
     const round = G.round;
     G.busy = true; G.rage = 0; hud();
-    banner('⚡ TRANH ĐOẠT! ⚡', '#ff5a3c');
-    say('10 giây: ghép càng nhanh càng đánh được nhiều, không cần chờ lượt!');
-    await sleep(1500);
+    say('⚡ Tranh đoạt: 10 giây cả hai ghép liên tục, không cần chờ lượt!');
+    const box = document.createElement('div');
+    box.className = 'countdown';
+    wrap.appendChild(box);
+    for (const n of ['3', '2', '1', 'GHÉP!']) {
+      box.innerHTML = `<small>⚡ TRANH ĐOẠT ⚡</small><b>${n}</b><small>Cả hai ghép liên tục 10 giây</small>`;
+      SFX.match(n === 'GHÉP!' ? 6 : 1);
+      await sleep(n === 'GHÉP!' ? 500 : 800);
+      if (round !== G.round) break;
+    }
+    box.remove();
     if (round !== G.round) return;
     G.duel = true; G.busy = false; G.pending = false;
     view.classList.add('duel');
@@ -936,13 +941,13 @@
       avatars?.hit(seat(side), dmg >= 30);
       SFX.hit();
       if (dmg >= 25) Chat.react(side === 'foe' ? 'hurt' : 'hit', 0.6);
-      FX.quake(wrap, Math.min(14, 3 + dmg / 4));
+      if (dmg >= 20) FX.quake(wrap, Math.min(9, dmg / 5));
     };
     if (!G.speed) return float(dmg ? `-${dmg}${tag}` : 'Đỡ được!', '#ff5a4a', xOf(side), 16);
     const from = G.origin?.length && G.originSide === attacker ? G.origin : [FX.mid(faceBox(attacker))];
-    const count = Math.max(1, Math.min(9, 1 + Math.round(amount / 9)));
+    const count = Math.max(1, Math.min(3, 1 + Math.floor(amount / 20)));
     feel(attacker, 'angry', 700);
-    FX.swords(from, faceBox(side), byId(G[attacker].id).color, count, amount >= 30 ? 42 : 30, impact);
+    FX.swords(from, faceBox(side), byId(G[attacker].id).color, count, amount >= 30 ? 34 : 26, impact);
   }
   function heal(u, amount, x) {
     const got = Math.min(amount, u.max - u.hp);
@@ -989,11 +994,15 @@
       }
       box.classList.toggle('guard', !!u.guard);
     }
-    $('#intent').textContent = G.over ? 'Kết thúc' : G.duel ? 'TRANH ĐOẠT!' : G.watch ? `Đang xem · ${G[G.turn].name}` : G.turn === G.my ? 'Lượt của bạn' : G.net ? 'Lượt đối thủ' : 'Lượt địch';
+    $('#intent').textContent = G.over ? 'Kết thúc' : G.duel ? 'GHÉP LIÊN TỤC!' : G.watch ? `Đang xem · ${G[G.turn].name}` : G.turn === G.my ? 'Lượt của bạn' : G.net ? 'Lượt đối thủ' : 'Lượt địch';
     if (!G.duel) {
       $('#timer i').style.width = 100 * G.rage / TUNE.rageFull + '%';
-      $('#timer span').textContent = `⚡ Tranh đoạt ${G.rage}/${TUNE.rageFull}`;
-    }
+      const need = TUNE.rageFull - G.rage, soon = need <= 15;
+      $('#timer span').textContent = soon ? `⚠️ Sắp tranh đoạt! Còn ${need} viên` : `⚡ Ghép thêm ${need} viên nữa thì tranh đoạt`;
+      $('#timer').classList.toggle('soon', soon && !G.over);
+    } else $('#timer').classList.remove('soon');
+    // chưa tới lượt thì bàn mờ đi cho dễ biết
+    wrap.classList.toggle('wait', !G.duel && !G.over && !G.watch && G.turn !== G.my);
     const me = G[G.my], foe = G[foeOf(G.my)];
     const idle = G.busy || G.pending || G.over || G.duel || G.turn !== G.my || G.watch;
     const locked = me.energy < FULL || idle;
