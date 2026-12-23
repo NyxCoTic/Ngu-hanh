@@ -248,6 +248,15 @@ body main .menubar > button { font-size: 12.5px !important; padding: 0 2px !impo
 .guide .who-rule p { margin: 0; font-size: 12.5px; }
 
 /* ---------- nhân vật trên thẻ thở nhẹ (dùng translate/scale để không đụng các hiệu ứng khác) ---------- */
-#battle#battle .fighter > .face > .art { animation: tho 2.6s ease-in-out infinite !important; transform-origin: 50% 100%; }
+#battle#battle .fighter > .face > .art { animation: tho-the 2.6s ease-in-out infinite !important; transform-origin: 50% 100%; }
 #battle#battle #f-foe > .face > .art { animation-delay: -1.3s !important; }
-@keyframes tho { 50% { translate: 0 -1.5px; scale: 1.035 1.05; } }
+@keyframes tho-the { 50% { translate: 0 -1.5px; scale: 1.035 1.05; } }
+
+/* ---------- tranh đoạt: đồng hồ và tỉ số nằm ở cụm chiêu (lúc này không dùng được chiêu), không che thẻ nhân vật ---------- */
+#battle#battle.duel .casts > .cast { visibility: hidden; }
+#battle#battle.duel .casts > #timer { position: absolute; inset: 8px 12px 10px; height: auto; margin: 0; z-index: 5; display: grid; place-content: center; border-radius: 22px; }
+#battle#battle.duel .casts > #timer i { top: auto; height: 7px; }
+#battle#battle.duel .casts > #timer span { line-height: 1.35; font-size: 14px; white-space: normal; text-align: center; padding: 0 20px 4px; }
+#battle#battle.duel .casts > #timer b { display: block; font-size: clamp(24px, 8vw, 32px); line-height: 1.15; color: #ffe29a; }
+#battle#battle.duel .bar-top #intent { visibility: hidden; } /* chữ này che các nút góc phải, chuyển xuống bảng đếm */
+#battle#battle.duel .casts > #timer span::before { content: "GHÉP NHANH!"; display: block; font-size: 13px; letter-spacing: 1px; color: #ffb6de; }

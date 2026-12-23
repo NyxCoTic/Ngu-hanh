@@ -148,6 +148,27 @@
     el.animate(frames, { duration, id: 'pu', easing: 'ease-out', iterations: kind === 'win' ? 3 : 1, fill: kind === 'ko' ? 'forwards' : 'none' });
   }
   const calm = () => ['me', 'foe'].forEach(side => faceBox(side)?.getAnimations?.().forEach(a => a.id === 'pu' && a.cancel()));
+  // tranh đoạt: thỉnh thoảng một tia điện mảnh loé ở viền bàn; 3 giây cuối dồn dập hơn và viền đập theo nhịp.
+  // Chỉ trang trí, không đụng luật.
+  let stormTimer = null, beat = null;
+  function calmStorm() { clearInterval(stormTimer); beat?.cancel(); beat = null; }
+  function storm() {
+    calmStorm();
+    if (!G.speed || !FX.bolt) return;
+    let wait = 0;
+    stormTimer = setInterval(() => {
+      if (!G.duel || view.hidden) return calmStorm();
+      if (G.paused || document.hidden) return;
+      const bar = parseFloat($('#timer i').style.width) || 100, rush = bar * G.duelMs / 100000 < 3;
+      if (rush && !beat && wrap.animate) beat = wrap.animate([{ filter: 'drop-shadow(0 0 4px #9fdcff)' }, { filter: 'drop-shadow(0 0 14px #9fdcff)', scale: 1.008 }, { filter: 'drop-shadow(0 0 4px #9fdcff)' }], { duration: 500, iterations: Infinity });
+      if (--wait > 0) return;
+      wait = rush ? 2 : 5; // mỗi nhịp 120 ms
+      const b = FX.mid(wrap), flat = Math.random() < 0.5, far = Math.random() < 0.5;
+      const side = flat ? b.w : b.h, len = side * (0.18 + Math.random() * 0.17), from = Math.random() * (side - len);
+      const x1 = flat ? b.left + from : b.left + (far ? b.w : 0), y1 = flat ? b.top + (far ? b.h : 0) : b.top + from;
+      FX.bolt(x1, y1, x1 + (flat ? len : 0), y1 + (flat ? 0 : len), '#8fd2ff', 0.2, 0, 1.1);
+    }, 120);
+  }
   // chiêu giáng xuống: như giọt nước rơi giữa bàn, sóng lan ra làm méo mọi thứ nó đi qua
   function ripple(cx, cy, power) {
     const parts = [...wrap.querySelectorAll('.tile'), ...view.querySelectorAll('.fighter, .cast')];
@@ -939,6 +960,7 @@
     G.score = { me: 0, foe: 0 };
     G.duel = true; G.pending = false;
     view.classList.add('duel');
+    storm();
     const playing = !bots.includes(G.my), shared = random, grid = G.grid, nodes = [...board.children];
     if (playing) { random = seeded(seed); fillBoard(); G.busy = false; }
     hud(); // đổi tiêu đề sang "GHÉP NHANH!" dù tranh đoạt nổ ở lượt ai
@@ -997,7 +1019,7 @@
   }
   function countdown(left) {
     $('#timer i').style.width = Math.max(0, 100 * left / G.duelMs) + '%';
-    $('#timer span').textContent = `⚡ ${Math.max(0, left / 1000).toFixed(1)}s · ⚔️ ${G.watch ? G.me.name : 'Bạn'} ${G.score[G.my]} – ${G.score[foeOf(G.my)]} ${G.watch ? G.foe.name : 'Đối thủ'}`;
+    $('#timer span').innerHTML = `<b>⚡ ${Math.max(0, left / 1000).toFixed(1)}s</b>⚔️ ${G.watch ? G.me.name : 'Bạn'} ${G.score[G.my]} – ${G.score[foeOf(G.my)]} ${G.watch ? G.foe.name : 'Đối thủ'}`;
   }
   async function duelMove(a, b) {
     const round = G.round, alive = () => round === G.round && G.duel;

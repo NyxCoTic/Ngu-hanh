@@ -59,7 +59,8 @@
   function draw() {
     const [i, flip] = RING[turned()];
     img.src = i === 0 && face ? src(id, face) : src(id, i);
-    body.style.scale = flip ? '-1 1' : '1';
+    // ảnh góc 3/4 của Lam Miên quay ngược so với bốn nhân vật kia nên phải lật đảo lại
+    body.style.scale = !!flip !== (id === 'thuy' && i === 1) ? '-1 1' : '1';
     for (const f of flames) f.hidden = !(id === 'hoa' && turned() === 0);
   }
   function show(name, ms) {

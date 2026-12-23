@@ -330,5 +330,5 @@ window.FX = (() => {
   };
   const ult = (id, board) => ULT[id](mid(board), board);
 
-  return { add, clear, quake, burst, pieces, beam, chain, words, swords, shield, sparkles, exchange, ult, mid, ring };
+  return { bolt, add, clear, quake, burst, pieces, beam, chain, words, swords, shield, sparkles, exchange, ult, mid, ring };
 })();

@@ -434,7 +434,7 @@
     };
     const ult = (id, board) => ULT[id](mid(board), board);
 
-    const api = { shock, clear, quake, burst, pieces, beam, chain, words, swords, shield, sparkles, exchange, ult, mid, ring, engine: 'pixi' };
+    const api = { bolt, shock, clear, quake, burst, pieces, beam, chain, words, swords, shield, sparkles, exchange, ult, mid, ring, engine: 'pixi' };
     OLD.clear();
     window.FX = api;
     // điện thoại thu hồi card đồ hoạ (chuyển app lâu) thì quay về bộ cũ
