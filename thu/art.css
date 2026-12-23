@@ -12,62 +12,97 @@
 #battle#battle .fighter .sockets i { border: 1px dashed #e9c67088; }
 #battle#battle .fighter .sockets em { font-size: 8px; }
 
-/* ---------- thẻ nhân vật trong trận: khung chân dung + 5 thanh ---------- */
-#battle#battle .fighter { --bh: 18px; --capl: 42px; --capr: 14px; grid-template-columns: 35% minmax(0, 1fr); grid-template-rows: 20px repeat(5, var(--bh)); gap: 2px 3px; padding: 5px 4px 6px; }
-#battle#battle #f-foe { grid-template-columns: minmax(0, 1fr) 35%; }
-#battle#battle .fighter > .face { grid-row: 2 / span 5; width: 100%; aspect-ratio: 1; border: 0; border-radius: 0; box-shadow: none; background: center / contain no-repeat; animation: none; }
-#battle#battle .fighter > .face > * { display: none; }
-#battle#battle .fighter > :is(.hp, .ar, .mp, .nu, .mo) { position: relative; height: var(--bh); margin: 0; padding: 0; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0 !important; isolation: isolate; visibility: visible; }
-#battle#battle .fighter > :is(.hp, .ar, .mp, .nu, .mo)::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent; border-image: var(--bar) 0 50 0 150 fill / 0 var(--capr) 0 var(--capl) stretch; }
-#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu, .mo)::before { border-image: var(--barm) 0 150 0 50 fill / 0 var(--capl) 0 var(--capr) stretch; }
-#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu, .mo) { grid-column: 1; }
-#battle#battle .fighter > :is(.hp, .ar, .mp, .nu, .mo) { grid-column: 2; }
-#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu, .mo) { grid-column: 1; }
-#battle#battle .fighter > .hp { grid-row: 2; } #battle#battle .fighter > .ar { grid-row: 3; } #battle#battle .fighter > .mp { grid-row: 4; } #battle#battle .fighter > .nu { grid-row: 5; } #battle#battle .fighter > .mo { grid-row: 6; }
-/* phần đầy nằm trong lòng tối của khung */
-#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) > i, #battle#battle .fighter > .mo i { --l: calc(var(--bh) * 1.72); --r: calc(var(--bh) * .72); position: absolute; inset: 24% var(--r) 24% var(--l); width: auto !important; height: auto; margin: 0; border-radius: 9px; box-shadow: inset 0 1px 2px #ffffff90; clip-path: inset(0 calc((1 - var(--v, 0)) * 100%) 0 0 round 9px); transition: clip-path .35s; }
-#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu) > i, #battle#battle #f-foe > .mo i { inset: 24% var(--l) 24% var(--r); clip-path: inset(0 0 0 calc((1 - var(--v, 0)) * 100%) round 9px); }
-#battle#battle .fighter > .mo div { position: static; height: auto; border: 0; background: none; }
+/* ---------- thẻ nhân vật trong trận: khung riêng từng hệ, mặt đổi theo diễn biến ---------- */
+#battle#battle .fighters { position: relative; gap: 16px; }
+#battle#battle .fighters::before, #battle#battle .fighters::after { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; translate: -50% -50%; pointer-events: none; z-index: 3; }
+#battle#battle .fighters::before { content: ""; rotate: 45deg; background: linear-gradient(135deg, #7a3fd0, #34145f); border: 2px solid #f4d98c; box-shadow: 0 0 10px #c78bff88; }
+#battle#battle .fighters::after { content: "VS"; display: grid; place-items: center; font: italic 900 11px/1 system-ui, sans-serif; color: #ffe9a8; text-shadow: 0 1px 2px #000; }
+#battle#battle .fighter { --face: 62px; grid-template-columns: var(--face) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 17px 18px 18px 26px; gap: 3px 0; align-content: center; align-items: center; padding: 3px 0 4px; border: 0; background: none; box-shadow: none; }
+#battle#battle #f-foe { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--face); }
+#battle#battle .fighter.guard { box-shadow: 0 0 0 2px #ffd23f, 0 0 16px #ffd23f, inset 0 0 14px #ffd23f66; }
+#battle#battle .fighter > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) { grid-column: 2 / 4; grid-row: 1; justify-content: center; padding: 0; gap: 4px; text-shadow: 0 1px 3px #000, 0 0 4px #000; }
+#battle#battle #f-foe > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) { grid-column: 1 / 3; }
+#battle#battle .fighter.doubled b::after { content: " ⚔️x2"; }
+
+/* khung chân dung */
+#battle#battle .fighter > .face { grid-column: 1; grid-row: 1 / 4; align-self: center; position: relative; width: var(--face); height: var(--face); margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+#battle#battle #f-foe > .face { grid-column: 3; }
+#battle#battle .fighter > .face > * { position: absolute; inset: 11%; width: 78%; height: 78%; }
+#battle#battle .fighter > .face > .art { object-fit: cover; object-position: 50% 0; border-radius: 16%; background: radial-gradient(circle at 50% 35%, #fff8, var(--e) 58%, #1a0c30); }
+#battle#battle .fighter > .face::before { inset: 11%; border-radius: 16%; z-index: 1; }
+#battle#battle .fighter > .face::after { content: ""; position: absolute; inset: 0; z-index: 2; background: center / contain no-repeat; pointer-events: none; }
+#battle#battle .fighter.turn > .face::after { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px var(--e)); }
+#battle#battle .fighter .sockets { grid-column: 1; grid-row: 4; justify-content: center; gap: 2px; margin: 0; padding: 0; }
+#battle#battle #f-foe .sockets { grid-column: 3; justify-content: center; }
+
+/* thanh máu: viền vàng, hai đầu nhọn */
+#battle#battle .fighter > :is(.hp, .ar, .mp, .nu, .mo) { position: relative; margin: 0; padding: 0; border: 0; box-shadow: none; outline: 0 !important; visibility: visible; min-width: 0; }
+#battle#battle .fighter > .hp { grid-column: 2 / 4; grid-row: 2; height: 17px; margin: 0 5px; overflow: visible; border: 1.5px solid #f4d98c; border-radius: 9px; background: #160a26e6; }
+#battle#battle #f-foe > .hp { grid-column: 1 / 3; }
+#battle#battle .fighter > .hp::before, #battle#battle .fighter > .hp::after { content: ""; position: absolute; top: 50%; width: 8px; height: 8px; translate: 0 -50%; rotate: 45deg; background: linear-gradient(135deg, #fff0b8, #b8791c); border: 0; inset: auto; top: 50%; }
+#battle#battle .fighter > .hp::before { left: -5px; }
+#battle#battle .fighter > .hp::after { right: -5px; }
+#battle#battle .fighter > .hp > i { position: absolute; inset: 1px; width: auto !important; height: auto; margin: 0; border-radius: 8px; background: linear-gradient(#7dee5c, #1f9e1b 55%, #157010); box-shadow: inset 0 1px 1px #ffffff90; clip-path: inset(0 calc((1 - var(--v, 0)) * 100%) 0 0 round 8px); transition: clip-path .35s .3s; }
+#battle#battle #f-foe > .hp > i { background: linear-gradient(#ff7a7a, #d0202c 55%, #8f0f1e); }
+#battle#battle .fighter > .hp > span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px; font-weight: 800; line-height: 1; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+#battle#battle .fighter > .hp > span::before { content: "♥"; margin-right: 3px; }
+#battle#battle .fighter > .hp > span { grid-auto-flow: column; justify-content: center; }
+
+/* giáp | mana */
+#battle#battle .fighter > :is(.ar, .mp, .nu, .mo) { background: #140a24e0; overflow: hidden; border-block: 1px solid #c9a35c; isolation: isolate; border-radius: 0; }
+#battle#battle .fighter > :is(.ar, .nu) { grid-column: 2; border-left: 1px solid #c9a35c; border-right: 1px solid #c9a35c55; border-radius: 9px 0 0 9px; }
+#battle#battle .fighter > :is(.mp, .mo) { grid-column: 3; border-right: 1px solid #c9a35c; border-radius: 0 9px 9px 0; }
+#battle#battle #f-foe > :is(.ar, .nu) { grid-column: 1; }
+#battle#battle #f-foe > :is(.mp, .mo) { grid-column: 2; }
+#battle#battle .fighter > :is(.ar, .mp) { grid-row: 3; height: 18px; }
+#battle#battle .fighter > :is(.ar, .mp) > i { position: absolute; inset: auto 4px 1px 4px; width: auto !important; height: 2px; margin: 0; border-radius: 2px; clip-path: inset(0 calc((1 - var(--v, 0)) * 100%) 0 0); transition: clip-path .35s; }
+#battle#battle .fighter > .ar > i { background: #cfe4f5; }
+#battle#battle .fighter > .mp > i { background: #38c6ff; }
+#battle#battle .fighter > :is(.ar, .mp) > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+#battle#battle .fighter > .ar > span::before { content: "🛡️"; margin-right: 3px; font-size: 9px; }
+#battle#battle .fighter > .mp > span::before { content: "💧"; margin-right: 3px; font-size: 9px; }
+
+/* nộ | khí thế: chữ trên, thanh viền vàng bên dưới */
+#battle#battle .fighter > :is(.nu, .mo) { grid-row: 4; height: 26px; }
+#battle#battle .fighter > .nu > span, #battle#battle .fighter > .mo b { position: absolute; inset: 1px 0 auto 0; display: block; text-align: center; font-size: 9px; font-weight: 800; line-height: 13px; letter-spacing: -.2px; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+#battle#battle .fighter > .nu > span::before { content: "🔥Nộ "; }
+#battle#battle .fighter > .mo b::before { content: "⚡Thế "; }
+#battle#battle .fighter > .mo.full b::before { content: "⚡"; }
+@media (min-width: 480px) { #battle#battle .fighter > .mo:not(.full) b::before { content: "⚡Khí thế "; } }
+#battle#battle .fighter > .nu > i, #battle#battle .fighter > .mo div { position: absolute; inset: auto 5px 3px 5px; width: auto !important; height: 7px; margin: 0; border: 1px solid #ffc94d; border-radius: 4px; background: #000c; overflow: hidden; }
+#battle#battle .fighter > .nu > i { background: linear-gradient(90deg, #ff8a1f, #ffd23f) 0 0 / calc(var(--v, 0) * 100%) 100% no-repeat #000c; transition: background-size .35s; }
+#battle#battle .fighter > .mo div i { position: absolute; inset: 0 auto 0 0; width: calc(var(--v, 0) * 100%) !important; height: auto; background: linear-gradient(90deg, #ffb02e, #fff27a); transition: width .35s; }
 #battle#battle .fighter > .mo > span { display: none; }
-#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) > span, #battle#battle .fighter > .mo b { position: absolute; inset: 0 calc(var(--bh) * .72) 0 calc(var(--bh) * 1.72); display: grid; place-items: center; font-size: 10px; font-weight: 800; line-height: 1; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
-#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu) > span, #battle#battle #f-foe > .mo b { inset: 0 calc(var(--bh) * 1.72) 0 calc(var(--bh) * .72); }
-#battle#battle .fighter > .nu.half::before { filter: drop-shadow(0 0 3px #ffb02e); }
-#battle#battle .fighter > :is(.nu.full, .mo.full)::before { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 6px #ff5a2f); }
+#battle#battle .fighter > :is(.nu.half) { box-shadow: inset 0 0 6px #ffb02e; }
+#battle#battle .fighter > :is(.nu.full, .mo.full) { box-shadow: inset 0 0 8px #ff5a2f, 0 0 8px #ffb02e; }
 #battle#battle.duel .fighter > .mo { visibility: hidden; }
-#battle#battle .fighter .armor { left: 3px; bottom: 3px; max-width: 35%; }
-#battle#battle #f-foe .armor { left: auto; right: 3px; }
-@media (min-height: 780px) { #battle#battle .fighter { --bh: 19px; --capl: 44px; --capr: 15px; grid-template-rows: 21px repeat(5, var(--bh)); } #battle#battle .fighter > :is(.hp, .ar, .mp, .nu) { height: var(--bh); } }
-@media (max-height: 700px) { #battle#battle .fighter { --bh: 14px; --capl: 33px; --capr: 11px; grid-template-rows: 18px repeat(5, var(--bh)); gap: 1px 3px; padding: 3px 4px; } #battle#battle .fighter > :is(.hp, .ar, .mp, .nu) > span, #battle#battle .fighter > .mo b { font-size: 8.5px; } }
-#battle#battle .fighter[data-el="kim"] > .face { background-image: var(--a-p-kim); }
-#battle#battle .fighter[data-el="kim"] > .hp { --bar: var(--a-b-kim-hp); --barm: var(--a-mb-kim-hp); }
-#battle#battle .fighter[data-el="kim"] > .ar { --bar: var(--a-b-kim-armor); --barm: var(--a-mb-kim-armor); }
-#battle#battle .fighter[data-el="kim"] > .mp { --bar: var(--a-b-kim-mana); --barm: var(--a-mb-kim-mana); }
-#battle#battle .fighter[data-el="kim"] > .nu { --bar: var(--a-b-kim-nu); --barm: var(--a-mb-kim-nu); }
-#battle#battle .fighter[data-el="kim"] > .mo { --bar: var(--a-b-kim-mom); --barm: var(--a-mb-kim-mom); }
-#battle#battle .fighter[data-el="moc"] > .face { background-image: var(--a-p-moc); }
-#battle#battle .fighter[data-el="moc"] > .hp { --bar: var(--a-b-moc-hp); --barm: var(--a-mb-moc-hp); }
-#battle#battle .fighter[data-el="moc"] > .ar { --bar: var(--a-b-moc-armor); --barm: var(--a-mb-moc-armor); }
-#battle#battle .fighter[data-el="moc"] > .mp { --bar: var(--a-b-moc-mana); --barm: var(--a-mb-moc-mana); }
-#battle#battle .fighter[data-el="moc"] > .nu { --bar: var(--a-b-moc-nu); --barm: var(--a-mb-moc-nu); }
-#battle#battle .fighter[data-el="moc"] > .mo { --bar: var(--a-b-moc-mom); --barm: var(--a-mb-moc-mom); }
-#battle#battle .fighter[data-el="thuy"] > .face { background-image: var(--a-p-thuy); }
-#battle#battle .fighter[data-el="thuy"] > .hp { --bar: var(--a-b-thuy-hp); --barm: var(--a-mb-thuy-hp); }
-#battle#battle .fighter[data-el="thuy"] > .ar { --bar: var(--a-b-thuy-armor); --barm: var(--a-mb-thuy-armor); }
-#battle#battle .fighter[data-el="thuy"] > .mp { --bar: var(--a-b-thuy-mana); --barm: var(--a-mb-thuy-mana); }
-#battle#battle .fighter[data-el="thuy"] > .nu { --bar: var(--a-b-thuy-nu); --barm: var(--a-mb-thuy-nu); }
-#battle#battle .fighter[data-el="thuy"] > .mo { --bar: var(--a-b-thuy-mom); --barm: var(--a-mb-thuy-mom); }
-#battle#battle .fighter[data-el="hoa"] > .face { background-image: var(--a-p-hoa); }
-#battle#battle .fighter[data-el="hoa"] > .hp { --bar: var(--a-b-hoa-hp); --barm: var(--a-mb-hoa-hp); }
-#battle#battle .fighter[data-el="hoa"] > .ar { --bar: var(--a-b-hoa-armor); --barm: var(--a-mb-hoa-armor); }
-#battle#battle .fighter[data-el="hoa"] > .mp { --bar: var(--a-b-hoa-mana); --barm: var(--a-mb-hoa-mana); }
-#battle#battle .fighter[data-el="hoa"] > .nu { --bar: var(--a-b-hoa-nu); --barm: var(--a-mb-hoa-nu); }
-#battle#battle .fighter[data-el="hoa"] > .mo { --bar: var(--a-b-hoa-mom); --barm: var(--a-mb-hoa-mom); }
-#battle#battle .fighter[data-el="tho"] > .face { background-image: var(--a-p-tho); }
-#battle#battle .fighter[data-el="tho"] > .hp { --bar: var(--a-b-tho-hp); --barm: var(--a-mb-tho-hp); }
-#battle#battle .fighter[data-el="tho"] > .ar { --bar: var(--a-b-tho-armor); --barm: var(--a-mb-tho-armor); }
-#battle#battle .fighter[data-el="tho"] > .mp { --bar: var(--a-b-tho-mana); --barm: var(--a-mb-tho-mana); }
-#battle#battle .fighter[data-el="tho"] > .nu { --bar: var(--a-b-tho-nu); --barm: var(--a-mb-tho-nu); }
-#battle#battle .fighter[data-el="tho"] > .mo { --bar: var(--a-b-tho-mom); --barm: var(--a-mb-tho-mom); }
+#battle#battle .fighter .armor { left: 0; bottom: auto; top: 0; max-width: 45%; }
+#battle#battle #f-foe .armor { left: auto; right: 0; }
+@media (min-width: 420px) { #battle#battle .fighter { --face: 72px; } }
+@media (max-height: 700px) { #battle#battle .fighter { --face: 52px; grid-template-rows: 15px 15px 15px 23px; gap: 2px 0; padding: 2px 0; } #battle#battle .fighter > .hp { height: 15px; } #battle#battle .fighter > :is(.ar, .mp) { height: 15px; } #battle#battle .fighter > :is(.nu, .mo) { height: 23px; } }
+#battle#battle .fighter[data-el="kim"] > .face::after { background-image: var(--a-k-kim); }
+#battle#battle .fighter[data-el="moc"] > .face::after { background-image: var(--a-k-moc); }
+#battle#battle .fighter[data-el="thuy"] > .face::after { background-image: var(--a-k-thuy); }
+#battle#battle .fighter[data-el="hoa"] > .face::after { background-image: var(--a-k-hoa); }
+#battle#battle .fighter[data-el="tho"] > .face::after { background-image: var(--a-k-tho); }
+
+/* đè luật cũ của phale.css / battle.css */
+#battle#battle .fighter, #battle#battle #f-foe { background: none !important; border: 0 !important; box-shadow: none !important; }
+#battle#battle .fighter.turn { background: radial-gradient(120% 100% at 50% 50%, #ffe9a826, transparent 70%) !important; }
+#battle#battle .fighter.guard { box-shadow: 0 0 0 2px #ffd23f, 0 0 16px #ffd23f !important; border-radius: 12px; }
+#battle#battle .fighter > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) { padding: 0 !important; justify-content: center !important; }
+#battle#battle .fighter > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) b { font-size: 12px; min-width: 0; }
+#battle#battle .fighter > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) small { font-size: 10.5px; flex: none; }
+#battle#battle .fighter > .sockets, #battle#battle #f-foe > .sockets { position: static; }
+#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) > i, #battle#battle #f-foe > :is(.hp) > i { border-radius: 8px; }
+#battle#battle #f-foe > .hp > i { inset: 1px; background: linear-gradient(#ff7a7a, #d0202c 55%, #8f0f1e); }
+#battle#battle #f-foe > :is(.ar, .mp) > i { inset: auto 4px 1px 4px; }
+#battle#battle #f-foe > .nu > i { inset: auto 5px 3px 5px; }
+#battle#battle .fighter > .nu::after { display: none; }
+
+#battle#battle .fighter > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) { grid-column: 2 / 4 !important; }
+#battle#battle #f-foe > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) { grid-column: 1 / 3 !important; }
+#battle#battle .fighter .sockets em { right: -2px; bottom: -3px; min-width: 9px; border-radius: 5px; font: 800 7.5px/10px sans-serif; }
 
 /* ---------- bảng thông tin ---------- */
 body.info main > #panel { border-width: 34px 42px !important; border-image: var(--a-frame) 90 112 / 34px 42px stretch !important; border-radius: 26px !important; background: linear-gradient(#2e1474, #22105c 60%, #2a1268) border-box !important; box-shadow: 0 0 30px #ffb43e44 !important; gap: 12px; }

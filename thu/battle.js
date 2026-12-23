@@ -979,7 +979,7 @@
     box.querySelector('b').textContent = u.name;
     box.style.setProperty('--e', h.color);
     box.dataset.el = u.id;
-    box.querySelector('small').textContent = `${ELEMENT_ICON[u.id]} Hệ ${h.element}`;
+    box.querySelector('small').textContent = `${ELEMENT_ICON[u.id]} ${h.element}`;
     portrait(side);
   }
   function modal(title, html, buttons) {
