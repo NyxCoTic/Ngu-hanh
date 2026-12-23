@@ -12,7 +12,7 @@
   const law = el('button', '', '📜 Luật chơi');
   law.id = 'open-rules';
   law.onclick = () => window.battle.rules();
-  bar.append(law, open, kho);
+  bar.append(law, kho); // không còn nút Thông tin: nội dung đã hiện sẵn trên màn chính
   main.append(bar);
 
   const shade = el('div', 'info-shade');
@@ -76,4 +76,66 @@
   open.onclick = () => show(true);
   close.onclick = shade.onclick = () => show(false);
   pick(0);
+})();
+
+// thông tin và chỉ số lúc vào trận, hiện sẵn dưới chân nhân vật để không che mặt
+(() => {
+  const stage = document.getElementById('stage'), roster = document.getElementById('roster'), B = window.battle;
+  if (!stage || !roster || !B?.TUNE) return;
+  const t = B.TUNE, box = document.createElement('div');
+  box.id = 'stats';
+  stage.appendChild(box);
+  // chiêu thức: hai nút tròn mỗi bên khung, chạm để đọc công dụng ngay trong dải dưới chân
+  const sides = ['left', 'right'].map(side => {
+    const col = document.createElement('div');
+    col.className = `moves-side ${side}`;
+    col.addEventListener('pointerdown', e => e.stopPropagation()); // chạm vào chiêu không làm xoay nhân vật
+    stage.appendChild(col);
+    return col;
+  });
+  let moves = [], picked = -1, bio = '';
+  const say = () => {
+    const m = moves[picked];
+    box.querySelector('em').innerHTML = m ? `<b>${m.name}</b> (${m.cost}): ${m.text}` : bio;
+    box.classList.toggle('say', !!m);
+    stage.querySelectorAll('.moves-side button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.k) === picked));
+  };
+  const top = Math.max(...Object.values(t.hp));
+  const row = (cls, label, text, part) => `<p class="${cls}"><span>${label}</span><b>${text}</b><i style="--v:${Math.round(part * 100)}%"></i></p>`;
+  function draw() {
+    const id = roster.querySelector('button[aria-pressed="true"]')?.dataset.id;
+    const h = HEROES.find(x => x.id === id);
+    if (!h) return;
+    // giáp và mana khởi đầu theo nội tại của từng hệ, giống lúc dựng trận trong battle.js
+    const armor = id === 'tho' ? t.earthStart : 0;
+    const cap = id === 'thuy' ? t.deepMana : t.manaCap, mana = id === 'thuy' ? t.deepStart : 0;
+    box.style.setProperty('--e', h.color);
+    const prey = HEROES.find(x => x.id === h.beats), foe = HEROES.find(x => x.beats === id);
+    box.innerHTML = `<h4>${h.name}<small>${h.title} · ${h.role}</small></h4>`
+      + `<h5>Hệ ${h.element} · khắc <b style="color:${prey.color}">${prey.element}</b> · sợ <b style="color:${foe.color}">${foe.element}</b></h5>`
+      + row('st-hp', '❤ Máu', t.hp[id], t.hp[id] / top)
+      + row('st-ar', '🛡 Giáp', `${armor}/${t.armorMax}`, armor / t.armorMax)
+      + row('st-mp', '💧 Mana', `${mana}/${cap}`, mana / cap)
+      + row('st-nu', '⚡ Nộ', `0/${t.nuFull}`, 0)
+      + `<em></em>`;
+    const sk = B.SKILLS[id], ult = B.HERO[id], passive = B.PASSIVE[id].split(': ');
+    moves = [
+      { art: `a-e-${id}`, label: 'Nội tại', name: passive[0], cost: 'luôn bật', text: passive.slice(1).join(': ') },
+      { art: `s-${id}-skill`, label: sk.name, name: sk.name, cost: `${sk.cost} mana`, text: sk.desc },
+      { art: `s-${id}-ult`, label: ult.ult, name: ult.ult, cost: `${t.nuFull} nộ`, text: `lấy ${Math.round(t.ultFull * 100)}% máu, ${ult.extra}; đủ ${t.nuHalf} nộ tung được bản non ${Math.round(t.ultHalf * 100)}% máu` },
+      { art: `s-${id}-guard`, label: 'Đón chiêu', name: 'Đón chiêu', cost: `${t.guardCost} mana`, text: `đoán đúng lúc địch tung chiêu thì chỉ chịu ${Math.round(t.guardCut * 100)}% và dội lại` },
+    ];
+    bio = h.bio;
+    picked = -1;
+    sides.forEach((col, i) => {
+      col.innerHTML = moves.slice(i * 2, i * 2 + 2).map((m, k) =>
+        `<button type="button" data-k="${i * 2 + k}" aria-label="${m.name}"><i style="background-image:var(--${m.art})"></i><span>${m.label}</span></button>`).join('');
+      col.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => { picked = picked === Number(btn.dataset.k) ? -1 : Number(btn.dataset.k); say(); };
+      });
+    });
+    say();
+  }
+  new MutationObserver(draw).observe(roster, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+  draw();
 })();

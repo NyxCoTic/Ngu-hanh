@@ -290,3 +290,32 @@ body main .menubar > button { font-size: 12.5px !important; padding: 0 2px !impo
 #modal .guide .tabs button { position: relative; box-shadow: none !important; }
 #modal .guide .tabs button[aria-selected="true"] { box-shadow: none !important; }
 #modal .guide .tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 0; height: 2px; border-radius: 2px; background: #ffd966; }
+
+/* ---------- thông tin và chỉ số dưới chân nhân vật ---------- */
+#stage #stats { position: absolute; z-index: 4; left: 50%; bottom: 12px; translate: -50% 0; width: min(92%, 380px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px 9px; padding: 5px 10px 6px; border: 1px solid #e9c67066; border-radius: 12px; background: #140c3fd8; color: #fff; pointer-events: none; text-align: center; line-height: 1.25; }
+#stats h4, #stats em { grid-column: 1 / -1; margin: 0; }
+#stats h4 { font-size: 13px; color: var(--e); }
+#stats h4 small { margin-left: 6px; font-size: 9.5px; font-weight: 400; color: #c9c2f5; }
+#stats p { display: flex; flex-direction: column; align-items: center; margin: 0; white-space: nowrap; }
+#stats p span { font-size: 9px; color: #d9d2ff; }
+#stats p b { font-size: 11.5px; line-height: 1.15; }
+#stats p i { width: 100%; height: 4px; margin-top: 2px; border-radius: 3px; background: linear-gradient(90deg, var(--c) var(--v), #ffffff22 var(--v)); }
+#stats em { margin-top: 2px; font-size: 9.5px; font-style: normal; color: #d9d2ff; }
+@media (max-height: 700px) { #stats em, #stats h4 small { display: none; } }
+#stats .st-hp { --c: #ff5a6e; }
+#stats .st-ar { --c: #ffcf3d; }
+#stats .st-mp { --c: #3fb4ff; }
+#stats .st-nu { --c: #b66bff; }
+
+/* ---------- khắc hệ trong dải dưới chân, chiêu thức hai bên khung; hàng nút dưới còn hai ---------- */
+body main .menubar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+#stats h5 { grid-column: 1 / -1; margin: 0; font-size: 10px; font-weight: 600; color: #d9d2ff; }
+#stats em b { color: var(--e); }
+#stage .moves-side { position: absolute; z-index: 4; top: 12px; display: flex; flex-direction: column; gap: 8px; width: 56px; }
+#stage .moves-side.left { left: 8px; }
+#stage .moves-side.right { right: 8px; }
+#stage .moves-side button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0; border: 0; background: none; color: #fff; }
+.moves-side i { width: 42px; height: 42px; border-radius: 50%; background: center / contain no-repeat; filter: drop-shadow(0 2px 4px #000a); }
+.moves-side button[aria-pressed="true"] i { filter: drop-shadow(0 0 7px #ffd966) drop-shadow(0 0 3px #ffd966); }
+.moves-side span { font-size: 9px; font-weight: 700; line-height: 1.15; text-align: center; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+@media (max-height: 700px) { .moves-side i { width: 34px; height: 34px; } #stage .moves-side { top: 8px; gap: 4px; } #stats.say em { display: block; } }
