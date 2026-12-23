@@ -319,3 +319,7 @@ body main .menubar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important
 .moves-side button[aria-pressed="true"] i { filter: drop-shadow(0 0 7px #ffd966) drop-shadow(0 0 3px #ffd966); }
 .moves-side span { font-size: 9px; font-weight: 700; line-height: 1.15; text-align: center; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 @media (max-height: 700px) { .moves-side i { width: 34px; height: 34px; } #stage .moves-side { top: 8px; gap: 4px; } #stats.say em { display: block; } }
+#stats u { text-decoration: none; }
+
+#tally { display: none; }
+#timer em { font-style: normal; }

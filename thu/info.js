@@ -113,10 +113,10 @@
     const prey = HEROES.find(x => x.id === h.beats), foe = HEROES.find(x => x.beats === id);
     box.innerHTML = `<h4>${h.name}<small>${h.title} · ${h.role}</small></h4>`
       + `<h5>Hệ ${h.element} · khắc <b style="color:${prey.color}">${prey.element}</b> · sợ <b style="color:${foe.color}">${foe.element}</b></h5>`
-      + row('st-hp', '❤ Máu', t.hp[id], t.hp[id] / top)
-      + row('st-ar', '🛡 Giáp', `${armor}/${t.armorMax}`, armor / t.armorMax)
-      + row('st-mp', '💧 Mana', `${mana}/${cap}`, mana / cap)
-      + row('st-nu', '⚡ Nộ', `0/${t.nuFull}`, 0)
+      + row('st-hp', '<u>❤ </u>Máu', t.hp[id], t.hp[id] / top)
+      + row('st-ar', '<u>🛡 </u>Giáp', `${armor}/${t.armorMax}`, armor / t.armorMax)
+      + row('st-mp', '<u>💧 </u>Mana', `${mana}/${cap}`, mana / cap)
+      + row('st-nu', '<u>⚡ </u>Nộ', `0/${t.nuFull}`, 0)
       + `<em></em>`;
     const sk = B.SKILLS[id], ult = B.HERO[id], passive = B.PASSIVE[id].split(': ');
     moves = [

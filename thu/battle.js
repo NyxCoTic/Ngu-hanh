@@ -960,6 +960,7 @@
     G.score = { me: 0, foe: 0 };
     G.duel = true; G.pending = false;
     view.classList.add('duel');
+    tally(0, 0);
     storm();
     const playing = !bots.includes(G.my), shared = random, grid = G.grid, nodes = [...board.children];
     if (playing) { random = seeded(seed); fillBoard(); G.busy = false; }
@@ -1006,6 +1007,7 @@
       G.score[side] = G.haul[side].kiem;
     }
     const mine = G.score[G.my], theirs = G.score[foeOf(G.my)], diff = G.score.me - G.score.foe;
+    tally(mine, theirs, true);
     hud();
     if (!diff) { banner('⚡ HOÀ!', '#fff'); say(`Kiếm bằng nhau ${mine} – ${theirs}, không ai chém được.`); await sleep(900); return; }
     const win = diff > 0 ? 'me' : 'foe', loser = G[foeOf(win)];
@@ -1017,9 +1019,29 @@
     hud();
     await sleep(1000);
   }
+  // hai ô điểm kiếm to hai bên thanh đếm (chỉ màn ngang hiện; màn dọc ẩn trong art.css)
+  function tally(mine, theirs, end) {
+    if (!$('#tally')) view.insertAdjacentHTML('beforeend', '<div id="tally" aria-hidden="true"><div><b></b><small></small></div><div><b></b><small></small></div></div>');
+    const box = $('#tally'), v = [mine, theirs], who = [G.watch ? G.me.name : 'Bạn', G.watch ? G.foe.name : 'Đối thủ'];
+    clearTimeout(box.t);
+    box.classList.toggle('end', !!end);
+    if (end) box.t = setTimeout(() => box.classList.remove('end'), 1600);
+    [...box.children].forEach((el, i) => {
+      const [b, small] = el.children, old = +b.textContent || 0;
+      small.textContent = '⚔️ ' + who[i];
+      if (b.textContent !== String(v[i])) {
+        b.textContent = v[i];
+        el.classList.remove('pop');
+        if (v[i] > old) { el.dataset.add = '+' + (v[i] - old); void el.offsetWidth; el.classList.add('pop'); }
+      }
+      el.classList.toggle('lead', v[i] > v[1 - i]);
+      el.classList.toggle('lose', !!end && v[i] < v[1 - i]);
+    });
+  }
   function countdown(left) {
+    tally(G.score[G.my], G.score[foeOf(G.my)]);
     $('#timer i').style.width = Math.max(0, 100 * left / G.duelMs) + '%';
-    $('#timer span').innerHTML = `<b>⚡ ${Math.max(0, left / 1000).toFixed(1)}s</b>⚔️ ${G.watch ? G.me.name : 'Bạn'} ${G.score[G.my]} – ${G.score[foeOf(G.my)]} ${G.watch ? G.foe.name : 'Đối thủ'}`;
+    $('#timer span').innerHTML = `<b>⚡ ${Math.max(0, left / 1000).toFixed(1)}s</b><em>⚔️ ${G.watch ? G.me.name : 'Bạn'} ${G.score[G.my]} – ${G.score[foeOf(G.my)]} ${G.watch ? G.foe.name : 'Đối thủ'}</em>`;
   }
   async function duelMove(a, b) {
     const round = G.round, alive = () => round === G.round && G.duel;
