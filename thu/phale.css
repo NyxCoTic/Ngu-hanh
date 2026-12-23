@@ -128,44 +128,26 @@
 #battle#battle #f-foe > .mo i { margin-left: auto; }
 
 /* cảnh tung chiêu: tranh nhân vật lớn lao vào, dải màu theo hệ */
-.ultcut { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; animation: ultfade 1.5s both; font-family: Arial, "Segoe UI", sans-serif; }
+.ultcut { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; animation: ultfade 1.5s both !important; font-family: Arial, "Segoe UI", sans-serif; }
 .ultcut::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, transparent 0, #05031acc 70%), #05031a99; }
 .ultcut .band { position: absolute; left: -10%; right: -10%; top: 31%; height: 36%; rotate: -7deg; overflow: hidden; border-block: 3px solid #fff; box-shadow: 0 0 30px 6px var(--e), inset 0 0 40px #0008;
-  background: linear-gradient(180deg, #120a2e, var(--e) 50%, #120a2e); animation: ultband .35s cubic-bezier(.2, .9, .2, 1) both; }
-.ultcut .band::before { content: ""; position: absolute; inset: 0 -100% 0 0; background: repeating-linear-gradient(180deg, transparent 0 11px, #ffffff55 11px 13px, transparent 13px 29px); -webkit-mask-image: repeating-linear-gradient(90deg, transparent 0, #000 90px, transparent 180px); mask-image: repeating-linear-gradient(90deg, transparent 0, #000 90px, transparent 180px); animation: ultspeed .35s linear infinite; }
-.ultcut img { position: absolute; bottom: 30%; height: min(52vh, 96vw); left: max(2%, calc(50% - 240px)); max-width: 96vw; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 18px var(--e)); animation: ultin 1.5s cubic-bezier(.15, .85, .25, 1) both; }
+  background: linear-gradient(180deg, #120a2e, var(--e) 50%, #120a2e); animation: ultband .35s cubic-bezier(.2, .9, .2, 1) both !important; }
+.ultcut .band::before { content: ""; position: absolute; inset: 0 -100% 0 0; background: repeating-linear-gradient(180deg, transparent 0 11px, #ffffff55 11px 13px, transparent 13px 29px); -webkit-mask-image: repeating-linear-gradient(90deg, transparent 0, #000 90px, transparent 180px); mask-image: repeating-linear-gradient(90deg, transparent 0, #000 90px, transparent 180px); animation: ultspeed .35s linear infinite !important; }
+.ultcut img { position: absolute; bottom: 30%; height: min(52vh, 96vw); left: max(2%, calc(50% - 240px)); max-width: 96vw; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 18px var(--e)); animation: ultin 1.5s cubic-bezier(.15, .85, .25, 1) both !important; }
 .ultcut.foe img { left: auto; right: max(2%, calc(50% - 240px)); object-position: right bottom; --from: 70%; }
-.ultcut p { position: absolute; left: 0; right: 0; top: 66%; margin: 0; padding: 0 10px; text-align: center; color: #fff; animation: ultname 1.5s both; }
+.ultcut p { position: absolute; left: 0; right: 0; top: 66%; margin: 0; padding: 0 10px; text-align: center; color: #fff; animation: ultname 1.5s both !important; }
 .ultcut b { display: block; font-size: clamp(26px, 8.4vw, 50px); white-space: nowrap; font-weight: 900; font-style: italic; line-height: 1.1; -webkit-text-stroke: 7px #14082c; paint-order: stroke fill; text-shadow: 0 0 22px var(--e); }
 .ultcut small { display: inline-block; margin-top: 6px; padding: 2px 14px; border-radius: 20px; background: #14082ccc; border: 1px solid var(--e); font-size: 14px; font-weight: 700; }
 .ultcut.mini img { height: min(40vh, 72vw); bottom: 33%; }
 .ultcut.mini .band { top: 40%; height: 22%; }
 .ultcut.mini b { font-size: clamp(24px, 7.5vw, 38px); }
-.ultflash { position: fixed; inset: 0; z-index: 7; pointer-events: none; background: radial-gradient(circle, #fff 0, var(--e) 45%, transparent 80%); mix-blend-mode: screen; animation: ultflash .6s ease-out both; }
+.ultflash { position: fixed; inset: 0; z-index: 7; pointer-events: none; background: radial-gradient(circle, #fff 0, var(--e) 45%, transparent 80%); mix-blend-mode: screen; animation: ultflash .6s ease-out both !important; }
 @keyframes ultfade { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ultband { from { scale: 1 0; } }
 @keyframes ultspeed { to { translate: -180px 0; } }
 @keyframes ultin { 0% { translate: var(--from, -70%) 0; opacity: 0; } 22% { translate: 0 0; opacity: 1; scale: 1.06; } 80% { translate: 0 0; scale: 1; } 100% { translate: 0 -4%; scale: 1.1; } }
 @keyframes ultname { 0%, 14% { scale: 2.4; opacity: 0; } 28% { scale: .92; opacity: 1; } 36%, 100% { scale: 1; opacity: 1; } }
 @keyframes ultflash { from { opacity: .45; } to { opacity: 0; } }
-
-/* ảnh hiệu ứng chiêu: nền đen nên trộn kiểu screen là chỉ còn ánh sáng */
-.ultfx { position: fixed; z-index: 7; pointer-events: none; mix-blend-mode: screen; }
-.ultdim { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: #05031ab8; animation: ultfade 1.4s both; }
-.ultfx img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.ultfx .main { animation: 1.4s cubic-bezier(.2, .8, .3, 1) both; }
-.ultfx .burst { opacity: 0; -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 92%); mask-image: radial-gradient(closest-side, #000 35%, transparent 92%); animation: fxburst .34s .38s ease-out; }
-.ultfx.kim .main { transform-origin: 50% 0; animation-name: fx-bolt; }
-.ultfx.moc .main { transform-origin: 50% 100%; animation-name: fx-grow; }
-.ultfx.thuy .main { transform-origin: 50% 90%; animation-name: fx-whirl; }
-.ultfx.hoa .main { animation-name: fx-meteor; }
-.ultfx.tho .main { transform-origin: 50% 100%; animation-name: fx-rise; }
-@keyframes fx-bolt { 0% { scale: .5 0; opacity: 0; } 22% { scale: 1.15 1.05; opacity: 1; } 30% { opacity: .35; } 38% { opacity: 1; scale: .95 1; } 48% { opacity: .5; } 56%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: .7 1.1; } }
-@keyframes fx-grow { 0% { scale: .6 0; opacity: 0; } 35% { scale: 1.1; opacity: 1; } 50%, 75% { scale: 1; opacity: 1; } 100% { scale: 1.12; opacity: 0; } }
-@keyframes fx-whirl { 0% { scale: .2; opacity: 0; rotate: -20deg; translate: -40% 0; } 30% { scale: 1.1; opacity: 1; rotate: 8deg; translate: 0 0; } 45% { rotate: -7deg; } 60% { rotate: 6deg; } 75% { rotate: -4deg; opacity: 1; } 100% { scale: 1.25; opacity: 0; translate: 30% 0; } }
-@keyframes fx-meteor { 0% { translate: -55% -75%; scale: .6; opacity: 0; } 30% { translate: 0 0; scale: 1.1; opacity: 1; } 70% { translate: 3% 4%; scale: 1.05; opacity: 1; } 100% { translate: 8% 10%; scale: 1.2; opacity: 0; } }
-@keyframes fx-rise { 0% { translate: 0 45%; scale: .7 .3; opacity: 0; } 30% { translate: 0 -4%; scale: 1.12; opacity: 1; } 42%, 75% { translate: 0 0; scale: 1; opacity: 1; } 100% { translate: 0 6%; opacity: 0; } }
-@keyframes fxburst { 0% { opacity: 0; scale: .3; } 35% { opacity: .65; } 100% { opacity: 0; scale: 1.15; rotate: 20deg; } }
 
 /* màn cao: phóng to nút kỹ năng và khung người chơi cho đầy màn */
 @media (min-height: 780px) {

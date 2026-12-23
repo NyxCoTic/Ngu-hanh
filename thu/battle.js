@@ -157,19 +157,6 @@
     view.appendChild(el);
     setTimeout(() => el.remove(), 1500);
   }
-  // ảnh hiệu ứng của hệ, nổ ngay trên bàn chơi
-  function strikeArt(id, full) {
-    const r = wrap.getBoundingClientRect(), size = r.width * (full ? 1.25 : 0.85);
-    const el = document.createElement('div');
-    el.className = `ultfx ${id}`;
-    el.style.cssText = `left:${r.left + r.width / 2 - size / 2}px;top:${r.top + r.height / 2 - size / 2}px;width:${size}px;height:${size}px`;
-    el.innerHTML = `<img class="main" src="${window.FXIMG[`fx-${id}`]}" alt=""><img class="burst" src="${window.FXIMG['fx-burst']}" alt="">`;
-    const dim = document.createElement('div');
-    dim.className = 'ultdim';
-    view.append(dim, el);
-    setTimeout(() => { el.remove(); dim.remove(); }, 1500);
-    setTimeout(() => FX.quake(wrap, full ? 16 : 9), 420);
-  }
   // chớp sáng màu hệ lúc chiêu nổ
   function flash(color) {
     const el = document.createElement('div');
@@ -719,9 +706,9 @@
     await sleep(1350);
     if (round !== G.round) return;
     G.origin = null;
-    if (G.speed && window.FXIMG) strikeArt(u.id, full);
+    if (G.speed && window.ULTFX) ULTFX.play(u.id, wrap, full, FX.quake);
     else if (G.speed && full) FX.ult(u.id, wrap);
-    await sleep(window.FXIMG ? 620 : full ? 800 : 200);
+    await sleep(window.ULTFX ? 1050 : full ? 800 : 200);
     if (round !== G.round) return;
     SFX.boom();
     if (G.speed) flash(byId(u.id).color);
@@ -1175,6 +1162,7 @@
     fx.innerHTML = '';
     G.origin = null;
     FX.clear();
+    window.ULTFX?.stop();
     Chat.reset(watch ? 'Khán giả' : G[G.my].name, G[foeOf(G.my)].name);
     Chat.online(online ? text => online.net.chat(text) : null);
     hud();
