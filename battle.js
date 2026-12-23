@@ -37,17 +37,17 @@
   }
 
   // Cấp độ máy. smart: xác suất đi nước tốt nhất · ahead: có tính nước đáp trả · skill: xác suất dùng tiểu chiêu
-  // flip: biết đảo hệ khi lép vế · pace: nhịp ra tay khi tranh đoạt (mili giây).
+  // flip: biết đảo hệ khi lép vế · pace: 
   const LEVELS = {
-    easy: { name: 'Dễ', icon: '🐣', note: 'đi nước ngẫu hứng, chậm tay', smart: 0.1, ahead: false, skill: 0.15, flip: false, pace: 1900 },
-    normal: { name: 'Vừa', icon: '🦊', note: 'biết chọn nước hay', smart: 0.55, ahead: false, skill: 0.4, flip: true, pace: 1150 },
-    hard: { name: 'Khó', icon: '🐉', note: 'luôn tính trước nước đáp trả', smart: 1, ahead: true, skill: 0.85, flip: true, pace: 850 },
+    easy: { name: 'Dễ', icon: '🐣', note: 'đi nước ngẫu hứng, chậm tay', smart: 0.1, ahead: false, skill: 0.15, flip: false, duel: 3 },
+    normal: { name: 'Vừa', icon: '🦊', note: 'biết chọn nước hay', smart: 0.55, ahead: false, skill: 0.4, flip: true, duel: 4.5 },
+    hard: { name: 'Khó', icon: '🐉', note: 'luôn tính trước nước đáp trả', smart: 1, ahead: true, skill: 0.85, flip: true, duel: 6.5 },
   };
   let level = 'normal';
   try { level = LEVELS[localStorage.getItem('nguhanh.level')] ? localStorage.getItem('nguhanh.level') : 'normal'; } catch { /* bị chặn thì thôi */ }
 
-  // Cân nhịp trận. duelDmg: sát thương khi tranh đoạt · secondHp/secondMana: phần bù cho người đi sau.
-  const TUNE = { hpMul: 4.2, duelDmg: 0.35, rageFull: 60, secondHp: 0.08, secondMana: 2 };
+  // Cân nhịp trận. duelHit/duelCap: sát thương mỗi điểm hơn khi tranh đoạt, tối đa bấy nhiêu phần máu · secondHp/secondMana: phần bù cho người đi sau.
+  const TUNE = { hpMul: 4.2, duelHit: 1.2, duelCap: 0.18, rageFull: 60, secondHp: 0.08, secondMana: 2 };
 
   // Ngọc dùng ngay khi lật trúng.
   const SECRETS = {
@@ -76,9 +76,9 @@
 
   const view = $('#battle'), board = $('#board'), fx = $('#fx'), wrap = $('.board-wrap');
   // my: bên mà máy này điều khiển ('me' = chủ phòng hoặc chơi một mình, 'foe' = khách vào phòng).
-  const G = { grid: [], busy: false, over: true, round: 0, sel: null, speed: 1, duel: false, duelMs: DUEL_MS, my: 'me', net: null, pending: false };
+  const G = { grid: [], score: { me: 0, foe: 0 }, busy: false, over: true, round: 0, sel: null, speed: 1, duel: false, duelMs: DUEL_MS, my: 'me', net: null, pending: false };
 
-  const sleep = ms => G.speed ? new Promise(r => setTimeout(r, ms * G.speed * (G.duel ? 0.6 : 1))) : Promise.resolve(); // tốc độ 0 để chạy thử hàng loạt
+  const sleep = ms => G.speed ? new Promise(r => setTimeout(r, ms * G.speed * (G.duel ? 0.45 : 1))) : Promise.resolve(); // tốc độ 0 để chạy thử hàng loạt
   // Ngẫu nhiên của LUẬT CHƠI. Chơi hai máy thì cả hai dùng chung hạt giống để ra kết quả y hệt nhau;
   // hiệu ứng hình và lời thoại vẫn dùng Math.random riêng.
   let random = Math.random;
@@ -197,7 +197,7 @@
   }
   // Giữ sẵn ngọc ẩn trên bàn.
   function sprinkle() {
-    while (tiles().filter(x => x.secret).length < HIDDEN_ON_BOARD) {
+    while (!G.duel && tiles().filter(x => x.secret).length < HIDDEN_ON_BOARD) {
       const x = pick(tiles().filter(y => !y.secret));
       x.secret = pick(Object.keys(SECRETS)); paint(x);
     }
@@ -346,12 +346,13 @@
   const adjacent = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
   async function tryMove(a, b) {
     if (!canPlay() || !adjacent(a, b)) return false;
+    if (G.duel) return duelMove(a, b);
     if (G.net) return submit({ c: 'move', a: [a.r, a.c], b: [b.r, b.c] });
     return playMove('me', a, b);
   }
   // Chơi hai máy: chỉ gửi nước đi, khi chủ phòng xếp thứ tự xong mới đánh.
   function submit(cmd) {
-    if (!G.duel) G.pending = true;
+    G.pending = true;
     G.net.submit(cmd);
     hud();
     return true;
@@ -361,7 +362,7 @@
     const done = await swapAndResolve(side, a, b);
     if (round !== G.round) return false;
     if (G.over) return true;
-    if (G.duel || !done) {
+    if (!done) {
       if (dead()) return true;
       ensureMove();
       G.busy = false; hud();
@@ -378,7 +379,7 @@
     if (G.rage >= TUNE.rageFull) {
       const mover = G.turn; // tranh đoạt xong thì tới lượt bên chưa vừa đi
       await duel();
-      if (round !== G.round || G.over) return;
+      if (round !== G.round || dead()) return;
       side = foeOf(mover); extra = false;
     }
     // ghép 4 được đi thêm, nhưng tối đa 1 lần liên tiếp để bên kia còn được đánh
@@ -526,7 +527,7 @@
   function strike(side, cells, combo, charge) {
     const u = G[side], v = G[foeOf(side)];
     const chain = 1 + 0.25 * (combo - 1);
-    const per = STATS[u.id].atk / 4.5 * (G.duel ? TUNE.duelDmg : 1) * (G.holder === side ? HOLD_BONUS : 1);
+    const per = STATS[u.id].atk / 4.5 * (G.holder === side ? HOLD_BONUS : 1);
     let total = 0, best = 1, worst = 1, own = 0;
     cells.forEach(x => {
       const k = bonus(x.t, v.el), mine = x.t === u.el;
@@ -678,85 +679,119 @@
     elements();
   }
 
-  /* ---------- tranh đoạt 10 giây ---------- */
+  /* ---------- tranh đoạt 10 giây: mỗi người một bàn riêng, đua điểm ---------- */
   async function duel() {
     const round = G.round;
-    G.busy = true; G.rage = 0; hud();
-    say('⚡ Tranh đoạt: 10 giây cả hai ghép liên tục, không cần chờ lượt!');
+    G.busy = true; G.rage = 0; hud(); select(null);
+    say('⚡ Tranh đoạt: mỗi người một bàn riêng trong 10 giây. Ai nhiều điểm hơn sẽ ra đòn!');
     const box = document.createElement('div');
     box.className = 'countdown';
     wrap.appendChild(box);
     for (const n of ['3', '2', '1', 'GHÉP!']) {
-      box.innerHTML = `<small>⚡ TRANH ĐOẠT ⚡</small><b>${n}</b><small>Cả hai ghép liên tục 10 giây</small>`;
+      box.innerHTML = `<small>⚡ TRANH ĐOẠT ⚡</small><b>${n}</b><small>Đá hệ bạn được gấp đôi điểm</small>`;
       SFX.match(n === 'GHÉP!' ? 6 : 1);
       await sleep(n === 'GHÉP!' ? 500 : 800);
       if (round !== G.round) break;
     }
     box.remove();
+    FX.clear(); // dọn hiệu ứng còn sót của nước trước cho bàn đỡ rối
     if (round !== G.round) return;
-    G.duel = true; G.busy = false; G.pending = false;
+
+    // bên do máy điều khiển thì định sẵn tổng điểm, rồi cho tăng dần
+    const bots = G.net ? [] : G.watch || !G.speed ? ['me', 'foe'] : ['foe'];
+    const goal = {};
+    bots.forEach(side => { goal[side] = Math.round(LEVELS[G.lv[side]].duel * DUEL_MS / 1000 * (0.75 + Math.random() * 0.5)); });
+    G.score = { me: 0, foe: 0 };
+    G.duel = true; G.pending = false;
     view.classList.add('duel');
-    if (G.net) await netDuel(); else await botDuel();
-    while (G.busy && round === G.round && !G.over) await new Promise(r => setTimeout(r, 40));
+    // người cầm máy chơi trên bàn tạm; bàn chung cất đi, lát trả lại
+    const playing = !bots.includes(G.my), shared = random, grid = G.grid, nodes = [...board.children];
+    if (playing) { random = Math.random; fillBoard(); G.busy = false; }
+
+    let left = G.duelMs, last = performance.now(), sent = 0;
+    while (left > 0 && round === G.round) {
+      await new Promise(r => setTimeout(r, 80));
+      const now = performance.now(), dt = now - last;
+      last = now;
+      if (!G.net && !$('#modal').hidden) continue; // đang hỏi rời trận thì dừng đồng hồ
+      left -= dt;
+      bots.forEach(side => { G.score[side] = Math.round(goal[side] * Math.min(1, 1 - left / G.duelMs)); });
+      countdown(left);
+      if (G.net && now - sent > 500) { sent = now; G.net.live(G.score[G.my]); }
+    }
+    while (playing && G.busy && round === G.round) await new Promise(r => setTimeout(r, 40));
     if (round !== G.round) return;
+    bots.forEach(side => { G.score[side] = goal[side]; });
+    G.duel = false; G.busy = true;
     view.classList.remove('duel');
-    G.duel = false;
-    if (!G.over) { G.busy = true; hud(); say('Hết giờ tranh đoạt!'); await sleep(500); }
+    select(null);
+    if (playing) { board.replaceChildren(...nodes); G.grid = grid; random = shared; }
+    if (G.net) {
+      // trao đổi điểm chính thức; hai máy cùng tính đòn từ đúng hai con số này
+      const net = G.net, got = {};
+      say('Hết giờ! Chờ điểm của đối thủ...');
+      net.submit({ c: 'score', n: G.score[G.my] });
+      while (!('me' in got) || !('foe' in got)) {
+        const cmd = await net.next();
+        if (!cmd || round !== G.round) return;
+        if (cmd.c === 'score') got[cmd.side] = cmd.n;
+      }
+      G.score = got;
+    }
+    await judge();
+  }
+  async function judge() {
+    const round = G.round, mine = G.score[G.my], theirs = G.score[foeOf(G.my)];
+    const diff = G.score.me - G.score.foe;
+    if (diff) {
+      const win = diff > 0 ? 'me' : 'foe', loser = G[foeOf(win)];
+      const dmg = Math.min(Math.round(Math.abs(diff) * TUNE.duelHit), Math.round(loser.max * TUNE.duelCap));
+      banner(G.watch ? `⚡ ${G[win].name} THẮNG!` : win === G.my ? '⚡ BẠN THẮNG!' : '⚡ ĐỐI THỦ THẮNG!', '#ffd23f');
+      say(`Tranh đoạt ${mine} – ${theirs}: ${G[win].name} ra đòn.`);
+      G.origin = null;
+      attack(win, dmg, { tag: ' ⚡' });
+    } else {
+      banner('⚡ HOÀ!', '#fff');
+      say(`Tranh đoạt hoà ${mine} – ${theirs}.`);
+    }
+    hud();
+    await sleep(1000);
+    if (round === G.round) countdown(0);
   }
   function countdown(left) {
     $('#timer i').style.width = Math.max(0, 100 * left / G.duelMs) + '%';
-    $('#timer span').textContent = `⚡ ${Math.max(0, left / 1000).toFixed(1)}s`;
+    const mine = G.score[G.my], theirs = G.score[foeOf(G.my)];
+    $('#timer span').textContent = `⚡ ${Math.max(0, left / 1000).toFixed(1)}s · ${G.watch ? G.me.name : 'Bạn'} ${mine} – ${theirs} ${G.watch ? G.foe.name : 'Đối thủ'}`;
   }
-  // Hai máy: đồng hồ của chủ phòng quyết định lúc hết giờ; nước ghép của hai bên xử lý theo đúng thứ tự.
-  async function netDuel() {
-    const round = G.round, net = G.net;
-    let left = G.duelMs, last = performance.now(), sent = false;
-    const clock = setInterval(() => {
-      const now = performance.now();
-      left -= now - last; last = now;
-      countdown(left);
-      if (net.host && left <= 0 && !sent) { sent = true; net.submit({ c: 'end' }); }
-    }, 60);
-    while (round === G.round && !G.over) {
-      hud();
-      const cmd = await net.next();
-      if (!cmd || cmd.c === 'end' || round !== G.round) break;
-      if (cmd.c !== 'move') continue;
-      const a = at(...cmd.a), b = at(...cmd.b);
-      if (a && b && adjacent(a, b)) await aiGrab(cmd.side, [a, b]);
-      if (round === G.round) net.check(stamp());
+  // Một nước trên bàn riêng: chỉ tính điểm, không đánh, không hiệu ứng bay.
+  async function duelMove(a, b) {
+    const round = G.round, alive = () => round === G.round && G.duel;
+    G.busy = true;
+    swapCells(a, b);
+    await sleep(190);
+    if (!alive()) { G.busy = false; return false; }
+    if (!findRuns().length) {
+      swapCells(a, b);
+      await sleep(190);
+      G.busy = false;
+      return false;
     }
-    clearInterval(clock);
-  }
-  async function botDuel() {
-    const round = G.round;
-    // các bên do máy điều khiển, mỗi bên một nhịp riêng
-    const bots = (G.watch ? ['me', 'foe'] : ['foe']).map(side => ({ side, pace: LEVELS[G.lv[side]].pace, wait: LEVELS[G.lv[side]].pace * (0.5 + Math.random()) }));
-    let left = G.duelMs, last = performance.now();
-    while (left > 0 && round === G.round && !G.over) {
-      hud();
-      await new Promise(r => setTimeout(r, 60));
-      const now = performance.now(), dt = now - last;
-      last = now;
-      if (!$('#modal').hidden) continue; // đang hỏi rời trận thì dừng đồng hồ
-      left -= dt;
-      countdown(left);
-      for (const bot of bots) {
-        bot.wait -= dt;
-        if (bot.wait > 0 || G.busy || left <= 0) continue;
-        bot.wait = bot.pace * (0.7 + Math.random() * 0.6);
-        const mv = aiMove(bot.side);
-        if (mv) aiGrab(bot.side, mv);
-      }
+    let combo = 0;
+    for (let runs = findRuns(); runs.length && alive(); runs = findRuns()) {
+      combo++;
+      const clear = new Set(runs.flat());
+      specials(runs, clear, true);
+      let points = 0;
+      clear.forEach(x => { points += x.t === G[G.my].el ? 2 : 1; });
+      points = Math.round(points * (1 + 0.5 * (combo - 1)));
+      G.score[G.my] += points;
+      SFX.match(combo);
+      float(combo > 1 ? `+${points} x${combo}` : `+${points}`, '#ffd23f', 50, 46);
+      await drop(clear, 'gone');
     }
-  }
-  async function aiGrab(side, [a, b]) {
-    const round = G.round;
-    select(null);
-    await swapAndResolve(side, a, b);
-    if (round !== G.round || G.over || dead()) return;
-    ensureMove();
-    G.busy = false; hud();
+    if (alive()) ensureMove();
+    G.busy = false;
+    return true;
   }
 
   /* ---------- tuyệt chiêu ---------- */
@@ -994,7 +1029,7 @@
       }
       box.classList.toggle('guard', !!u.guard);
     }
-    $('#intent').textContent = G.over ? 'Kết thúc' : G.duel ? 'GHÉP LIÊN TỤC!' : G.watch ? `Đang xem · ${G[G.turn].name}` : G.turn === G.my ? 'Lượt của bạn' : G.net ? 'Lượt đối thủ' : 'Lượt địch';
+    $('#intent').textContent = G.over ? 'Kết thúc' : G.duel ? 'GHÉP NHANH!' : G.watch ? `Đang xem · ${G[G.turn].name}` : G.turn === G.my ? 'Lượt của bạn' : G.net ? 'Lượt đối thủ' : 'Lượt địch';
     if (!G.duel) {
       $('#timer i').style.width = 100 * G.rage / TUNE.rageFull + '%';
       const need = TUNE.rageFull - G.rage, soon = need <= 15;
@@ -1069,7 +1104,7 @@
       <li>Mana đầy thì chọn một: tuyệt chiêu, hoặc <b>☯ Đảo Hệ</b> (đổi hệ hai bên và bạn được +30% sát thương trong ${SWAP_TURNS} lượt). Đối thủ đầy mana có thể đảo lại để giành lợi thế.</li>
       <li><b>Ngọc ẩn</b> nằm trong viên lâu lâu loé sáng ✦ và hay nhảy chỗ. 🌀 hút cạn mana; ⛏️ cướp giáp, khoá 1 ngọc khảm.</li>
       <li><b>Ngọc khảm</b> (khảm trong Kho đồ, tác dụng suốt trận, cấp càng cao càng mạnh): ${Object.values(RELICS).map(g => `${g.icon} ${g.name}`).join(', ')}. Miễn Kháng né được cả tuyệt chiêu.</li>
-      <li><b>⚡ Tranh đoạt</b>: thanh đầy thì có 10 giây cả hai ghép liên tục, không chờ lượt.</li>
+      <li><b>⚡ Tranh đoạt</b>: thanh đầy thì mỗi người chơi một bàn riêng trong 10 giây. Mỗi viên 1 điểm, đá hệ bạn 2 điểm, nổ dây chuyền được nhân thêm. Ai hơn điểm thì ra đòn theo số điểm hơn.</li>
       <li><b>${u.icon} ${u.ult}</b>: ${u.desc}.</li>
       <li><b>${m.icon} ${m.name}</b> (${m.cost} mana): ${m.desc}.</li>
       <li><b>🔥 Nghịch Thiên</b>: máu dưới 30% thì bừng tỉnh một lần, đầy mana và thêm giáp.</li>
@@ -1148,6 +1183,7 @@
           start(game.heroes[0], game.heroes[1], { online: { net: room, my: room.host ? 'me' : 'foe', seed: game.seed, gear: game.gear } });
         },
         chat: text => live() && Chat.hear(text),
+        score: n => { if (live() && G.duel) G.score[foeOf(G.my)] = n; },
         again: () => {
           if (!live()) return;
           say('Đối thủ muốn đấu lại.');
@@ -1184,7 +1220,7 @@
       const cmd = await net.next();
       if (!cmd || round !== G.round) return;
       if (cmd.side === G.my) G.pending = false;
-      if (G.over || cmd.c === 'end') continue;
+      if (G.over) continue;
       if (cmd.side === G.turn) {
         if (cmd.c === 'move') {
           const a = at(...cmd.a), b = at(...cmd.b);
@@ -1305,7 +1341,7 @@
   const canPlay = () => !G.busy && !G.pending && !G.over && !G.watch && (G.duel || G.turn === G.my);
   board.addEventListener('pointerdown', e => {
     const x = e.target.closest('.tile')?.tile;
-    if (!x || G.over || (!G.duel && !canPlay())) return;
+    if (!x || G.over || (!G.duel && !canPlay()) || G.watch) return;
     if (G.sel && G.sel !== x && Math.abs(G.sel.r - x.r) + Math.abs(G.sel.c - x.c) === 1) {
       const from = G.sel; select(null); tryMove(from, x);
       return;

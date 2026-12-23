@@ -1,7 +1,7 @@
 // Chơi hai máy qua mã phòng. Hai máy chạy cùng một trận (cùng hạt giống ngẫu nhiên) và chỉ gửi nhau nước đi;
 // chủ phòng xếp thứ tự các nước nên hai bên không lệch nhau. Kết nối thẳng giữa hai máy bằng PeerJS (WebRTC).
 window.Net = (() => {
-  const PROTO = 1, PREFIX = 'nguhanh-chibi-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const PROTO = 2, PREFIX = 'nguhanh-chibi-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 
   let loading = null;
@@ -45,8 +45,10 @@ window.Net = (() => {
     .filter(g => g && Object.hasOwn(Kho.GEMS, g.kind) && Number.isInteger(g.level) && g.level >= 1 && g.level <= 9)
     .map(g => ({ kind: g.kind, level: g.level }));
   const cell = p => Array.isArray(p) && p.length === 2 && p.every(n => Number.isInteger(n) && n >= 0 && n < 7);
+  const points = n => Number.isInteger(n) && n >= 0 && n <= 300;
   function cleanCmd(cmd) {
-    if (!cmd || !['move', 'ult', 'flip', 'skill', 'end'].includes(cmd.c)) return null;
+    if (!cmd || !['move', 'ult', 'flip', 'skill', 'score'].includes(cmd.c)) return null;
+    if (cmd.c === 'score') return points(cmd.n) ? { c: 'score', n: cmd.n } : null;
     if (cmd.c !== 'move') return { c: cmd.c };
     return cell(cmd.a) && cell(cmd.b) ? { c: 'move', a: [...cmd.a], b: [...cmd.b] } : null;
   }
@@ -86,10 +88,12 @@ window.Net = (() => {
         begin({ seed: m.seed, heroes: m.heroes.slice(0, 2), gear: [cleanGear(m.gear[0]), cleanGear(m.gear[1])] });
       } else if (m.k === 'req' && link.host && playing) {
         const cmd = cleanCmd(m.cmd);
-        if (cmd && cmd.c !== 'end') { cmd.side = 'foe'; link.send({ k: 'cmd', cmd }); push(cmd); }
+        if (cmd) { cmd.side = 'foe'; link.send({ k: 'cmd', cmd }); push(cmd); }
       } else if (m.k === 'cmd' && !link.host && playing) {
         const cmd = cleanCmd(m.cmd);
         if (cmd) push({ ...cmd, side: m.cmd.side === 'foe' ? 'foe' : 'me' });
+      } else if (m.k === 'live' && points(m.n)) {
+        on.score(m.n);
       } else if (m.k === 'chat' && typeof m.text === 'string') {
         on.chat(m.text.slice(0, 80));
       } else if (m.k === 'again' && playing) {
@@ -140,6 +144,7 @@ window.Net = (() => {
         compare(n);
       },
       chat: text => { if (!over) link.send({ k: 'chat', text }); },
+      live: n => { if (!over) link.send({ k: 'live', n: Math.min(300, n) }); },
       again() {
         if (over) return;
         wants = true;
