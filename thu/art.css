@@ -1,0 +1,139 @@
+/* Đồ hoạ theo bản vẽ lần 2 (artdata.js): thẻ trong trận, bảng thông tin, kho đồ. */
+
+/* ---------- ngọc khảm ---------- */
+.orb[data-k="power"], #battle#battle .fighter .sockets button[data-kind="power"] { background: var(--a-g-power) center / cover no-repeat; }
+.orb[data-k="crit"], #battle#battle .fighter .sockets button[data-kind="crit"] { background: var(--a-g-crit) center / cover no-repeat; }
+.orb[data-k="pierce"], #battle#battle .fighter .sockets button[data-kind="pierce"] { background: var(--a-g-pierce) center / cover no-repeat; }
+.orb[data-k="immune"], #battle#battle .fighter .sockets button[data-kind="immune"] { background: var(--a-g-immune) center / cover no-repeat; }
+.orb[data-k="reflect"], #battle#battle .fighter .sockets button[data-kind="reflect"] { background: var(--a-g-reflect) center / cover no-repeat; }
+.orb[data-k="absorb"], #battle#battle .fighter .sockets button[data-kind="absorb"] { background: var(--a-g-absorb) center / cover no-repeat; }
+.orb[data-k] { border: 0 !important; font-size: 0 !important; box-shadow: 0 0 9px var(--g); }
+#battle#battle .fighter .sockets :is(button, i) { width: 15px; height: 15px; border: 0; font-size: 0; }
+#battle#battle .fighter .sockets i { border: 1px dashed #e9c67088; }
+#battle#battle .fighter .sockets em { font-size: 8px; }
+
+/* ---------- thẻ nhân vật trong trận: khung chân dung + 5 thanh ---------- */
+#battle#battle .fighter { --bh: 18px; --capl: 42px; --capr: 14px; grid-template-columns: 35% minmax(0, 1fr); grid-template-rows: 20px repeat(5, var(--bh)); gap: 2px 3px; padding: 5px 4px 6px; }
+#battle#battle #f-foe { grid-template-columns: minmax(0, 1fr) 35%; }
+#battle#battle .fighter > .face { grid-row: 2 / span 5; width: 100%; aspect-ratio: 1; border: 0; border-radius: 0; box-shadow: none; background: center / contain no-repeat; animation: none; }
+#battle#battle .fighter > .face > * { display: none; }
+#battle#battle .fighter > :is(.hp, .ar, .mp, .nu, .mo) { position: relative; height: var(--bh); margin: 0; padding: 0; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0 !important; isolation: isolate; visibility: visible; }
+#battle#battle .fighter > :is(.hp, .ar, .mp, .nu, .mo)::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent; border-image: var(--bar) 0 50 0 150 fill / 0 var(--capr) 0 var(--capl) stretch; }
+#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu, .mo)::before { border-image: var(--barm) 0 150 0 50 fill / 0 var(--capl) 0 var(--capr) stretch; }
+#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu, .mo) { grid-column: 1; }
+#battle#battle .fighter > :is(.hp, .ar, .mp, .nu, .mo) { grid-column: 2; }
+#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu, .mo) { grid-column: 1; }
+#battle#battle .fighter > .hp { grid-row: 2; } #battle#battle .fighter > .ar { grid-row: 3; } #battle#battle .fighter > .mp { grid-row: 4; } #battle#battle .fighter > .nu { grid-row: 5; } #battle#battle .fighter > .mo { grid-row: 6; }
+/* phần đầy nằm trong lòng tối của khung */
+#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) > i, #battle#battle .fighter > .mo i { --l: calc(var(--bh) * 1.72); --r: calc(var(--bh) * .72); position: absolute; inset: 24% var(--r) 24% var(--l); width: auto !important; height: auto; margin: 0; border-radius: 9px; box-shadow: inset 0 1px 2px #ffffff90; clip-path: inset(0 calc((1 - var(--v, 0)) * 100%) 0 0 round 9px); transition: clip-path .35s; }
+#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu) > i, #battle#battle #f-foe > .mo i { inset: 24% var(--l) 24% var(--r); clip-path: inset(0 0 0 calc((1 - var(--v, 0)) * 100%) round 9px); }
+#battle#battle .fighter > .mo div { position: static; height: auto; border: 0; background: none; }
+#battle#battle .fighter > .mo > span { display: none; }
+#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) > span, #battle#battle .fighter > .mo b { position: absolute; inset: 0 calc(var(--bh) * .72) 0 calc(var(--bh) * 1.72); display: grid; place-items: center; font-size: 10px; font-weight: 800; line-height: 1; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu) > span, #battle#battle #f-foe > .mo b { inset: 0 calc(var(--bh) * 1.72) 0 calc(var(--bh) * .72); }
+#battle#battle .fighter > .nu.half::before { filter: drop-shadow(0 0 3px #ffb02e); }
+#battle#battle .fighter > :is(.nu.full, .mo.full)::before { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 6px #ff5a2f); }
+#battle#battle.duel .fighter > .mo { visibility: hidden; }
+#battle#battle .fighter .armor { left: 3px; bottom: 3px; max-width: 35%; }
+#battle#battle #f-foe .armor { left: auto; right: 3px; }
+@media (min-height: 780px) { #battle#battle .fighter { --bh: 19px; --capl: 44px; --capr: 15px; grid-template-rows: 21px repeat(5, var(--bh)); } #battle#battle .fighter > :is(.hp, .ar, .mp, .nu) { height: var(--bh); } }
+@media (max-height: 700px) { #battle#battle .fighter { --bh: 14px; --capl: 33px; --capr: 11px; grid-template-rows: 18px repeat(5, var(--bh)); gap: 1px 3px; padding: 3px 4px; } #battle#battle .fighter > :is(.hp, .ar, .mp, .nu) > span, #battle#battle .fighter > .mo b { font-size: 8.5px; } }
+#battle#battle .fighter[data-el="kim"] > .face { background-image: var(--a-p-kim); }
+#battle#battle .fighter[data-el="kim"] > .hp { --bar: var(--a-b-kim-hp); --barm: var(--a-mb-kim-hp); }
+#battle#battle .fighter[data-el="kim"] > .ar { --bar: var(--a-b-kim-armor); --barm: var(--a-mb-kim-armor); }
+#battle#battle .fighter[data-el="kim"] > .mp { --bar: var(--a-b-kim-mana); --barm: var(--a-mb-kim-mana); }
+#battle#battle .fighter[data-el="kim"] > .nu { --bar: var(--a-b-kim-nu); --barm: var(--a-mb-kim-nu); }
+#battle#battle .fighter[data-el="kim"] > .mo { --bar: var(--a-b-kim-mom); --barm: var(--a-mb-kim-mom); }
+#battle#battle .fighter[data-el="moc"] > .face { background-image: var(--a-p-moc); }
+#battle#battle .fighter[data-el="moc"] > .hp { --bar: var(--a-b-moc-hp); --barm: var(--a-mb-moc-hp); }
+#battle#battle .fighter[data-el="moc"] > .ar { --bar: var(--a-b-moc-armor); --barm: var(--a-mb-moc-armor); }
+#battle#battle .fighter[data-el="moc"] > .mp { --bar: var(--a-b-moc-mana); --barm: var(--a-mb-moc-mana); }
+#battle#battle .fighter[data-el="moc"] > .nu { --bar: var(--a-b-moc-nu); --barm: var(--a-mb-moc-nu); }
+#battle#battle .fighter[data-el="moc"] > .mo { --bar: var(--a-b-moc-mom); --barm: var(--a-mb-moc-mom); }
+#battle#battle .fighter[data-el="thuy"] > .face { background-image: var(--a-p-thuy); }
+#battle#battle .fighter[data-el="thuy"] > .hp { --bar: var(--a-b-thuy-hp); --barm: var(--a-mb-thuy-hp); }
+#battle#battle .fighter[data-el="thuy"] > .ar { --bar: var(--a-b-thuy-armor); --barm: var(--a-mb-thuy-armor); }
+#battle#battle .fighter[data-el="thuy"] > .mp { --bar: var(--a-b-thuy-mana); --barm: var(--a-mb-thuy-mana); }
+#battle#battle .fighter[data-el="thuy"] > .nu { --bar: var(--a-b-thuy-nu); --barm: var(--a-mb-thuy-nu); }
+#battle#battle .fighter[data-el="thuy"] > .mo { --bar: var(--a-b-thuy-mom); --barm: var(--a-mb-thuy-mom); }
+#battle#battle .fighter[data-el="hoa"] > .face { background-image: var(--a-p-hoa); }
+#battle#battle .fighter[data-el="hoa"] > .hp { --bar: var(--a-b-hoa-hp); --barm: var(--a-mb-hoa-hp); }
+#battle#battle .fighter[data-el="hoa"] > .ar { --bar: var(--a-b-hoa-armor); --barm: var(--a-mb-hoa-armor); }
+#battle#battle .fighter[data-el="hoa"] > .mp { --bar: var(--a-b-hoa-mana); --barm: var(--a-mb-hoa-mana); }
+#battle#battle .fighter[data-el="hoa"] > .nu { --bar: var(--a-b-hoa-nu); --barm: var(--a-mb-hoa-nu); }
+#battle#battle .fighter[data-el="hoa"] > .mo { --bar: var(--a-b-hoa-mom); --barm: var(--a-mb-hoa-mom); }
+#battle#battle .fighter[data-el="tho"] > .face { background-image: var(--a-p-tho); }
+#battle#battle .fighter[data-el="tho"] > .hp { --bar: var(--a-b-tho-hp); --barm: var(--a-mb-tho-hp); }
+#battle#battle .fighter[data-el="tho"] > .ar { --bar: var(--a-b-tho-armor); --barm: var(--a-mb-tho-armor); }
+#battle#battle .fighter[data-el="tho"] > .mp { --bar: var(--a-b-tho-mana); --barm: var(--a-mb-tho-mana); }
+#battle#battle .fighter[data-el="tho"] > .nu { --bar: var(--a-b-tho-nu); --barm: var(--a-mb-tho-nu); }
+#battle#battle .fighter[data-el="tho"] > .mo { --bar: var(--a-b-tho-mom); --barm: var(--a-mb-tho-mom); }
+
+/* ---------- bảng thông tin ---------- */
+body.info main > #panel { border-width: 34px 42px !important; border-image: var(--a-frame) 90 112 / 34px 42px stretch !important; border-radius: 26px !important; background: linear-gradient(#2e1474, #22105c 60%, #2a1268) border-box !important; box-shadow: 0 0 30px #ffb43e44 !important; gap: 12px; }
+#panel .tabs button, #panel > .close { height: 40px; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; border-style: solid; border-color: transparent; border-image: var(--a-tab-off) 0 60 fill / 0 22px stretch; color: #fff; text-shadow: 0 1px 2px #000a; }
+#panel .tabs button[aria-selected="true"] { border-image-source: var(--a-tab-on); background: none; box-shadow: none; color: #3a1d00; text-shadow: 0 1px 0 #fff8; filter: drop-shadow(0 0 7px #ffb43e); }
+#panel > .close { height: 46px; border-image: var(--a-close) 0 70 fill / 0 30px stretch; font-size: 15px; }
+#panel section { min-height: 330px; }
+#panel .namecard { flex-direction: column; align-items: center; text-align: center; gap: 4px; }
+#panel #gem { width: 108px; height: 106px; background: center / contain no-repeat; }
+#panel #gem > * { display: none; }
+#panel .namecard .tags { justify-content: center; gap: 10px; margin-top: 14px; }
+#panel .namecard .tags::before { content: ""; position: absolute; }
+#panel #title::after { content: ""; display: block; width: 240px; height: 20px; margin: 6px auto 0; background: var(--a-divider) center / contain no-repeat; }
+#panel .tags span { padding: 7px 14px; border: 1.5px solid #e9c670; border-radius: 999px; background: linear-gradient(#3b2fc0, #100a68); box-shadow: inset 0 1px 0 #ffffff55; color: #fff; font-size: 12px; }
+#panel #bio { margin: 16px 0 0; padding: 16px 14px; min-height: 76px; display: grid; place-items: center; text-align: center; border: 1.5px solid #e9c670; border-radius: 16px; background: #35107a66; }
+.wheel5 { position: relative; width: min(100%, 290px); margin: 0 auto; aspect-ratio: 1 / .95; }
+.wheel5 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wheel5 path { fill: none; stroke: #ffd93f88; stroke-width: 1.1; }
+.wheel5 path.on { stroke: #fff6a8; stroke-width: 2.2; filter: drop-shadow(0 0 2px #ffb43e); }
+.wheel5 span { position: absolute; width: 23%; aspect-ratio: 1; translate: -50% -50%; background-position: center; background-size: contain; background-repeat: no-repeat; }
+.wheel5 span.on { scale: 1.18; filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 12px #ffb43e); }
+.wheel5 b { position: absolute; left: 50%; bottom: -9px; translate: -50% 0; font-size: 11px; text-shadow: 0 1px 3px #000, 0 0 4px #000; white-space: nowrap; }
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.vs > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px; border: 1.5px solid #e9c670; border-radius: 16px; background: #35107a66; font-size: 12px; }
+.vs i { width: 52px; height: 50px; background-position: center; background-size: contain; background-repeat: no-repeat; }
+.vs b { font-size: 15px; }
+#panel .note { margin-top: 10px; }
+.move { gap: 8px; align-items: center; padding: 0; border: 0; margin-bottom: 9px; }
+.move i { width: 56px; height: 56px; border: 2px solid #e9c670; background: center / cover no-repeat #140d38; font-size: 0; }
+.move p { min-height: 62px; box-sizing: border-box; align-content: center; padding: 6px 10px; border: 1.5px solid #e9c670; border-radius: 14px; background: #35107a66; }
+@media (max-height: 720px) { #panel section { min-height: 0; } #panel #gem { width: 72px; height: 70px; } #panel #bio { margin-top: 8px; padding: 8px 10px; min-height: 0; } .wheel5 { width: 210px; } .move i { width: 44px; height: 44px; } .move p { min-height: 50px; } body.info main > #panel { border-width: 24px 30px !important; border-image-width: 24px 30px !important; gap: 8px; } }
+#panel[data-el="kim"] #gem, .e-kim { background-image: var(--a-e-kim); }
+#panel[data-el="moc"] #gem, .e-moc { background-image: var(--a-e-moc); }
+#panel[data-el="thuy"] #gem, .e-thuy { background-image: var(--a-e-thuy); }
+#panel[data-el="hoa"] #gem, .e-hoa { background-image: var(--a-e-hoa); }
+#panel[data-el="tho"] #gem, .e-tho { background-image: var(--a-e-tho); }
+
+/* ---------- kho đồ ---------- */
+#kho .kho-top button, #kho .kho-tabs button, #kho .big.auto { border: 0 solid transparent; border-radius: 0; box-shadow: none; background: none; }
+#kho .kho-top button { width: 82px; height: 36px; padding: 0; border-image: var(--a-back) 0 50 fill / 0 25px stretch; }
+#kho .kho-tabs button { height: 44px; padding: 0; border-image: var(--a-koff) 0 90 fill / 0 42px stretch; }
+#kho .kho-tabs button[aria-pressed="true"] { border-image-source: var(--a-kon); border-color: transparent; background: none; box-shadow: none; filter: drop-shadow(0 0 7px #ffb43e); }
+#kho .big.auto { height: 50px; flex: none; padding: 0; border-image: var(--a-kbig) 0 150 fill / 0 58px stretch; font-size: 14px; white-space: nowrap; }
+#kho .who { gap: 3px; }
+#kho .who button { position: relative; aspect-ratio: 174 / 172; padding: 0; border: 0; background: none; box-shadow: none; }
+#kho .who .face { position: absolute; left: 9%; top: 6%; width: 82%; aspect-ratio: 1; }
+#kho .who button::after { content: ""; position: absolute; inset: 0; background: var(--a-ring) center / contain no-repeat; filter: saturate(.55) brightness(.8); }
+#kho .who button[aria-pressed="true"] { box-shadow: none; }
+#kho .who button[aria-pressed="true"]::after { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px #ffb43e); }
+#kho .hole, #kho button.hole { position: relative; border: 0; background: none; padding: 0; min-height: 0; gap: 2px; justify-content: flex-start; }
+#kho .hole::before { content: ""; width: 100%; max-width: 132px; aspect-ratio: 246 / 174; background: var(--a-socket) center / contain no-repeat; }
+#kho .hole > .orb, #kho .hole > span:not(.orb) { position: absolute; top: 0; left: 50%; translate: -50% 0; }
+#kho .hole > .orb { width: 58px; height: 58px; margin-top: 9px; }
+#kho .hole > span:not(.orb) { margin-top: 15px; }
+#kho .hole small { font-size: 10.5px; line-height: 1.2; }
+#kho-body > .bag { border: 0; background: none; padding: 4px 0; }
+#kho .bag button { position: relative; border: 0; background: none; box-shadow: none; padding: 0 0 2px; gap: 1px; }
+#kho .bag button::before { content: ""; position: absolute; top: 0; left: 50%; translate: -50% 0; width: 76px; height: 79px; background: var(--a-bagring) center / contain no-repeat; }
+#kho .bag button .orb { width: 56px; height: 56px; margin: 7px 0 18px; }
+#kho .bag button[aria-pressed="true"]::before { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px var(--g)); }
+#kho #anvil { border: 1.5px solid #e9c670; border-radius: 18px; }
+@media (max-height: 720px) {
+  #kho .hole::before { max-width: 98px; }
+  #kho .hole > .orb { width: 42px; height: 42px; margin-top: 7px; }
+  #kho .big.auto { height: 42px; }
+  #kho .bag button::before { width: 60px; height: 62px; }
+  #kho .bag button .orb { width: 44px; height: 44px; margin: 6px 0 13px; }
+}
+#panel .counter[hidden] { display: none !important; }

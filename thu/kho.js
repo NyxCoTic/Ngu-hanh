@@ -51,6 +51,32 @@ window.Kho = (() => {
     save();
     return { ok, kind, level: ok ? level + 1 : level };
   }
+  // Tự khảm: trả ngọc đang đeo về kho rồi chọn lại. Ưu tiên cấp cao, mỗi loại một viên trước khi lấy trùng.
+  const ORDER = ['crit', 'pierce', 'immune', 'reflect', 'power', 'absorb'];
+  function autoSocket(hero) {
+    const list = worn(hero);
+    while (list.length) add(list.pop());
+    const pool = Object.keys(data.inv).filter(count)
+      .sort((a, b) => parse(b).level - parse(a).level || ORDER.indexOf(parse(a).kind) - ORDER.indexOf(parse(b).kind));
+    const used = new Set();
+    for (const distinct of [true, false])
+      for (const key of pool)
+        while (list.length < SOCKETS && count(key) && !(distinct && used.has(parse(key).kind))) {
+          add(key, -1); list.push(key); used.add(parse(key).kind);
+        }
+    save();
+    return list.length;
+  }
+  // Tự ép: ép hết mọi bộ 3 trong kho, từ cấp thấp lên. Không đụng ngọc đang khảm.
+  function autoForge() {
+    let win = 0, fail = 0;
+    for (let level = 1; level < MAX; level++)
+      for (const kind of KINDS)
+        while (count(id(kind, level)) >= NEED) forge(id(kind, level)).ok ? win++ : fail++;
+    return { win, fail };
+  }
+  const canForge = () => Object.keys(data.inv).some(k => count(k) >= NEED && parse(k).level < MAX);
+
   // Ngọc rơi sau trận: thắng được 3 viên, thua được 1.
   function reward(win) {
     const drops = Array.from({ length: win ? 3 : 1 }, () => ({ kind: KINDS[rand(KINDS.length)], level: win && Math.random() < 0.15 ? 2 : 1 }));
@@ -62,7 +88,7 @@ window.Kho = (() => {
   /* ---------- giao diện ---------- */
   const $k = s => document.querySelector(s);
   const orb = (kind, level, extra = '') =>
-    `<span class="orb" style="--g:${GEMS[kind].color}">${GEMS[kind].icon}<em>${level}</em>${extra}</span>`;
+    `<span class="orb" data-k="${kind}" style="--g:${GEMS[kind].color}">${GEMS[kind].icon}<em>${level}</em>${extra}</span>`;
   const info = (kind, level) => GEMS[kind].text(stat(kind, level));
   const stacks = () => Object.keys(data.inv).sort((a, b) => {
     const x = parse(a), y = parse(b);
@@ -84,12 +110,13 @@ window.Kho = (() => {
   function socketView() {
     const list = worn(hero);
     return `<div class="who">${HEROES.map(h => `<button data-hero="${h.id}" style="--e:${h.color}" aria-pressed="${h.id === hero}">
-        <span class="face">${$k(`#roster [data-id="${h.id}"] .ava`).innerHTML}</span></button>`).join('')}</div>
+        <span class="face" style='background-image:${getComputedStyle($k(`#roster [data-id="${h.id}"] .ava`)).backgroundImage}'></span></button>`).join('')}</div>
       <div class="worn">${Array.from({ length: SOCKETS }, (_, i) => {
         if (!list[i]) return '<div class="hole"><span>+</span><small>Ô trống</small></div>';
         const { kind, level } = parse(list[i]);
         return `<button class="hole" data-off="${i}">${orb(kind, level)}<small>${info(kind, level)}</small></button>`;
       }).join('')}</div>
+      <button class="big auto" data-autosocket>✨ Tự khảm ngọc tốt nhất</button>
       <p class="hint">${note || 'Bấm ngọc trong kho để khảm, bấm ngọc đang khảm để gỡ.'}</p>
       ${grid('on')}`;
   }
@@ -104,7 +131,9 @@ window.Kho = (() => {
           : `Cấp ${level} → ${level + 1}: ${info(kind, level)} → <b>${info(kind, level + 1)}</b><br>Tỉ lệ thành công <b>${RATE[level - 1]}%</b>. Xịt mất 2 viên, giữ 1.`}</p>
         <button class="big" data-forge ${top || !enough || busy ? 'disabled' : ''}>${enough ? '⚒ Ép ngọc' : `Còn thiếu ${NEED - count(picked)} viên`}</button>`;
     }
-    return `<div id="anvil">${bench}</div><p class="result">${note}</p>${grid('pick')}`;
+    return `<div id="anvil">${bench}</div>
+      <button class="big auto" data-autoforge ${!canForge() || busy ? 'disabled' : ''}>⚒ Tự ép tất cả (xịt mất 2 viên)</button>
+      <p class="result">${note}</p>${grid('pick')}`;
   }
 
   function draw() {
@@ -166,11 +195,17 @@ window.Kho = (() => {
     else if (d.off !== undefined) { unsocket(hero, +d.off); note = 'Đã gỡ ngọc về kho.'; }
     else if (d.pick) { picked = d.pick; note = ''; }
     else if (d.forge !== undefined) return doForge();
+    else if (d.autosocket !== undefined) note = autoSocket(hero) ? 'Đã khảm bộ ngọc tốt nhất đang có.' : 'Kho chưa có ngọc nào.';
+    else if (d.autoforge !== undefined) {
+      const r = autoForge();
+      picked = null;
+      note = `<span class="${r.win ? 'win' : 'fail'}">Đã ép ${r.win + r.fail} lượt: ${r.win} thành công, ${r.fail} xịt.</span>`;
+    }
     draw();
   };
 
   return {
-    GEMS, SOCKETS, stat, orb, info, forge, reward, socket, unsocket,
+    GEMS, SOCKETS, stat, orb, info, forge, reward, socket, unsocket, autoSocket, autoForge,
     equipped: who => worn(who).map(parse),
     open: (who, then) => { onClose = then || null; open(who); },
     peek: () => data,

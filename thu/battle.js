@@ -890,8 +890,9 @@
     if (!G.me) return;
     for (const side of ['me', 'foe']) {
       const u = G[side], box = card(side), open = side === G.my || G.watch;
-      box.querySelector('.hp i').style.width = 100 * u.hp / u.max + '%';
-      box.querySelector('.hp span').textContent = `❤ ${u.hp}/${u.max}`;
+      const level = (sel, v) => box.querySelector(sel).style.setProperty('--v', Math.max(0, Math.min(1, v)));
+      box.querySelector('.hp span').textContent = `${u.hp}/${u.max}`;
+      level('.hp', u.hp / u.max);
       let ar = box.querySelector('.ar');
       if (!ar) {
         ar = document.createElement('div');
@@ -899,16 +900,16 @@
         ar.innerHTML = '<i></i><span></span>';
         box.querySelector('.hp').after(ar);
       }
-      ar.querySelector('i').style.width = 100 * u.armor / TUNE.armorCap + '%';
-      ar.querySelector('span').textContent = `🛡 ${u.armor}/${TUNE.armorCap}`;
+      level('.ar', u.armor / TUNE.armorCap);
+      ar.querySelector('span').textContent = `${u.armor}/${TUNE.armorCap}`;
       // mana đối thủ cũng giấu, nếu không nhìn thanh tụt là biết họ vừa thủ
-      box.querySelector('.mp i').style.width = open ? 100 * u.mana / manaCap(u) + '%' : '0';
+      level('.mp', open ? u.mana / manaCap(u) : 0);
       const mp = box.querySelector('.mp');
-      (mp.querySelector('span') || mp.appendChild(document.createElement('span'))).textContent = open ? `Mana ${u.mana}/${manaCap(u)}` : 'Mana ?';
+      (mp.querySelector('span') || mp.appendChild(document.createElement('span'))).textContent = open ? `${u.mana}/${manaCap(u)}` : '?';
       const nu = box.querySelector('.nu');
       nu.className = 'nu ' + (u.nu >= TUNE.nuFull ? 'full' : u.nu >= TUNE.nuHalf ? 'half' : '');
-      nu.querySelector('i').style.width = 100 * u.nu / TUNE.nuFull + '%';
-      nu.querySelector('span').textContent = `🔥 Nộ ${u.nu}/${TUNE.nuFull}`;
+      level('.nu', u.nu / TUNE.nuFull);
+      nu.querySelector('span').textContent = `${u.nu}/${TUNE.nuFull}`;
       let mo = box.querySelector('.mo');
       if (!mo) {
         mo = document.createElement('div');
@@ -918,8 +919,8 @@
       }
       const full = u.mom >= TUNE.momFull;
       mo.querySelector('span').textContent = full ? '⚡ BÙNG NỔ!' : '⚡ Khí thế';
-      mo.querySelector('i').style.width = 100 * u.mom / TUNE.momFull + '%';
-      mo.querySelector('b').textContent = `${u.mom}/${TUNE.momFull}`;
+      level('.mo', u.mom / TUNE.momFull);
+      mo.querySelector('b').textContent = full ? 'BÙNG NỔ!' : `${u.mom}/${TUNE.momFull}`;
       mo.classList.toggle('full', full);
       const art = box.querySelector('.face .art');
       if (art && ART[u.id] && !moodTimer[seat(side)]) art.setAttribute('src', artOf(u, idleMood(u)));
@@ -977,6 +978,7 @@
     const u = G[side], box = card(side), h = byId(u.id);
     box.querySelector('b').textContent = u.name;
     box.style.setProperty('--e', h.color);
+    box.dataset.el = u.id;
     box.querySelector('small').textContent = `${ELEMENT_ICON[u.id]} Hệ ${h.element}`;
     portrait(side);
   }
@@ -1156,6 +1158,7 @@
     // đấu trường theo hệ của người đang xem
     const arena = window.BGIMG?.[G[G.my].id];
     view.classList.toggle('arena', !!arena);
+    view.dataset.el = G[G.my].id; // chọn bộ tranh nút chiêu theo hệ
     if (arena) view.style.setProperty('--arena', `url("${arena}")`);
     fighter('me');
     fighter('foe');
@@ -1264,5 +1267,5 @@
   };
   $('#quit').onclick = () => modal('Rời trận?', `<p>Trận đang đánh sẽ bị huỷ${G.net ? ' và bạn thoát khỏi phòng' : ''}.</p>`, [['Đánh tiếp'], ['Rời trận', leave]]);
 
-  window.battle = { TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave };
+  window.battle = { SKILLS, HERO, PASSIVE, TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave };
 })();

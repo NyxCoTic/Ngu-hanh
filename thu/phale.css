@@ -167,3 +167,37 @@
 /* đang bị dẫn sâu: khung đỏ nhịp */
 #battle#battle .fighter.rage { --accent: #ff6a4a; --glow: #ff2a12; animation: ragepulse .7s ease-in-out infinite alternate; }
 @keyframes ragepulse { to { box-shadow: 0 0 14px 2px #ff3b1f, inset 0 0 16px #ff3b1f; } }
+
+/* nút chiêu theo bản vẽ (skilldata.js), mỗi hệ một bộ: data-el là hệ của người đang xem */
+#battle#battle[data-el] .casts { --orb: 66px; --big: 88px; padding: 2px 10px 9px; }
+#battle#battle[data-el] .casts::before { top: 40%; bottom: 3px; left: 4px; right: 4px; border: 2.5px solid #f2bd55; border-radius: 999px; box-shadow: inset 0 0 0 3px #140a35, inset 0 0 0 4px #7b5fd0aa, inset 0 0 22px #6a3fd066, 0 0 12px #ffb43e55, 0 4px 10px #0009;
+  background: var(--s-crystal) left 2px bottom 3px / auto 46% no-repeat, var(--s-crystal2) right 2px bottom 3px / auto 46% no-repeat, linear-gradient(#2a1868f0, #170d48f5 60%, #1f1058f5); }
+#battle#battle[data-el] .casts::after { content: ""; position: absolute; left: 50%; bottom: -4px; width: 22px; height: 21px; translate: -50% 0; background: var(--s-gem) center / contain no-repeat; pointer-events: none; }
+#battle#battle[data-el="kim"] { --a-skill: var(--s-kim-skill); --a-ult: var(--s-kim-ult); --a-guard: var(--s-kim-guard); }
+#battle#battle[data-el="moc"] { --a-skill: var(--s-moc-skill); --a-ult: var(--s-moc-ult); --a-guard: var(--s-moc-guard); }
+#battle#battle[data-el="thuy"] { --a-skill: var(--s-thuy-skill); --a-ult: var(--s-thuy-ult); --a-guard: var(--s-thuy-guard); }
+#battle#battle[data-el="hoa"] { --a-skill: var(--s-hoa-skill); --a-ult: var(--s-hoa-ult); --a-guard: var(--s-hoa-guard); }
+#battle#battle[data-el="tho"] { --a-skill: var(--s-tho-skill); --a-ult: var(--s-tho-ult); --a-guard: var(--s-tho-guard); }
+#battle#battle[data-el] #skill { --art: var(--a-skill); }
+#battle#battle[data-el] #ult { --art: var(--a-ult); }
+#battle#battle[data-el] #guard { --art: var(--a-guard); }
+#battle#battle[data-el] .cast span em { padding: 0; background: var(--art) center / 100% 100% no-repeat; box-shadow: 0 4px 10px #000a; }
+#battle#battle[data-el] .cast span em img { display: none; }
+/* phần chưa nạp bị phủ tối, quét dần theo vòng */
+#battle#battle[data-el] .cast span em::before { inset: 0; box-shadow: none; filter: none; background: conic-gradient(transparent calc(var(--p) * 1turn), #05021ab8 0); }
+#battle#battle[data-el] .cast span em::after { content: none; }
+#battle#battle[data-el] .cast.charged span em::before { background: none; }
+#battle#battle[data-el] .cast.charged:disabled span em { filter: brightness(.75) saturate(.8); }
+#battle#battle[data-el] .cast:not(:disabled) span em { animation: castready2 1s ease-in-out infinite alternate; }
+@keyframes castready2 { from { box-shadow: 0 0 10px #ffd66b; } to { box-shadow: 0 0 6px 2px #fff, 0 0 26px 8px #ffc53d; translate: 0 -2px; } }
+#battle#battle[data-el] .cast small { min-width: 68px; line-height: 16px; top: calc(var(--size) - 11px); border: 1.5px solid #f2bd55; box-shadow: inset 0 0 0 1.5px #140a35, inset 0 0 0 2.5px #7b5fd0, 0 2px 5px #000a; }
+#battle#battle[data-el] .cast span { font-size: 13px; }
+@media (min-height: 780px) { #battle#battle[data-el] .casts { --orb: 74px; --big: 100px; } }
+@media (max-height: 700px) { #battle#battle[data-el] .casts { --orb: 50px; --big: 64px; padding: 0 8px 5px; } #battle#battle[data-el] .cast span { font-size: 12px; } }
+/* chưa đủ vẫn phải nhìn rõ tranh; chữ không đè lên viên ngọc đáy */
+#battle#battle[data-el] .cast:disabled span em::before { filter: none; background: conic-gradient(transparent calc(var(--p) * 1turn), #05021a6e 0); }
+#battle#battle[data-el] .cast.charged:disabled span em::before { background: none; }
+#battle#battle[data-el] .casts { padding-bottom: 15px; }
+#battle#battle[data-el] .casts::after { width: 18px; height: 17px; bottom: -3px; }
+@media (max-height: 700px) { #battle#battle[data-el] .casts { padding-bottom: 11px; } #battle#battle[data-el] .casts::after { width: 13px; height: 12px; } }
+#battle#battle[data-el] .casts { padding-left: 24px; padding-right: 24px; }
