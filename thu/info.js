@@ -9,7 +9,10 @@
   open.id = 'open-info';
   const kho = $('#open-kho');
   kho.textContent = '🎒 Kho đồ';
-  bar.append(open, kho);
+  const law = el('button', '', '📜 Luật chơi');
+  law.id = 'open-rules';
+  law.onclick = () => window.battle.rules();
+  bar.append(law, open, kho);
   main.append(bar);
 
   const shade = el('div', 'info-shade');

@@ -207,3 +207,42 @@ body.info main > #panel { border-width: 34px 42px !important; border-image: var(
 #battle#battle .bar-top #intent:not(.mine)[data-left] { padding-right: 36px; }
 #battle#battle .bar-top #intent.mine { min-width: 56px; }
 #battle#battle .bar-top .tools { justify-self: end; }
+
+/* ---------- tạm dừng, bảng luật ---------- */
+#battle#battle .tools { gap: 4px; }
+#battle#battle .tools button { width: 29px; height: 29px; font-size: 13px; }
+#battle#battle .tools #fast { width: auto; min-width: 40px; padding: 0 5px; font-size: 12px; }
+#pause { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 20px; background: #0b0620d9; }
+#pause > div { width: min(300px, 100%); padding: 20px 18px; text-align: center; border: 2px solid #f4d98c; border-radius: 22px; background: linear-gradient(#2d1a72, #1a1056); box-shadow: 0 0 30px #000a; }
+#pause h2 { margin: 0 0 6px; color: #ffe29a; }
+#pause p { margin: 0 0 14px; font-size: 14px; }
+#pause button { width: 100%; padding: 12px; border: 2px solid #f4d98c; border-radius: 14px; background: linear-gradient(#ffd66b, #d9901c); color: #3a1d00; font-weight: 800; font-size: 17px; }
+#modal.doc .sheet { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow: hidden; }
+#modal.doc #m-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#modal.doc #m-title, #modal.doc #m-actions { flex: none; }
+#battle#battle .bar-top #intent:not(.mine) { padding-inline: 7px; }
+#battle#battle .bar-top #intent:not(.mine)[data-left] { padding-right: 34px; }
+
+/* ---------- thanh cuộn: vạch mảnh, mờ, không rãnh không mũi tên (áp cho mọi chỗ cuộn) ---------- */
+::-webkit-scrollbar { width: 3px; height: 3px; }
+::-webkit-scrollbar-track { background: transparent; margin-block: 6px; }
+::-webkit-scrollbar-thumb { background: #e9c67047; border-radius: 3px; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-corner { background: transparent; }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: #e9c67047 transparent; } }
+#modal.doc #m-body { padding-right: 8px; }
+
+/* ---------- luật chơi ở màn chính ---------- */
+body main .menubar { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px; }
+body main .menubar > button { font-size: 12.5px !important; padding: 0 2px !important; }
+.guide { text-align: left; font-size: 13.5px; line-height: 1.5; }
+.guide h3 { margin: 14px 0 4px; font-size: 14px; color: #ffe29a; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid #e9c67055; }
+.guide h3:first-child { margin-top: 0; }
+.guide p { margin: 4px 0; font-size: 13.5px; }
+.guide ul { margin: 4px 0; padding-left: 18px; }
+.guide ul.stones { padding: 0; list-style: none; }
+.guide .stones li { display: flex; align-items: center; gap: 8px; }
+.guide .ic { width: 28px; height: 28px; flex: none; object-fit: contain; }
+.guide .who-rule { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; padding: 8px; border: 1px solid var(--e); border-radius: 12px; background: #00000030; }
+.guide .who-rule .art { width: 46px; height: 46px; flex: none; object-fit: cover; object-position: top; border-radius: 50%; background: var(--e); }
+.guide .who-rule p { margin: 0; font-size: 12.5px; }

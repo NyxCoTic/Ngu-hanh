@@ -66,11 +66,13 @@
   try { level = LEVELS[localStorage.getItem('nguhanh.level')] ? localStorage.getItem('nguhanh.level') : 'normal'; } catch { /* bị chặn thì thôi */ }
 
   const view = $('#battle'), board = $('#board'), fx = $('#fx'), wrap = $('.board-wrap');
-  const G = { grid: [], busy: false, over: true, round: 0, sel: null, speed: 1, duel: false, duelMs: DUEL_MS, turnMs: 30000, hintMs: 8000, step: 0, score: { me: 0, foe: 0 }, my: 'me', net: null, pending: false };
+  const G = { grid: [], busy: false, over: true, round: 0, sel: null, speed: 1, duel: false, paused: false, duelMs: DUEL_MS, turnMs: 30000, hintMs: 8000, step: 0, score: { me: 0, foe: 0 }, my: 'me', net: null, pending: false };
 
   const PACES = [1, 0.5, 0.25]; // tua khi xem máy đấu máy: x1, x2, x4
   let pace = 0;
-  const sleep = ms => G.speed ? new Promise(r => setTimeout(r, ms * G.speed * (G.duel ? 0.45 : 1))) : Promise.resolve();
+  // đang tạm dừng thì mọi nhịp chờ của trận đứng lại cho tới khi chơi tiếp
+  const resumed = done => { if (G.paused) setTimeout(() => resumed(done), 120); else done(); };
+  const sleep = ms => G.speed ? new Promise(r => setTimeout(() => resumed(r), ms * G.speed * (G.duel ? 0.45 : 1))) : Promise.resolve();
   // Ngẫu nhiên của luật chơi: hai máy dùng chung hạt giống.
   let random = Math.random;
   const seeded = a => () => {
@@ -310,7 +312,7 @@
     return round === G.round ? { extra } : null;
   }
   const adjacent = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
-  const canPlay = () => !G.busy && !G.pending && !G.over && !G.watch && (G.duel || G.turn === G.my);
+  const canPlay = () => !G.paused && !G.busy && !G.pending && !G.over && !G.watch && (G.duel || G.turn === G.my);
   async function tryMove(a, b) {
     if (!canPlay() || !adjacent(a, b)) return false;
     if (G.duel) return duelMove(a, b);
@@ -700,6 +702,32 @@
     if (round === G.round) await nextTurn(foeOf(side), false);
   }
 
+  /* ---------- tạm dừng ---------- */
+  const PAUSE_MAX = 60; // chơi với bạn: dừng tối đa 60 giây rồi tự chơi tiếp
+  let pauseTimer = null;
+  function setPause(on, byRival = false) {
+    clearInterval(pauseTimer);
+    G.paused = on;
+    let box = $('#pause');
+    if (!on) return box?.remove();
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'pause';
+      box.innerHTML = '<div><h2>⏸ Tạm dừng</h2><p></p><button type="button">▶ Chơi tiếp</button></div>';
+      box.querySelector('button').onclick = () => { setPause(false); G.net?.pause(false); };
+      view.appendChild(box);
+    }
+    const note = box.querySelector('p'), until = Date.now() + PAUSE_MAX * 1000;
+    const show = () => {
+      if (!G.net) return void (note.textContent = 'Trận đấu đang đứng yên.');
+      const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      note.textContent = `${byRival ? 'Đối thủ' : 'Bạn'} đã tạm dừng. Tự chơi tiếp sau ${left} giây.`;
+      if (!left) setPause(false);
+    };
+    show();
+    if (G.net) pauseTimer = setInterval(show, 500);
+  }
+
   /* ---------- đếm giờ lượt, gợi ý nước ghép ---------- */
   let ticker = null, turnKey = '', used = 0, idle = 0, last = 0, told = false;
   function unhint() {
@@ -722,6 +750,7 @@
     const now = Date.now(), mine = G.turn === G.my;
     let dt = now - last;
     last = now;
+    if (G.paused) return;
     if (G.over || G.duel || G.watch || view.hidden || (!G.net && !mine)) { clearClock(); unhint(); return; }
     const key = `${G.round}:${G.step}`;
     if (key !== turnKey) { turnKey = key; used = 0; told = false; unhint(); }
@@ -871,7 +900,7 @@
       await new Promise(r => setTimeout(r, 80));
       const now = performance.now(), dt = now - last;
       last = now;
-      if (!G.net && !$('#modal').hidden) continue;
+      if (G.paused || (!G.net && !$('#modal').hidden)) continue;
       left -= G.watch ? dt / (G.speed || 1) : dt; // đang xem thì tranh đoạt cũng được tua
       bots.forEach(side => { G.score[side] = Math.round(goal[side].kiem * Math.min(1, 1 - left / G.duelMs)); });
       countdown(left);
@@ -1049,6 +1078,7 @@
     portrait(side);
   }
   function modal(title, html, buttons) {
+    $('#modal').classList.remove('doc');
     $('#m-title').textContent = title;
     $('#m-body').innerHTML = html;
     const box = $('#m-actions');
@@ -1078,6 +1108,40 @@
       <li><b>Trạng thái xấu</b>: 😵 choáng thì không dùng được chiêu; 🥱 vừa tung chiêu thì lượt sau kiếm yếu đi; 🌿 trói thì mất lượt.</li>
       <li><b>😡 Nổi Giận</b>: khi phần máu còn lại thua đối thủ từ ${TUNE.rageGap * 100}% trở lên, kiếm của bạn đánh mạnh gấp ${TUNE.rageHit}. Gỡ lại gần bằng thì hết.</li>
       <li><b>⚡ Tranh đoạt</b>: thanh Khí thế (${TUNE.momFull}) nạp khi ghép đá và khi bị đánh, bị đánh càng đau nạp càng nhanh. Đầy là tự nổ tranh đoạt. Hai bên cùng một bàn xuất phát, 10 giây. Đá màu vét được hưởng ${TUNE.haulPart * 100}%. Ai nhiều kiếm hơn thì chém phần chênh, tối đa ${TUNE.duelCap * 100}% máu.</li></ul>`, [['Đã rõ']]);
+    $('#modal').classList.add('doc');
+  }
+
+  // luật cho người mới, đọc được từ màn chính (chưa vào trận)
+  function rules(back) {
+    const stone = t => `<img class="ic" src="${uiSrc('gem-' + STONE[t])}" alt="">`;
+    const beaten = h => byId(h.beats);
+    modal('Luật chơi', `<div class="guide">
+      <h3>Mục tiêu</h3>
+      <p>Đổi chỗ hai viên đá cạnh nhau để xếp <b>3 viên cùng loại</b> trở lên. Đánh cho đối thủ <b>hết máu</b> là thắng.</p>
+      <h3>Mỗi lượt</h3>
+      <ul><li>Hai bên đi lần lượt, mỗi lượt <b>30 giây</b>, hết giờ là mất lượt.</li>
+        <li>Đứng quá 8 giây, hai viên ghép được sẽ nhấp nháy gợi ý.</li>
+        <li>Ghép 4 viên được <b>đi thêm</b> một lượt. Ghép 5 viên thì chí mạng và làm đối thủ choáng (không dùng được chiêu).</li></ul>
+      <h3>Các viên đá</h3>
+      <ul class="stones"><li>${stone('kiem')}<span><b>Kiếm</b>: cách đánh chính.</span></li>
+        ${IDS.map(id => `<li>${stone(id)}<span><b>Đá ${byId(id).element}</b>: được ${COLOR[id].gain}.</span></li>`).join('')}</ul>
+      <p>Đá nào ai ghép cũng được hưởng. Ghép đá <b>đúng hệ của mình</b> thì được gấp đôi và tích thêm <b>Nộ</b>.</p>
+      <h3>Tung chiêu</h3>
+      <ul><li><b>Chiêu nhỏ</b> (nút trái): tốn mana.</li>
+        <li><b>Tuyệt chiêu</b> (nút giữa): đủ ${TUNE.nuHalf} nộ tung bản nhỏ, đủ ${TUNE.nuFull} nộ tung bản lớn.</li>
+        <li><b>Đón chiêu</b> (nút phải, ${TUNE.guardCost} mana): bấm kín. Nếu đối thủ tung chiêu trước lượt sau của bạn thì bạn chỉ chịu ${TUNE.guardCut * 100}% và dội lại.</li></ul>
+      <h3>Tranh đoạt</h3>
+      <p>Thanh <b>Khí thế</b> đầy (bị đánh càng đau nạp càng nhanh) thì hai bên cùng ghép thật nhanh trong 10 giây. Ai ăn nhiều kiếm hơn thì chém phần chênh.</p>
+      <h3>Giáp và khắc hệ</h3>
+      <ul><li>Giáp giảm sát thương, bị đánh thì mòn dần.</li>
+        <li>Hệ này khắc hệ kia: kiếm mạnh thêm ${Math.round(TUNE.counter * 100)}%, và ghép màu khắc hệ đối thủ sẽ khoá một thứ của họ.</li>
+        <li>Thua máu nhiều (từ ${TUNE.rageGap * 100}%) thì <b>Nổi Giận</b>: kiếm đánh mạnh gấp ${TUNE.rageHit}.</li></ul>
+      <h3>Năm nhân vật</h3>
+      ${HEROES.map(h => `<div class="who-rule" style="--e:${h.color}">${face(h.id)}<p><b>${h.name}</b> · Hệ ${h.element} (khắc ${beaten(h).element})<br>
+        ${PASSIVE[h.id]}.<br>${SKILLS[h.id].icon} <b>${SKILLS[h.id].name}</b>: ${SKILLS[h.id].desc}.<br>${HERO[h.id].icon} <b>${HERO[h.id].ult}</b>: ${HERO[h.id].extra}.</p></div>`).join('')}
+    </div>`, [['Đã hiểu', back]]);
+    $('#modal').classList.add('doc');
+    $('#m-body').scrollTop = 0;
   }
 
   /* ---------- chọn đối thủ, mã phòng ---------- */
@@ -1118,6 +1182,7 @@
   function invited(code) {
     modal('Bạn được mời đấu', '<p>Chọn nhân vật, trận đấu bắt đầu ngay.</p>', [
       ...HEROES.map(h => [`<span class="face">${face(h.id)}</span><span><b>${h.name}</b><small>Hệ ${h.element} · ${PASSIVE[h.id]}</small></span>`, () => connect(h.id, code), 'foe-pick']),
+      ['📜 Chưa biết chơi? Xem luật', () => rules(() => invited(code))],
       ['Để sau', null],
     ]);
   }
@@ -1155,6 +1220,7 @@
           start(game.heroes[0], game.heroes[1], { online: { net: room, my: room.host ? 'me' : 'foe', seed: game.seed, gear: game.gear } });
         },
         chat: text => live() && Chat.hear(text),
+        pause: on => { if (live() && !G.over) setPause(on, true); },
         score: n => { if (live() && G.duel) G.score[foeOf(G.my)] = n; },
         again: () => {
           if (!live()) return;
@@ -1167,6 +1233,7 @@
           const playing = !view.hidden;
           closeRoom();
           if (!playing) return roomMenu(myId, why, code || '');
+          setPause(false);
           G.over = true; G.busy = false; G.duel = false; view.classList.remove('duel'); hud();
           modal('Mất kết nối', `<p>${why}</p>`, [['Về màn chính', leave]]);
         },
@@ -1209,6 +1276,7 @@
     if (!online) closeRoom();
     if (G.speed) G.speed = watch ? PACES[pace] : 1; // 0 = bỏ hết hoạt cảnh (khi chạy thử)
     G.step = 0; turnKey = '';
+    setPause(false);
     clearInterval(ticker);
     if (G.speed) { last = Date.now(); ticker = setInterval(tick, 250); }
     clearClock();
@@ -1277,6 +1345,7 @@
     scrollTo(0, 0);
   }
   function leave() {
+    setPause(false);
     clearInterval(ticker);
     clearClock();
     closeRoom();
@@ -1285,6 +1354,7 @@
     document.body.classList.remove('fighting');
   }
   function finish(win) {
+    setPause(false);
     const { me, foe } = G;
     G.over = true; G.busy = false;
     hud();
@@ -1343,6 +1413,12 @@
   $('#guard').onclick = guard;
   $('#skill').onclick = skill;
   $('#help').onclick = help;
+  $('#stop').onclick = () => {
+    if (G.over) return;
+    select(null);
+    setPause(true);
+    G.net?.pause(true);
+  };
   const fastLabel = () => { $('#fast').textContent = `${pace ? '⏩' : '▶'}x${[1, 2, 4][pace]}`; };
   $('#fast').onclick = () => {
     pace = (pace + 1) % PACES.length;
@@ -1379,5 +1455,5 @@
     window.history?.replaceState(null, '', location.pathname); // tải lại trang thì không tự vào phòng cũ
     invited(invite.toUpperCase());
   }
-  window.battle = { SKILLS, HERO, PASSIVE, TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave };
+  window.battle = { rules, SKILLS, HERO, PASSIVE, TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave };
 })();

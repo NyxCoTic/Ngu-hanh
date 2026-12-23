@@ -1,7 +1,7 @@
 // Chơi hai máy qua mã phòng. Hai máy chạy cùng một trận (cùng hạt giống ngẫu nhiên) và chỉ gửi nhau nước đi;
 // chủ phòng xếp thứ tự các nước nên hai bên không lệch nhau. Kết nối thẳng giữa hai máy bằng PeerJS (WebRTC).
 window.Net = (() => {
-  const PROTO = 107, PREFIX = 'nguhanh-thu-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const PROTO = 108, PREFIX = 'nguhanh-thu-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 
   let loading = null;
@@ -104,6 +104,8 @@ window.Net = (() => {
         if (cmd) push({ ...cmd, side: m.cmd.side === 'foe' ? 'foe' : 'me' });
       } else if (m.k === 'live' && points(m.n)) {
         on.score(m.n);
+      } else if (m.k === 'pause' && playing) {
+        on.pause?.(!!m.on);
       } else if (m.k === 'chat' && typeof m.text === 'string') {
         on.chat(m.text.slice(0, 80));
       } else if (m.k === 'again' && playing) {
@@ -160,6 +162,7 @@ window.Net = (() => {
         link.send({ k: 'hash', n, h });
         compare(n);
       },
+      pause: v => { if (!over) link.send({ k: 'pause', on: v }); },
       chat: text => { if (!over) link.send({ k: 'chat', text }); },
       live: n => { if (!over) link.send({ k: 'live', n: Math.min(300, n) }); },
       again() {
