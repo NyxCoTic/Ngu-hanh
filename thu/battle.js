@@ -66,8 +66,10 @@
   try { level = LEVELS[localStorage.getItem('nguhanh.level')] ? localStorage.getItem('nguhanh.level') : 'normal'; } catch { /* bị chặn thì thôi */ }
 
   const view = $('#battle'), board = $('#board'), fx = $('#fx'), wrap = $('.board-wrap');
-  const G = { grid: [], busy: false, over: true, round: 0, sel: null, speed: 1, duel: false, duelMs: DUEL_MS, score: { me: 0, foe: 0 }, my: 'me', net: null, pending: false };
+  const G = { grid: [], busy: false, over: true, round: 0, sel: null, speed: 1, duel: false, duelMs: DUEL_MS, turnMs: 30000, hintMs: 8000, step: 0, score: { me: 0, foe: 0 }, my: 'me', net: null, pending: false };
 
+  const PACES = [1, 0.5, 0.25]; // tua khi xem máy đấu máy: x1, x2, x4
+  let pace = 0;
   const sleep = ms => G.speed ? new Promise(r => setTimeout(r, ms * G.speed * (G.duel ? 0.45 : 1))) : Promise.resolve();
   // Ngẫu nhiên của luật chơi: hai máy dùng chung hạt giống.
   let random = Math.random;
@@ -360,6 +362,7 @@
       ensureMove();
     }
     if (round !== G.round) return;
+    G.step++; // mỗi lần đến lượt đi mới: đếm giờ lại từ đầu (hai máy đếm như nhau)
     if (G.net || (side === G.my && !G.watch)) {
       if (extra) banner('THÊM LƯỢT!', '#9df27a');
       G.busy = false; hud();
@@ -674,8 +677,9 @@
     if (G.net) return submit({ c: kind });
     await act(G.my, kind);
   }
-  async function act(side, kind) {
+  async function act(side, kind, n) {
     const round = G.round;
+    if (kind === 'pass') return pass(side, n);
     if (G.over || G.duel || G.turn !== side || !ready(side, kind)) return;
     if (kind === 'duel') await duel(side);
     else if (kind === 'guard') doGuard(side);
@@ -684,6 +688,66 @@
     if (round !== G.round || dead()) return;
     ensureMove();
     G.busy = false; hud();
+  }
+  // hết giờ mà chưa đi: mất lượt
+  async function pass(side, n) {
+    const round = G.round;
+    if (G.over || G.duel || G.turn !== side || n !== G.step) return;
+    G.busy = true; select(null); hud();
+    banner('⏳ HẾT GIỜ, MẤT LƯỢT!', '#ffb02e');
+    say(`⏳ ${G[side].name} hết giờ, mất lượt.`);
+    await sleep(800);
+    if (round === G.round) await nextTurn(foeOf(side), false);
+  }
+
+  /* ---------- đếm giờ lượt, gợi ý nước ghép ---------- */
+  let ticker = null, turnKey = '', used = 0, idle = 0, last = 0, told = false;
+  function unhint() {
+    idle = 0;
+    board.querySelectorAll('.tile.hint').forEach(el => el.classList.remove('hint'));
+  }
+  // nước ăn được nhiều đá nhất, ưu tiên kiếm; không dùng số ngẫu nhiên để hai máy khỏi lệch
+  function showHint() {
+    const worth = m => m.runs.reduce((sum, run) => sum + run.length * (run[0].t === 'kiem' ? 1.5 : 1), 0);
+    const best = allMoves().sort((a, b) => worth(b) - worth(a))[0];
+    if (!best) return;
+    best.a.el.classList.add('hint');
+    best.b.el.classList.add('hint');
+  }
+  function clearClock() {
+    delete $('#intent').dataset.left;
+    $('#intent').classList.remove('late');
+  }
+  function tick() {
+    const now = Date.now(), mine = G.turn === G.my;
+    let dt = now - last;
+    last = now;
+    if (G.over || G.duel || G.watch || view.hidden || (!G.net && !mine)) { clearClock(); unhint(); return; }
+    const key = `${G.round}:${G.step}`;
+    if (key !== turnKey) { turnKey = key; used = 0; told = false; unhint(); }
+    // đang chạy hiệu ứng thì không tính giờ; chơi với máy thì mở bảng hay tắt màn hình cũng tạm dừng
+    if (G.busy || G.pending) return;
+    if (!G.net) {
+      if (!$('#modal').hidden || document.hidden) return;
+      dt = Math.min(dt, 1000);
+    }
+    used += dt;
+    const left = Math.max(0, Math.ceil((G.turnMs - used) / 1000));
+    $('#intent').dataset.left = left;
+    $('#intent').style.setProperty('--p', Math.max(0, 1 - used / G.turnMs));
+    $('#intent').classList.toggle('late', left <= 8);
+    if (mine) {
+      idle += dt;
+      if (idle >= G.hintMs && !board.querySelector('.tile.hint')) showHint();
+      if (used >= G.turnMs && !told) {
+        told = true; unhint();
+        if (G.net) submit({ c: 'pass', n: G.step });
+        else pass(G.my, G.step);
+      }
+    } else if (used >= G.turnMs + 6000 && !told && G.net && G.my === 'me') { // chủ phòng chờ thêm vài giây rồi bỏ lượt thay
+      told = true;
+      G.net.skip(G.step);
+    }
   }
   const openDuel = () => press('duel');
   const ultimate = () => press('ult'), guard = () => press('guard'), skill = () => press('skill');
@@ -808,7 +872,7 @@
       const now = performance.now(), dt = now - last;
       last = now;
       if (!G.net && !$('#modal').hidden) continue;
-      left -= dt;
+      left -= G.watch ? dt / (G.speed || 1) : dt; // đang xem thì tranh đoạt cũng được tua
       bots.forEach(side => { G.score[side] = Math.round(goal[side].kiem * Math.min(1, 1 - left / G.duelMs)); });
       countdown(left);
       if (G.net && now - sent > 500) { sent = now; G.net.live(G.score[G.my]); }
@@ -950,7 +1014,9 @@
       }
     }
     const me = G[G.my], foe = G[foeOf(G.my)];
-    $('#intent').textContent = G.over ? 'Kết thúc' : G.duel ? 'GHÉP NHANH!' : G.watch ? `Đang xem · ${G[G.turn].name}` : G.turn === G.my ? 'Lượt của bạn' : 'Lượt đối thủ';
+    $('#intent').textContent = G.over ? 'Kết thúc' : G.duel ? 'GHÉP NHANH!' : G.watch ? 'Đang xem' : G.turn === G.my ? '' : 'Đối thủ';
+    // lượt mình không ghi chữ: đồng hồ to hiện lên là biết
+    $('#intent').classList.toggle('mine', !G.over && !G.duel && !G.watch && G.turn === G.my);
     wrap.classList.toggle('wait', !G.duel && !G.over && !G.watch && G.turn !== G.my);
 
     const idle = G.busy || G.pending || G.over || G.duel || G.turn !== G.my || G.watch;
@@ -998,7 +1064,7 @@
   }
   function help() {
     const me = G[G.my], s = SKILLS[me.id], h = HERO[me.id];
-    modal('Luật bản thử', `<ul class="rules">
+    modal('Luật bản thử', `<ul class="rules"><li>⏳ Mỗi lượt có <b>30 giây</b>, hết giờ là <b>mất lượt</b>. Đứng quá 8 giây, hai viên ghép được sẽ nhấp nháy gợi ý.</li>
       <li><b>⚔️ Kiếm</b> là cách đánh. Ghép 4 được thêm lượt, ghép 5 chí mạng và làm choáng. Khắc hệ đối thủ thì kiếm mạnh thêm ${Math.round(TUNE.counter * 100)}%.</li>
       <li><b>Nội tại</b> của bạn: ${PASSIVE[me.el]}. Đối thủ: ${PASSIVE[G[foeOf(G.my)].el]}.</li>
       <li><b>Giáp</b> giảm sát thương theo phần trăm: 30 giáp là giảm 30%, tối đa ${TUNE.armorMax}%. Mỗi đòn trúng làm giáp mòn đi.</li>
@@ -1031,15 +1097,39 @@
     ]);
   }
   let room = null, attempt = 0;
+  const inviteLink = code => `${window.location?.origin ?? ''}${window.location?.pathname ?? ''}?phong=${code}`;
+  function showCode(code, cancel) {
+    const link = inviteLink(code);
+    modal('Mời bạn vào chơi', `<p>Gửi link này, bạn của bạn bấm vào là chọn nhân vật rồi đấu luôn.</p>
+      <button type="button" id="share">📨 Gửi link mời</button><p id="link">${link}</p>
+      <p>Hoặc đọc mã phòng:</p><div class="room-code">${code}</div><p>Đang chờ người vào… Giữ trang này mở nhé.</p>`, cancel);
+    const b = $('#share');
+    b.onclick = async () => {
+      try {
+        if (navigator.share) return await navigator.share({ title: 'Ngũ Hành Chibi', text: 'Vào đấu với mình một trận!', url: link });
+        await navigator.clipboard.writeText(link);
+        b.textContent = '✅ Đã chép link, dán vào tin nhắn';
+      } catch (err) {
+        if (err?.name !== 'AbortError') b.textContent = 'Nhấn giữ link bên dưới để chép';
+      }
+    };
+  }
+  // mở game từ link mời: chọn nhân vật xong là vào phòng
+  function invited(code) {
+    modal('Bạn được mời đấu', '<p>Chọn nhân vật, trận đấu bắt đầu ngay.</p>', [
+      ...HEROES.map(h => [`<span class="face">${face(h.id)}</span><span><b>${h.name}</b><small>Hệ ${h.element} · ${PASSIVE[h.id]}</small></span>`, () => connect(h.id, code), 'foe-pick']),
+      ['Để sau', null],
+    ]);
+  }
   function closeRoom() {
     attempt++;
     room?.close();
     room = G.net = null;
     Chat.online(null);
   }
-  function roomMenu(myId, note = '') {
+  function roomMenu(myId, note = '', last = '') {
     modal('Chơi với bạn', `<p>Bạn dùng <b>${byId(myId).name}</b>. Một người tạo phòng, người kia nhập mã.</p>
-      <input id="room-code" maxlength="5" placeholder="MÃ PHÒNG" autocomplete="off" autocapitalize="characters" aria-label="Mã phòng">
+      <input id="room-code" maxlength="5" value="${last}" placeholder="MÃ PHÒNG" autocomplete="off" autocapitalize="characters" aria-label="Mã phòng">
       ${note ? `<p><b>${note}</b></p>` : ''}`, [
       ['🏠 Tạo phòng', () => connect(myId, null)],
       ['🔑 Vào phòng', () => {
@@ -1058,7 +1148,7 @@
     const gear = () => Kho.equipped(myId).map(g => ({ kind: g.kind, level: g.level }));
     try {
       const made = await Net.join(code, { hero: myId, gear }, {
-        code: text => live() && modal('Mã phòng', `<div class="room-code">${text}</div><p>Đọc mã này cho bạn của bạn. Đang chờ người vào…</p>`, cancel),
+        code: text => { if (live() && view.hidden) showCode(text, cancel); },
         start: game => {
           if (!live()) return;
           $('#modal').hidden = true;
@@ -1076,7 +1166,7 @@
           if (!live()) return;
           const playing = !view.hidden;
           closeRoom();
-          if (!playing) return roomMenu(myId, why);
+          if (!playing) return roomMenu(myId, why, code || '');
           G.over = true; G.busy = false; G.duel = false; view.classList.remove('duel'); hud();
           modal('Mất kết nối', `<p>${why}</p>`, [['Về màn chính', leave]]);
         },
@@ -1085,7 +1175,7 @@
       room = made;
     } catch (err) {
       console.warn(err);
-      if (live()) roomMenu(myId, 'Không tải được phần kết nối. Kiểm tra mạng rồi thử lại.');
+      if (live()) roomMenu(myId, 'Không tải được phần kết nối. Kiểm tra mạng rồi thử lại.', code || '');
     }
   }
   function stamp() {
@@ -1106,7 +1196,7 @@
         if (cmd.c === 'move') {
           const a = at(...cmd.a), b = at(...cmd.b);
           if (a && b && adjacent(a, b)) { select(null); await playMove(cmd.side, a, b); }
-        } else await act(cmd.side, cmd.c);
+        } else await act(cmd.side, cmd.c, cmd.n);
       }
       if (round !== G.round) return;
       hud();
@@ -1117,6 +1207,13 @@
   /* ---------- bắt đầu, kết thúc ---------- */
   function start(myId, foeId, { watch = false, levels = { me: level, foe: level }, online = null, style = null } = {}) {
     if (!online) closeRoom();
+    if (G.speed) G.speed = watch ? PACES[pace] : 1; // 0 = bỏ hết hoạt cảnh (khi chạy thử)
+    G.step = 0; turnKey = '';
+    clearInterval(ticker);
+    if (G.speed) { last = Date.now(); ticker = setInterval(tick, 250); }
+    clearClock();
+    $('#fast').hidden = !watch;
+    $('#full').hidden = watch || !!standalone; // nhường chỗ cho nút tua
     G.net = online?.net ?? null;
     G.my = online?.my ?? 'me';
     G.pending = false;
@@ -1180,6 +1277,8 @@
     scrollTo(0, 0);
   }
   function leave() {
+    clearInterval(ticker);
+    clearClock();
     closeRoom();
     G.round++; G.over = true; G.busy = false; G.duel = false;
     view.hidden = true;
@@ -1222,6 +1321,7 @@
     const x = e.target.closest('.tile')?.tile;
     if (!x || G.over || G.watch || (!G.duel && !canPlay())) return;
     if (G.sel && G.sel !== x && adjacent(G.sel, x)) { const from = G.sel; select(null); tryMove(from, x); return; }
+    unhint();
     select(x);
     drag = { x, px: e.clientX, py: e.clientY };
   });
@@ -1243,6 +1343,13 @@
   $('#guard').onclick = guard;
   $('#skill').onclick = skill;
   $('#help').onclick = help;
+  const fastLabel = () => { $('#fast').textContent = `${pace ? '⏩' : '▶'}x${[1, 2, 4][pace]}`; };
+  $('#fast').onclick = () => {
+    pace = (pace + 1) % PACES.length;
+    G.speed = PACES[pace];
+    fastLabel();
+  };
+  fastLabel();
   const standalone = window.navigator?.standalone || window.matchMedia?.('(display-mode: standalone)').matches;
   if (standalone) $('#full').hidden = true;
   $('#full').onclick = () => {
@@ -1267,5 +1374,10 @@
   };
   $('#quit').onclick = () => modal('Rời trận?', `<p>Trận đang đánh sẽ bị huỷ${G.net ? ' và bạn thoát khỏi phòng' : ''}.</p>`, [['Đánh tiếp'], ['Rời trận', leave]]);
 
+  const invite = (window.location?.search?.match(/[?&]phong=([A-Za-z0-9]{5})(?![A-Za-z0-9])/) || [])[1];
+  if (invite) {
+    window.history?.replaceState(null, '', location.pathname); // tải lại trang thì không tự vào phòng cũ
+    invited(invite.toUpperCase());
+  }
   window.battle = { SKILLS, HERO, PASSIVE, TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave };
 })();

@@ -1,7 +1,7 @@
 // Chơi hai máy qua mã phòng. Hai máy chạy cùng một trận (cùng hạt giống ngẫu nhiên) và chỉ gửi nhau nước đi;
 // chủ phòng xếp thứ tự các nước nên hai bên không lệch nhau. Kết nối thẳng giữa hai máy bằng PeerJS (WebRTC).
 window.Net = (() => {
-  const PROTO = 106, PREFIX = 'nguhanh-thu-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const PROTO = 107, PREFIX = 'nguhanh-thu-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 
   let loading = null;
@@ -19,7 +19,7 @@ window.Net = (() => {
     const host = !code;
     const room = code || Array.from(crypto.getRandomValues(new Uint8Array(5)), n => ABC[n % ABC.length]).join('');
     const peer = host ? new Peer(PREFIX + room) : new Peer();
-    let conn = null;
+    let conn = null, opened = false;
     const wire = c => {
       conn = c;
       c.on('open', on.open);
@@ -27,7 +27,11 @@ window.Net = (() => {
       c.on('close', () => on.fail('Đối thủ đã rời phòng.'));
       c.on('error', () => on.fail('Đường truyền bị lỗi.'));
     };
+    // gửi link mời thì phải rời trình duyệt sang app chat, điện thoại hay ngắt đường báo tin: tự nối lại, giữ nguyên mã
+    peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 800));
     peer.on('open', () => {
+      if (opened) return; // nối lại thì không tạo phòng lần nữa
+      opened = true;
       if (host) on.code(room);
       else wire(peer.connect(PREFIX + room, { reliable: true, serialization: 'json' }));
     });
@@ -35,7 +39,12 @@ window.Net = (() => {
       if (conn) c.on('open', () => c.close()); // phòng đủ hai người
       else wire(c);
     });
-    peer.on('error', e => on.fail(e.type === 'peer-unavailable' ? 'Không tìm thấy phòng này.' : `Không kết nối được (${e.type}).`));
+    const PASSING = ['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'];
+    peer.on('error', e => {
+      // đã nối hai máy, hoặc chủ phòng đang chờ: lỗi chập chờn của máy chủ báo tin không làm mất phòng
+      if (PASSING.includes(e.type) && (conn?.open || (host && opened))) return;
+      on.fail(e.type === 'peer-unavailable' ? 'Không tìm thấy phòng này.' : `Không kết nối được (${e.type}).`);
+    });
     return { host, send: d => { if (conn?.open) conn.send(d); }, close: () => peer.destroy() };
   }
 
@@ -47,8 +56,9 @@ window.Net = (() => {
   const cell = p => Array.isArray(p) && p.length === 2 && p.every(n => Number.isInteger(n) && n >= 0 && n < 7);
   const points = n => Number.isInteger(n) && n >= 0 && n <= 300;
   function cleanCmd(cmd) {
-    if (!cmd || !['move', 'ult', 'guard', 'skill', 'duel', 'haul'].includes(cmd.c)) return null;
+    if (!cmd || !['move', 'ult', 'guard', 'skill', 'duel', 'haul', 'pass'].includes(cmd.c)) return null;
     if (cmd.c === 'haul') return Array.isArray(cmd.n) && cmd.n.length === 6 && cmd.n.every(points) ? { c: 'haul', n: cmd.n.slice() } : null;
+    if (cmd.c === 'pass') return Number.isInteger(cmd.n) && cmd.n >= 0 ? { c: 'pass', n: cmd.n } : null;
     if (cmd.c !== 'move') return { c: cmd.c };
     return cell(cmd.a) && cell(cmd.b) ? { c: 'move', a: [...cmd.a], b: [...cmd.b] } : null;
   }
@@ -134,6 +144,13 @@ window.Net = (() => {
         const full = { ...cmd, side: 'me' };
         link.send({ k: 'cmd', cmd: full });
         push(full);
+      },
+      // chủ phòng bỏ lượt thay khi máy khách hết giờ mà không tự báo
+      skip(n) {
+        if (over || !link.host) return;
+        const cmd = { c: 'pass', n, side: 'foe' };
+        link.send({ k: 'cmd', cmd });
+        push(cmd);
       },
       next: () => over ? Promise.resolve(null) : queue.length ? Promise.resolve(queue.shift()) : new Promise(r => { waiter = r; }),
       check(h) {
