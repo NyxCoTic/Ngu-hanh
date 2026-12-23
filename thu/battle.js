@@ -1,0 +1,1133 @@
+// BẢN THỬ: kiếm để đánh, 5 màu đá để mạnh lên và khoá sở trường đối thủ, tích nộ tung chiêu, đón chiêu.
+(() => {
+  const N = 7, DUEL_MS = 10000;
+  const IDS = HEROES.map(h => h.id);
+  const RELICS = Kho.GEMS, SOCKETS = Kho.SOCKETS;
+
+  // Mọi con số cân bằng nằm ở đây để dò bằng cách cho máy tự đấu.
+  const TUNE = {
+    hp: { kim: 295, moc: 345, thuy: 297, hoa: 328, tho: 276 },
+    swordShare: 0.22,           // tỉ lệ đá kiếm
+    sword: 8,                   // sát thương mỗi viên kiếm
+    armor: 3, heal: 3, mana: 1, fury: 3, grow: 3, // lợi ích mỗi viên màu (đúng hệ mình thì gấp đôi)
+    melt: 4, wither: 2, block: 1,                 // khoá sở trường đối thủ, mỗi viên
+    armorCap: 60, manaCap: 12, furyCap: 30, growCap: 90,
+    nuHalf: 9, nuFull: 18,      // nộ cần để tung chiêu yếu / mạnh
+    ultHalf: 0.18, ultFull: 0.4,// phần máu tối đa mà chiêu lấy đi
+    guardCost: 5, guardCut: 0.3, guardBack: 0.3,
+    escalate: 26, rage: 60, duelHit: 1.2, duelCap: 0.18, duelNu: 6,
+    secondHp: 0.04, secondMana: 2,
+  };
+
+  // Lợi ích của từng màu và thế mạnh mà nó khoá được khi khắc hệ đối thủ.
+  const COLOR = {
+    kim: { gain: 'giáp', lock: 'chặn hồi máu' },
+    moc: { gain: 'hồi máu', lock: 'hút bớt máu tối đa' },
+    thuy: { gain: 'mana', lock: 'dập lửa tích và vết cháy' },
+    hoa: { gain: 'lửa cho nhát kiếm sau', lock: 'nung chảy giáp' },
+    tho: { gain: 'máu tối đa', lock: 'chặn mana' },
+  };
+  const HERO = {
+    kim: { ult: 'Thiên Lôi Phạt', icon: '⚡', extra: 'đánh xuyên giáp' },
+    moc: { ult: 'Vạn Mộc Giảo Sát', icon: '🌳', extra: 'trói đối thủ mất lượt' },
+    thuy: { ult: 'Cuồng Phong Trận', icon: '🌪️', extra: 'cuốn sạch mana đối thủ' },
+    hoa: { ult: 'Mưa Thiên Thạch', icon: '☄️', extra: 'thiêu cháy thêm 3 lượt' },
+    tho: { ult: 'Thái Sơn Áp Đỉnh', icon: '⛰️', extra: 'làm đối thủ choáng' },
+  };
+  const SKILLS = {
+    kim: { name: 'Ảnh Kiếm', icon: '⚔️', cost: 6, desc: 'nhát kiếm kế tiếp gấp đôi' },
+    moc: { name: 'Dây Leo Trói', icon: '🌿', cost: 10, desc: 'trói đối thủ, họ mất lượt kế' },
+    thuy: { name: 'Thủy Tiễn', icon: '💧', cost: 5, desc: 'hút 3 mana và dập 4 nộ của đối thủ' },
+    hoa: { name: 'Thiêu Đốt', icon: '🔥', cost: 6, desc: 'đối thủ cháy 8 máu mỗi lượt, trong 3 lượt' },
+    tho: { name: 'Kim Cang Thể', icon: '🗿', cost: 6, desc: '+25 giáp và dội lại 40% sát thương trong 3 lượt' },
+  };
+
+  // smart: chọn nước tốt · skill: dùng tiểu chiêu · guard: biết đón chiêu · duel: điểm mỗi giây khi tranh đoạt
+  const LEVELS = {
+    easy: { name: 'Dễ', icon: '🐣', note: 'đi nước ngẫu hứng', smart: 0.1, skill: 0.15, guard: 0.08, duel: 3 },
+    normal: { name: 'Vừa', icon: '🦊', note: 'biết chọn nước hay', smart: 0.55, skill: 0.4, guard: 0.3, duel: 4.5 },
+    hard: { name: 'Khó', icon: '🐉', note: 'tính kỹ, hay đón chiêu', smart: 1, skill: 0.75, guard: 0.5, duel: 6.5 },
+  };
+  let level = 'normal';
+  try { level = LEVELS[localStorage.getItem('nguhanh.level')] ? localStorage.getItem('nguhanh.level') : 'normal'; } catch { /* bị chặn thì thôi */ }
+
+  const view = $('#battle'), board = $('#board'), fx = $('#fx'), wrap = $('.board-wrap');
+  const G = { grid: [], busy: false, over: true, round: 0, sel: null, speed: 1, duel: false, duelMs: DUEL_MS, score: { me: 0, foe: 0 }, my: 'me', net: null, pending: false };
+
+  const sleep = ms => G.speed ? new Promise(r => setTimeout(r, ms * G.speed * (G.duel ? 0.45 : 1))) : Promise.resolve();
+  // Ngẫu nhiên của luật chơi: hai máy dùng chung hạt giống.
+  let random = Math.random;
+  const seeded = a => () => {
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const rand = n => Math.floor(random() * n);
+  const pick = list => list[rand(list.length)];
+  const drawStone = () => random() < TUNE.swordShare ? 'kiem' : pick(IDS);
+  const at = (r, c) => G.grid[r]?.[c] ?? null;
+  const tiles = () => G.grid.flat().filter(Boolean);
+  const foeOf = side => side === 'me' ? 'foe' : 'me';
+  const seat = side => G.my === 'me' ? side : foeOf(side);
+  const xOf = side => seat(side) === 'me' ? 25 : 75;
+  const beats = (a, b) => byId(a).beats === b;
+  const sideOf = u => u === G.me ? 'me' : 'foe';
+
+  /* ---------- avatar, âm thanh ---------- */
+  let avatars = null, loading = null;
+  function loadAvatars() {
+    loading ||= Avatar3D().then(a => {
+      avatars = a;
+      view.classList.add('has3d');
+      mountAvatars();
+      tiles().forEach(paint);
+    }).catch(err => console.warn('Không bật được hình 3D:', err.message));
+  }
+  function mountAvatars() {
+    if (!avatars || !G.me) return;
+    for (const side of ['me', 'foe']) avatars.mount(seat(side), byId(G[side].id), faceBox(side));
+  }
+  const card = side => $('#f-' + seat(side));
+  const faceBox = side => card(side).querySelector('.face');
+  const feel = (side, mood, ms) => avatars?.feel(seat(side), mood, ms);
+  const face = id => document.querySelector(`#roster [data-id="${id}"] .ava`).innerHTML;
+
+  let audio = null, muted = false;
+  try { muted = localStorage.getItem('nguhanh.mute') === '1'; } catch { /* bị chặn thì thôi */ }
+  function tone(from, to, dur, type = 'triangle', vol = 0.12, delay = 0) {
+    if (muted || !G.speed) return;
+    try {
+      audio ||= new AudioContext();
+      const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(from, t);
+      o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g).connect(audio.destination);
+      o.start(t); o.stop(t + dur);
+    } catch { /* máy không phát được */ }
+  }
+  const SFX = {
+    match: n => tone(380 + n * 90, 700 + n * 90, 0.12),
+    hit: () => { tone(240, 60, 0.16, 'square', 0.12); tone(900, 200, 0.1, 'sawtooth', 0.06); },
+    boom: () => { tone(160, 30, 0.6, 'sawtooth', 0.2); tone(90, 25, 0.8, 'square', 0.1); },
+    gem: () => [660, 880, 1320].forEach((f, i) => tone(f, f, 0.14, 'sine', 0.12, i * 0.07)),
+    cast: () => { tone(200, 900, 0.45, 'sawtooth', 0.09); tone(300, 1350, 0.45, 'triangle', 0.08); },
+  };
+  function cutin(picture, title, note, color) {
+    const el = document.createElement('div');
+    el.className = 'cutin';
+    el.style.setProperty('--e', color);
+    el.innerHTML = `<div><span class="face">${picture}</span><p><b>${title}</b><small>${note}</small></p></div>`;
+    view.appendChild(el);
+    setTimeout(() => el.remove(), 1500);
+  }
+  function pop(cls, text, css, parent, ms) {
+    const el = document.createElement('div');
+    el.className = cls;
+    el.textContent = text;
+    el.style.cssText = css;
+    parent.appendChild(el);
+    setTimeout(() => el.remove(), ms);
+  }
+  const float = (text, color, x, y) => pop('float', text, `color:${color};left:${x}%;top:${y}%`, fx, 1000);
+  let banners = 0;
+  const banner = (text, color) => pop('banner', text, `color:${color};top:${42 + (banners++ % 3) * 9}%`, fx, 1300);
+  const say = text => Chat.system(text);
+
+  /* ---------- ô đá ---------- */
+  const SWORD = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f2f6ff" stroke="#7a86a8" stroke-width="3"/><g transform="rotate(45 24 24)"><path d="M24 5l4 6v21h-8V11z" fill="#8fa3c8" stroke="#2c3656" stroke-width="2"/><path d="M15 31h18v4H15z" fill="#e8a72c" stroke="#2c3656" stroke-width="1.5"/><path d="M22 35h4v7h-4z" fill="#7a3b1e"/></g></svg>';
+  const nameOf = t => t === 'kiem' ? 'Kiếm' : byId(t).stone;
+  const colorOf = t => t === 'kiem' ? '#dfe8ff' : byId(t).color;
+  function paint(x) {
+    x.el.className = 'tile';
+    x.el.innerHTML = x.t === 'kiem' ? SWORD : avatars ? `<img src="${avatars.gems[x.t]}" alt="" draggable="false">` : gem(byId(x.t));
+    x.el.setAttribute('aria-label', nameOf(x.t));
+  }
+  function place(x, r, c) {
+    x.r = r; x.c = c; G.grid[r][c] = x;
+    x.el.style.left = c * 100 / N + '%';
+    x.el.style.top = r * 100 / N + '%';
+  }
+  function makeTile(t, r, c, fromRow = r) {
+    const x = { t, el: document.createElement('div') };
+    paint(x);
+    x.el.tile = x;
+    x.el.style.left = c * 100 / N + '%';
+    x.el.style.top = fromRow * 100 / N + '%';
+    board.appendChild(x.el);
+    if (fromRow !== r) void x.el.offsetHeight;
+    place(x, r, c);
+    return x;
+  }
+  function fillBoard() {
+    do {
+      board.innerHTML = '';
+      G.sel = null;
+      G.grid = Array.from({ length: N }, () => Array(N).fill(null));
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          let t;
+          do { t = drawStone(); }
+          while ((at(r, c - 1)?.t === t && at(r, c - 2)?.t === t) || (at(r - 1, c)?.t === t && at(r - 2, c)?.t === t));
+          makeTile(t, r, c);
+        }
+      }
+    } while (!findMove());
+  }
+
+  /* ---------- tìm hàng ghép ---------- */
+  function findRuns() {
+    const runs = [];
+    for (const row of [true, false]) {
+      for (let i = 0; i < N; i++) {
+        let run = [];
+        for (let j = 0; j <= N; j++) {
+          const x = j < N ? (row ? G.grid[i][j] : G.grid[j][i]) : null;
+          if (x && run.length && run[0].t === x.t) { run.push(x); continue; }
+          if (run.length >= 3) runs.push(run);
+          run = x ? [x] : [];
+        }
+      }
+    }
+    return runs;
+  }
+  function swapCells(a, b) {
+    const { r, c } = a;
+    place(a, b.r, b.c);
+    place(b, r, c);
+  }
+  function allMoves() {
+    const out = [];
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        for (const [dr, dc] of [[0, 1], [1, 0]]) {
+          const a = at(r, c), b = at(r + dr, c + dc);
+          if (!a || !b) continue;
+          swapCells(a, b);
+          const runs = findRuns();
+          swapCells(a, b);
+          if (runs.length) out.push({ a, b, runs });
+        }
+      }
+    }
+    return out;
+  }
+  const findMove = () => { const m = allMoves()[0]; return m ? [m.a, m.b] : null; };
+  function ensureMove() {
+    if (findMove()) return;
+    say('Hết nước đi, bày lại đá!');
+    fillBoard();
+  }
+
+  /* ---------- máy ---------- */
+  // Máy có hai lối chơi: bào bằng kiếm ('kiem') hoặc dồn nộ ('no'). Người xem không biết trước.
+  function weight(t, side) {
+    const u = G[side], v = G[foeOf(side)], hoard = G.style[side] === 'no';
+    if (t === 'kiem') return hoard ? 2 : 3.2;
+    let w = 1;
+    if (t === u.el) w = hoard && u.nu < TUNE.nuFull ? 3.6 : 1.8;
+    if (t === 'moc' && u.hp < u.max * 0.6 && !u.noheal) w += 1;
+    if (beats(t, v.el)) w += 0.7;
+    return w;
+  }
+  function aiMove(side) {
+    const moves = allMoves();
+    if (!moves.length) return null;
+    const lv = LEVELS[G.lv[side]];
+    if (Math.random() >= lv.smart) { const m = moves[Math.floor(Math.random() * moves.length)]; return [m.a, m.b]; }
+    let best = moves[0], top = -Infinity;
+    for (const m of moves) {
+      let s = 0;
+      new Set(m.runs.flat()).forEach(x => { s += weight(x.t, side); });
+      if (m.runs.some(run => run.length >= 4)) s += 5;
+      if (s > top) { top = s; best = m; }
+    }
+    return [best.a, best.b];
+  }
+
+  /* ---------- một nước đi ---------- */
+  async function swapAndResolve(side, a, b) {
+    const round = G.round;
+    G.busy = true; hud();
+    swapCells(a, b);
+    await sleep(190);
+    if (round !== G.round) return null;
+    if (!findRuns().length) {
+      swapCells(a, b);
+      await sleep(190);
+      return null;
+    }
+    const extra = await resolve(side);
+    return round === G.round ? { extra } : null;
+  }
+  const adjacent = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
+  const canPlay = () => !G.busy && !G.pending && !G.over && !G.watch && (G.duel || G.turn === G.my);
+  async function tryMove(a, b) {
+    if (!canPlay() || !adjacent(a, b)) return false;
+    if (G.duel) return duelMove(a, b);
+    if (G.net) return submit({ c: 'move', a: [a.r, a.c], b: [b.r, b.c] });
+    return playMove(G.my, a, b);
+  }
+  function submit(cmd) {
+    G.pending = true;
+    G.net.submit(cmd);
+    hud();
+    return true;
+  }
+  async function playMove(side, a, b) {
+    const round = G.round;
+    const done = await swapAndResolve(side, a, b);
+    if (round !== G.round) return false;
+    if (G.over) return true;
+    if (!done) {
+      if (dead()) return true;
+      ensureMove();
+      G.busy = false; hud();
+      return false;
+    }
+    await nextTurn(done.extra ? side : foeOf(side), done.extra);
+    return true;
+  }
+
+  async function nextTurn(side, extra) {
+    const round = G.round;
+    if (dead()) return;
+    if (G.rage >= TUNE.rage) {
+      const mover = G.turn;
+      await duel();
+      if (round !== G.round || dead()) return;
+      side = foeOf(mover); extra = false;
+    }
+    // ghép 4 được đi thêm, tối đa 1 lần liên tiếp
+    if (extra && G.streak >= 1) { side = foeOf(side); extra = false; }
+    G.streak = extra ? G.streak + 1 : 0;
+    if (!extra) startTurn(side);
+    if (round !== G.round || dead()) return;
+    if (!extra && G[side].bound) {
+      G[side].bound = false;
+      banner('🌿 BỊ TRÓI, MẤT LƯỢT!', '#9df27a');
+      side = foeOf(side);
+      await sleep(900);
+      if (round !== G.round) return;
+      startTurn(side);
+      if (dead()) return;
+    }
+    ensureMove();
+    G.turn = side;
+    if (G.net || (side === G.my && !G.watch)) {
+      if (extra) banner('THÊM LƯỢT!', '#9df27a');
+      G.busy = false; hud();
+      return;
+    }
+    hud();
+    await botTurn(side, extra);
+  }
+
+  // Đầu lượt của `side`: trạng thái đếm lùi, lửa đốt, thủ thế cũ hết hạn.
+  function startTurn(side) {
+    const u = G[side], v = G[foeOf(side)];
+    G.clock++;
+    G.turn = side;
+    u.guard = false;
+    if (v.daze && v.dazeSeen) v.daze = 0;
+    if (u.daze) u.dazeSeen = true;
+    for (const key of ['tired', 'noheal', 'dazeRest', 'boundRest', 'wall']) if (u[key]) u[key]--;
+    u.sockets.forEach(g => { if (g.sealed) g.sealed--; });
+    if (u.burn) {
+      u.burn--;
+      G.origin = null;
+      hurt(u, 8, ' 🔥');
+    }
+  }
+
+  async function botTurn(side, extra) {
+    const round = G.round, u = G[side], v = G[foeOf(side)], lv = LEVELS[G.lv[side]];
+    if (extra) say(`${u.name} được thêm lượt!`);
+    await sleep(500);
+    if (round !== G.round) return;
+    if (ready(side, 'ult') && wantsUlt(side)) { await castUlt(side); if (round !== G.round || dead()) return; ensureMove(); }
+    // đón chiêu: chỉ dựa vào hào quang như người chơi, không biết chính xác nộ
+    if (ready(side, 'guard') && aura(v) === 2 && Math.random() < lv.guard) doGuard(side);
+    if (ready(side, 'skill') && Math.random() < lv.skill) {
+      if (!await castSkill(side)) return;
+      if (dead()) return;
+    }
+    const [a, b] = aiMove(side);
+    a.el.classList.add('aim'); b.el.classList.add('aim');
+    await sleep(G.watch ? 1200 : 550);
+    if (round !== G.round) return;
+    a.el.classList.remove('aim'); b.el.classList.remove('aim');
+    const done = await swapAndResolve(side, a, b);
+    if (round !== G.round) return;
+    await nextTurn(done?.extra ? side : foeOf(side), !!done?.extra);
+  }
+  function wantsUlt(side) {
+    const u = G[side], v = G[foeOf(side)];
+    const kill = v.hp <= v.max * TUNE.ultHalf;
+    if (kill) return true;
+    if (u.nu >= TUNE.nuFull) return Math.random() < 0.75;
+    return G.style[side] === 'kiem' ? Math.random() < 0.6 : Math.random() < 0.08;
+  }
+
+  function dead() {
+    if (G.over) return true;
+    if (G.foe.hp > 0 && G.me.hp > 0) return false;
+    finish(G.foe.hp <= 0 && G.me.hp <= 0 ? G.turn === 'me' : G.foe.hp <= 0);
+    return true;
+  }
+
+  // Xoá, rơi, lặp lại đến khi bàn ổn định. Trả về true nếu có hàng từ 4 viên.
+  async function resolve(side) {
+    const round = G.round;
+    let combo = 0, extra = false;
+    for (;;) {
+      const runs = findRuns();
+      if (!runs.length) break;
+      combo++;
+      if (runs.some(run => run.length >= 4)) extra = true;
+      SFX.match(combo);
+      const clear = new Set(runs.flat());
+      const origin = [...clear].map(x => x.el);
+      specials(runs, clear, !G.speed);
+      if (G.speed) {
+        G.origin = origin.map(FX.mid); G.originSide = side;
+        FX.pieces([...clear].map(x => x.el), el => colorOf(el.tile.t));
+        if (combo >= 2 || clear.size >= 5) FX.quake(wrap, Math.min(8, combo * 2 + clear.size * 0.4));
+        if (combo >= 3 || clear.size >= 7) {
+          const p = FX.mid(wrap);
+          FX.words(['NGON!', 'TUYỆT!', 'ĐỈNH!', 'SIÊU CẤP!', 'BÙNG NỔ!'][Math.min(4, combo - 1)], p.x, p.y - p.h * 0.3, '#ffd23f', Math.min(46, 30 + combo * 4));
+        }
+      }
+      strike(side, clear, combo, runs.some(run => run.length >= 5 && run[0].t === 'kiem'));
+      await drop(clear, 'gone');
+      if (round !== G.round || G.me.hp <= 0 || G.foe.hp <= 0) break;
+    }
+    return extra;
+  }
+  // Ghép 4 nổ cả hàng, ghép 5 nổ cả màu, chữ L/T nổ 3x3.
+  function specials(runs, clear, quiet) {
+    for (const run of runs) {
+      const mid = run[run.length >> 1], flat = run[0].r === run[1].r;
+      if (run.length >= 5) {
+        const same = tiles().filter(x => x.t === mid.t && !clear.has(x));
+        if (!quiet) FX.chain(mid.el, same.map(x => x.el), colorOf(mid.t));
+        same.forEach(x => clear.add(x));
+      } else if (run.length === 4) {
+        const line = tiles().filter(x => flat ? x.r === mid.r : x.c === mid.c);
+        if (!quiet) FX.beam(mid.el, board, flat, colorOf(mid.t));
+        line.forEach(x => clear.add(x));
+      }
+    }
+    const seen = new Set();
+    for (const x of runs.flat()) {
+      if (!seen.has(x)) { seen.add(x); continue; }
+      tiles().filter(y => Math.abs(y.r - x.r) <= 1 && Math.abs(y.c - x.c) <= 1).forEach(y => clear.add(y));
+    }
+  }
+  async function drop(cells, cls) {
+    const round = G.round;
+    cells.forEach(x => x.el.classList.add(cls));
+    await sleep(cls === 'gone' ? 210 : 420);
+    if (round !== G.round) return;
+    cells.forEach(x => { x.el.remove(); G.grid[x.r][x.c] = null; });
+    for (let c = 0; c < N; c++) {
+      let write = N - 1;
+      for (let r = N - 1; r >= 0; r--) {
+        const x = G.grid[r][c];
+        if (!x) continue;
+        G.grid[r][c] = null;
+        place(x, write--, c);
+      }
+      const missing = write + 1;
+      for (let r = write; r >= 0; r--) makeTile(drawStone(), r, c, r - missing);
+    }
+    await sleep(230);
+  }
+
+  /* ---------- tác dụng của đá ---------- */
+  function strike(side, cells, combo, crit) {
+    const u = G[side], v = G[foeOf(side)];
+    const count = {};
+    cells.forEach(x => { count[x.t] = (count[x.t] || 0) + 1; });
+    if (!G.duel) G.rage = Math.min(TUNE.rage, G.rage + cells.size);
+    for (const t of IDS) if (count[t]) stone(side, t, count[t]);
+    if (count.kiem) {
+      let amount = TUNE.sword * count.kiem * (1 + 0.25 * (combo - 1)) + u.fury;
+      u.fury = 0;
+      if (crit) amount *= 2;
+      if (u.double) { u.double = false; amount *= 2; }
+      if (u.tired === 1) amount *= 0.7;
+      if (G.clock > TUNE.escalate) amount *= 1 + 0.06 * (G.clock - TUNE.escalate); // trận dài thì kiếm sắc dần
+      const lost = attack(side, Math.round(amount), { tag: crit ? ' CHÍ MẠNG!' : '' });
+      if (crit && lost) daze(v);
+    }
+    hud();
+  }
+  // `t`: màu đá, `n`: số viên. Đúng hệ mình thì gấp đôi và được cộng nộ.
+  function stone(side, t, n) {
+    const u = G[side], v = G[foeOf(side)];
+    const mine = t === u.el, k = n * (mine ? 2 : 1), x = xOf(side);
+    if (mine) u.nu = Math.min(TUNE.nuFull, u.nu + n);
+    if (t === 'kim') u.armor = Math.min(TUNE.armorCap, u.armor + TUNE.armor * k);
+    if (t === 'moc') heal(u, TUNE.heal * k, x);
+    if (t === 'thuy') u.mana = Math.min(TUNE.manaCap, u.mana + TUNE.mana * k);
+    if (t === 'hoa') u.fury = Math.min(TUNE.furyCap, u.fury + TUNE.fury * k);
+    if (t === 'tho') {
+      const add = Math.min(TUNE.grow * k, TUNE.growCap - u.grown);
+      u.grown += add; u.max += add; u.hp += add;
+    }
+    if (!beats(t, v.el)) return;
+    if (t === 'kim') v.noheal = 2;
+    if (t === 'moc') {
+      const cut = Math.min(TUNE.wither * n, v.max - Math.round(v.base * 0.8));
+      if (cut > 0) { v.max -= cut; v.hp = Math.min(v.hp, v.max); }
+    }
+    if (t === 'thuy') { v.fury = 0; v.burn = 0; }
+    if (t === 'hoa') v.armor = Math.max(0, v.armor - TUNE.melt * n);
+    if (t === 'tho') v.mana = Math.max(0, v.mana - TUNE.block * n);
+  }
+
+  /* ---------- sát thương và ngọc khảm ---------- */
+  const power = (u, kind, cap = 1) => Math.min(cap, u.sockets.reduce((sum, g) => g.kind === kind && !g.sealed ? sum + Kho.stat(kind, g.level) : sum, 0) / 100);
+  function proc(u, kind) {
+    const dot = card(sideOf(u)).querySelector(`[data-kind="${kind}"]`);
+    if (dot) { dot.classList.remove('proc'); void dot.offsetWidth; dot.classList.add('proc'); }
+  }
+  function resist(u) {
+    if (random() >= power(u, 'immune', 0.75)) return false;
+    proc(u, 'immune');
+    if (G.speed) FX.shield(faceBox(sideOf(u)));
+    float('MIỄN KHÁNG!', '#fff', xOf(sideOf(u)), 20);
+    return true;
+  }
+  // Trả về số máu đối thủ thật sự mất.
+  function attack(side, amount, { tag = '', pierce = false, sure = false } = {}) {
+    const u = G[side], v = G[foeOf(side)];
+    if (amount <= 0 || (!sure && resist(v))) return 0;
+    const force = power(u, 'power');
+    if (force) { amount *= 1 + force; proc(u, 'power'); }
+    if (random() < power(u, 'crit', 0.75)) { amount *= 2; tag = ' BẠO KÍCH!'; proc(u, 'crit'); }
+    amount = Math.round(amount);
+    const eat = power(v, 'absorb', 0.7);
+    if (eat) { const eaten = Math.round(amount * eat); amount -= eaten; heal(v, eaten, xOf(foeOf(side))); proc(v, 'absorb'); }
+    let kept = 0;
+    const through = pierce ? 1 : power(u, 'pierce');
+    if (through && v.armor) { kept = Math.ceil(v.armor * through); if (!pierce) proc(u, 'pierce'); }
+    v.armor -= kept;
+    const before = v.hp;
+    hurt(v, amount, tag);
+    v.armor += kept;
+    let back = power(v, 'reflect', 0.8);
+    if (back) proc(v, 'reflect');
+    if (v.wall) back += 0.4;
+    if (back) hurt(u, Math.round(amount * back), ' phản!');
+    return before - v.hp;
+  }
+  function daze(v) {
+    if (v.hp <= 0 || v.daze || v.dazeRest) return;
+    v.daze = 1; v.dazeSeen = false; v.dazeRest = 4;
+    banner('😵 CHOÁNG!', '#ffe27a');
+    say(`${v.name} bị choáng: lượt tới không dùng được chiêu.`);
+    feel(sideOf(v), 'hurt', 1600);
+  }
+  function bind(v) {
+    if (v.bound || v.boundRest) return;
+    v.bound = true; v.boundRest = 4;
+  }
+  function hurt(u, amount, tag = '') {
+    const blocked = Math.min(u.armor, amount);
+    u.armor -= blocked;
+    const dmg = amount - blocked;
+    u.hp = Math.max(0, u.hp - dmg);
+    const side = sideOf(u), attacker = foeOf(side), round = G.round;
+    const text = dmg ? `-${dmg}${tag}` : 'Đỡ được!';
+    if (!G.speed) return float(text, '#ff5a4a', xOf(side), 16);
+    const impact = () => {
+      if (round !== G.round) return;
+      float(text, '#ff5a4a', xOf(side), 16);
+      if (!dmg) return FX.shield(faceBox(side));
+      const el = card(side);
+      el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+      avatars?.hit(seat(side), dmg >= 40);
+      SFX.hit();
+      if (dmg >= 40) FX.quake(wrap, Math.min(9, dmg / 8));
+    };
+    const from = G.origin?.length && G.originSide === attacker ? G.origin : [FX.mid(faceBox(attacker))];
+    feel(attacker, 'angry', 700);
+    FX.swords(from, faceBox(side), byId(G[attacker].id).color, Math.max(1, Math.min(3, 1 + Math.floor(amount / 30))), amount >= 50 ? 34 : 26, impact);
+  }
+  function heal(u, amount, x) {
+    if (u.noheal) return;
+    const got = Math.min(amount, u.max - u.hp);
+    u.hp += got;
+    if (got > 0) float(`+${got} máu`, '#9df27a', x, 14);
+  }
+
+  /* ---------- tung chiêu, đón chiêu, tiểu chiêu ---------- */
+  function ready(side, kind) {
+    const u = G[side];
+    if (u.daze) return false;
+    if (kind === 'ult') return u.nu >= TUNE.nuHalf;
+    if (kind === 'guard') return !u.guard && u.mana >= TUNE.guardCost;
+    const skill = SKILLS[u.id], v = G[foeOf(side)];
+    return u.mana >= skill.cost && !(u.id === 'moc' && (v.bound || v.boundRest)) && !(u.id === 'kim' && u.double);
+  }
+  // Người chơi bấm nút: 'ult', 'guard' hoặc 'skill'.
+  async function press(kind) {
+    if (!canPlay() || G.duel || !ready(G.my, kind)) return;
+    if (G.net) return submit({ c: kind });
+    await act(G.my, kind);
+  }
+  async function act(side, kind) {
+    const round = G.round;
+    if (G.over || G.duel || G.turn !== side || !ready(side, kind)) return;
+    if (kind === 'guard') doGuard(side);
+    else if (kind === 'skill') { if (!await castSkill(side)) return; }
+    else await castUlt(side);
+    if (round !== G.round || dead()) return;
+    ensureMove();
+    G.busy = false; hud();
+  }
+  const ultimate = () => press('ult'), guard = () => press('guard'), skill = () => press('skill');
+  // Thủ thế giữ kín: chỉ người thủ biết.
+  function doGuard(side) {
+    const u = G[side];
+    u.mana -= TUNE.guardCost;
+    u.guard = true;
+    if (side === G.my && !G.watch) say('🛡️ Bạn đã thủ thế. Đối thủ không biết. Nếu họ tung chiêu trước lượt sau của bạn thì bạn đón trúng.');
+    hud();
+  }
+  async function castUlt(side) {
+    const u = G[side], v = G[foeOf(side)], round = G.round, h = HERO[u.id];
+    const full = u.nu >= TUNE.nuFull;
+    G.busy = true; u.nu = 0; hud();
+    cutin(face(u.id), `${h.icon} ${h.ult}${full ? '' : ' (non)'}`, u.name, byId(u.id).color);
+    SFX.cast();
+    feel(side, 'angry', 1600);
+    say(`${u.name} tung ${h.ult}${full ? ' với toàn bộ nộ!' : ' khi mới tích một nửa.'}`);
+    await sleep(1350);
+    if (round !== G.round) return;
+    G.origin = null;
+    if (G.speed && full) FX.ult(u.id, wrap);
+    await sleep(full ? 800 : 200);
+    if (round !== G.round) return;
+    SFX.boom();
+    let amount = Math.round(v.max * (full ? TUNE.ultFull : TUNE.ultHalf));
+    const caught = v.guard, dodged = resist(v);
+    if (dodged) say(`${v.name} miễn kháng, né trọn chiêu!`);
+    else if (caught) {
+      v.guard = false;
+      const back = Math.round(amount * TUNE.guardBack);
+      cutin(face(v.id), '🛡️ ĐÓN TRÚNG!', `${v.name} đã đoán ra`, '#ffffff');
+      say(`${v.name} đón trúng chiêu: giảm mạnh sát thương và dội ngược!`);
+      SFX.gem();
+      await sleep(900);
+      if (round !== G.round) return;
+      attack(side, Math.round(amount * TUNE.guardCut), { sure: true });
+      hurt(u, back, ' dội!');
+    } else {
+      attack(side, amount, { sure: true, pierce: full && u.id === 'kim' });
+      if (full) {
+        if (u.id === 'moc') bind(v);
+        if (u.id === 'thuy') v.mana = 0;
+        if (u.id === 'hoa') v.burn = 3;
+        if (u.id === 'tho') daze(v);
+      }
+    }
+    u.tired = 2;
+    hud();
+    await sleep(500);
+  }
+  async function castSkill(side) {
+    const u = G[side], v = G[foeOf(side)], s = SKILLS[u.id], round = G.round;
+    G.busy = true; u.mana -= s.cost; hud();
+    cutin(face(u.id), `${s.icon} ${s.name}`, u.name, byId(u.id).color);
+    SFX.cast();
+    say(`${u.name} dùng ${s.name}: ${s.desc}.`);
+    await sleep(900);
+    if (round !== G.round) return false;
+    if (u.id === 'kim') u.double = true;
+    else if (u.id === 'tho') { u.armor = Math.min(TUNE.armorCap, u.armor + 25); u.wall = 3; }
+    else if (resist(v)) say(`${v.name} miễn kháng!`);
+    else if (u.id === 'moc') bind(v);
+    else if (u.id === 'thuy') {
+      const got = Math.min(3, v.mana);
+      v.mana -= got; u.mana = Math.min(TUNE.manaCap, u.mana + got);
+      v.nu = Math.max(0, v.nu - 4);
+    } else v.burn = 3;
+    hud();
+    return true;
+  }
+
+  /* ---------- tranh đoạt: mỗi người một bàn riêng ---------- */
+  async function duel() {
+    const round = G.round;
+    G.busy = true; G.rage = 0; hud(); select(null);
+    say('⚡ Tranh đoạt: 10 giây mỗi người một bàn. Thắng thì được chọn đánh ngay hoặc cộng nộ.');
+    const box = document.createElement('div');
+    box.className = 'countdown';
+    wrap.appendChild(box);
+    for (const n of ['3', '2', '1', 'GHÉP!']) {
+      box.innerHTML = `<small>⚡ TRANH ĐOẠT ⚡</small><b>${n}</b><small>Kiếm và đá hệ bạn được gấp đôi điểm</small>`;
+      SFX.match(n === 'GHÉP!' ? 6 : 1);
+      await sleep(n === 'GHÉP!' ? 500 : 800);
+      if (round !== G.round) break;
+    }
+    box.remove();
+    if (round !== G.round) return;
+    FX.clear();
+    const bots = G.net ? [] : G.watch || !G.speed ? ['me', 'foe'] : ['foe'];
+    const goal = {};
+    bots.forEach(side => { goal[side] = Math.round(LEVELS[G.lv[side]].duel * DUEL_MS / 1000 * (0.75 + Math.random() * 0.5)); });
+    G.score = { me: 0, foe: 0 };
+    G.duel = true; G.pending = false;
+    view.classList.add('duel');
+    const playing = !bots.includes(G.my), shared = random, grid = G.grid, nodes = [...board.children];
+    if (playing) { random = Math.random; fillBoard(); G.busy = false; }
+    let left = G.duelMs, last = performance.now(), sent = 0;
+    while (left > 0 && round === G.round) {
+      await new Promise(r => setTimeout(r, 80));
+      const now = performance.now(), dt = now - last;
+      last = now;
+      if (!G.net && !$('#modal').hidden) continue;
+      left -= dt;
+      bots.forEach(side => { G.score[side] = Math.round(goal[side] * Math.min(1, 1 - left / G.duelMs)); });
+      countdown(left);
+      if (G.net && now - sent > 500) { sent = now; G.net.live(G.score[G.my]); }
+    }
+    while (playing && G.busy && round === G.round) await new Promise(r => setTimeout(r, 40));
+    if (round !== G.round) return;
+    bots.forEach(side => { G.score[side] = goal[side]; });
+    G.duel = false; G.busy = true;
+    view.classList.remove('duel');
+    select(null);
+    if (playing) { board.replaceChildren(...nodes); G.grid = grid; random = shared; }
+    if (G.net) {
+      const net = G.net, got = {};
+      say('Hết giờ! Chờ điểm của đối thủ...');
+      net.submit({ c: 'score', n: G.score[G.my] });
+      while (!('me' in got) || !('foe' in got)) {
+        const cmd = await net.next();
+        if (!cmd || round !== G.round) return;
+        if (cmd.c === 'score') got[cmd.side] = cmd.n;
+      }
+      G.score = got;
+    }
+    await judge();
+  }
+  // Người thắng chọn phần thưởng: 0 đánh ngay, 1 cộng nộ.
+  function askReward(side) {
+    return new Promise(resolve => {
+      if (side !== G.my || G.watch || !G.speed) {
+        const u = G[side];
+        return resolve(G.style[side] === 'no' && u.nu < TUNE.nuFull ? 1 : 0);
+      }
+      let done = false;
+      const choose = n => { if (done) return; done = true; $('#modal').hidden = true; resolve(n); };
+      modal('Bạn thắng tranh đoạt!', '<p>Chọn phần thưởng. Đối thủ sẽ đoán ý bạn qua lựa chọn này.</p>',
+        [['⚔️ Đánh ngay', () => choose(0)], ['🔥 Cộng nộ (giấu bài)', () => choose(1)]]);
+      setTimeout(() => choose(0), 7000);
+    });
+  }
+  async function judge() {
+    const round = G.round, mine = G.score[G.my], theirs = G.score[foeOf(G.my)];
+    const diff = G.score.me - G.score.foe;
+    if (!diff) { banner('⚡ HOÀ!', '#fff'); say(`Tranh đoạt hoà ${mine} – ${theirs}.`); await sleep(900); return; }
+    const win = diff > 0 ? 'me' : 'foe', u = G[win], loser = G[foeOf(win)];
+    say(`Tranh đoạt ${mine} – ${theirs}: ${u.name} thắng.`);
+    let choice;
+    if (G.net) {
+      const net = G.net;
+      if (win === G.my) askReward(win).then(n => { if (round === G.round) net.submit({ c: 'pick', n }); });
+      for (;;) {
+        const cmd = await net.next();
+        if (!cmd || round !== G.round) return;
+        if (cmd.c === 'pick' && cmd.side === win) { choice = cmd.n; break; }
+      }
+    } else choice = await askReward(win);
+    if (round !== G.round) return;
+    if (choice === 1) {
+      u.nu = Math.min(TUNE.nuFull, u.nu + Math.max(2, Math.min(TUNE.duelNu, Math.round(Math.abs(diff) / 6))));
+      banner('🔥 ...', '#ff8a3d');
+      say(`${u.name} giữ phần thưởng để tụ khí.`);
+    } else {
+      G.origin = null;
+      attack(win, Math.min(Math.round(Math.abs(diff) * TUNE.duelHit), Math.round(loser.max * TUNE.duelCap)), { tag: ' ⚡' });
+    }
+    hud();
+    await sleep(1000);
+  }
+  function countdown(left) {
+    $('#timer i').style.width = Math.max(0, 100 * left / G.duelMs) + '%';
+    $('#timer span').textContent = `⚡ ${Math.max(0, left / 1000).toFixed(1)}s · ${G.watch ? G.me.name : 'Bạn'} ${G.score[G.my]} – ${G.score[foeOf(G.my)]} ${G.watch ? G.foe.name : 'Đối thủ'}`;
+  }
+  async function duelMove(a, b) {
+    const round = G.round, alive = () => round === G.round && G.duel;
+    G.busy = true;
+    swapCells(a, b);
+    await sleep(190);
+    if (!alive()) { G.busy = false; return false; }
+    if (!findRuns().length) { swapCells(a, b); await sleep(190); G.busy = false; return false; }
+    let combo = 0;
+    for (let runs = findRuns(); runs.length && alive(); runs = findRuns()) {
+      combo++;
+      const clear = new Set(runs.flat());
+      specials(runs, clear, true);
+      let points = 0;
+      clear.forEach(x => { points += x.t === 'kiem' || x.t === G[G.my].el ? 2 : 1; });
+      points = Math.round(points * (1 + 0.5 * (combo - 1)));
+      G.score[G.my] += points;
+      SFX.match(combo);
+      float(combo > 1 ? `+${points} x${combo}` : `+${points}`, '#ffd23f', 50, 46);
+      await drop(clear, 'gone');
+    }
+    if (alive()) ensureMove();
+    G.busy = false;
+    return true;
+  }
+
+  /* ---------- giao diện ---------- */
+  // Hào quang là tất cả những gì đối thủ biết về nộ: 0 chưa có gì, 1 đang tụ, 2 có thể tung bất cứ lúc nào.
+  const aura = u => u.nu >= TUNE.nuHalf ? 2 : u.nu >= 3 ? 1 : 0;
+  function hud() {
+    if (!G.me) return;
+    for (const side of ['me', 'foe']) {
+      const u = G[side], box = card(side), open = side === G.my || G.watch;
+      box.querySelector('.hp i').style.width = 100 * u.hp / u.max + '%';
+      box.querySelector('.hp span').textContent = `${u.hp}/${u.max}`;
+      // mana đối thủ cũng giấu, nếu không nhìn thanh tụt là biết họ vừa thủ
+      box.querySelector('.mp i').style.width = open ? 100 * u.mana / TUNE.manaCap + '%' : '0';
+      const nu = box.querySelector('.nu');
+      nu.className = 'nu ' + (open ? (u.nu >= TUNE.nuFull ? 'full' : u.nu >= TUNE.nuHalf ? 'half' : '') : 'secret a' + aura(u));
+      nu.querySelector('i').style.width = open ? 100 * u.nu / TUNE.nuFull + '%' : '0';
+      nu.querySelector('span').textContent = open ? `Nộ ${u.nu}/${TUNE.nuFull}` : ['Khí tức yên lặng', 'Đang tụ khí...', '⚠️ Sát khí ngút trời'][aura(u)];
+      box.querySelector('.armor').textContent = [u.armor && `🛡${u.armor}`, u.fury && `🔥${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.guard && side === G.my && !G.watch && '✋'].filter(Boolean).join(' ');
+      box.classList.toggle('dazed', !!u.daze);
+      box.classList.toggle('tired', u.tired === 1);
+      box.classList.toggle('bound', !!u.bound);
+      box.classList.toggle('menace', aura(u) === 2);
+      box.classList.toggle('doubled', !!u.double);
+      box.classList.toggle('turn', !G.duel && !G.over && G.turn === side);
+      box.classList.toggle('guard', !!u.wall);
+      const row = box.querySelector('.sockets'), key = u.sockets.map(g => g.kind + g.level + g.sealed).join();
+      if (row.dataset.key !== key) {
+        row.dataset.key = key;
+        row.innerHTML = Array.from({ length: SOCKETS }, (_, i) => {
+          const g = u.sockets[i];
+          if (!g) return '<i></i>';
+          const relic = RELICS[g.kind];
+          return `<button data-slot="${i}" data-kind="${g.kind}" style="--g:${relic.color}" title="${relic.name}">${relic.icon}<em>${g.level}</em></button>`;
+        }).join('');
+      }
+    }
+    const me = G[G.my], foe = G[foeOf(G.my)];
+    $('#intent').textContent = G.over ? 'Kết thúc' : G.duel ? 'GHÉP NHANH!' : G.watch ? `Đang xem · ${G[G.turn].name}` : G.turn === G.my ? 'Lượt của bạn' : 'Lượt đối thủ';
+    if (!G.duel) {
+      const need = TUNE.rage - G.rage, soon = need <= 15;
+      $('#timer i').style.width = 100 * G.rage / TUNE.rage + '%';
+      $('#timer span').textContent = soon ? `⚠️ Sắp tranh đoạt! Còn ${need} viên` : `⚡ Ghép thêm ${need} viên nữa thì tranh đoạt`;
+      $('#timer').classList.toggle('soon', soon && !G.over);
+    } else $('#timer').classList.remove('soon');
+    wrap.classList.toggle('wait', !G.duel && !G.over && !G.watch && G.turn !== G.my);
+
+    const idle = G.busy || G.pending || G.over || G.duel || G.turn !== G.my || G.watch;
+    const button = (sel, icon, label, note, fill, ok) => {
+      const b = $(sel);
+      b.querySelector('i').style.width = Math.min(100, fill * 100) + '%';
+      b.querySelector('span').innerHTML = `<em>${icon}</em>${label}`;
+      b.querySelector('small').textContent = note;
+      b.disabled = idle || !ok;
+    };
+    const s = SKILLS[me.id], h = HERO[me.id];
+    button('#skill', s.icon, s.name, `mana ${Math.min(me.mana, s.cost)}/${s.cost}`, me.mana / s.cost, ready(G.my, 'skill'));
+    button('#ult', h.icon, me.nu >= TUNE.nuFull ? h.ult : 'Tung chiêu', me.nu >= TUNE.nuFull ? 'đầy nộ' : me.nu >= TUNE.nuHalf ? 'bản non' : `cần ${TUNE.nuHalf} nộ`, me.nu / TUNE.nuFull, ready(G.my, 'ult'));
+    button('#guard', '✋', me.guard ? 'Đang thủ' : 'Đón chiêu', `mana ${Math.min(me.mana, TUNE.guardCost)}/${TUNE.guardCost}`, me.mana / TUNE.guardCost, ready(G.my, 'guard'));
+    $('#matchup').textContent = `⚔️ đánh · ${byId(me.el).element} tích nộ` + (beatsColor(foe) ? ` · ${beatsColor(foe)} khoá địch` : '');
+  }
+  const beatsColor = foe => HEROES.find(x => x.beats === foe.el)?.element;
+
+  function fighter(side) {
+    const u = G[side], box = card(side), h = byId(u.id);
+    if (!avatars) box.querySelector('.face').innerHTML = face(u.id);
+    box.querySelector('b').textContent = u.name;
+    box.style.setProperty('--e', h.color);
+    box.querySelector('small').textContent = `Hệ ${h.element}`;
+  }
+  function modal(title, html, buttons) {
+    $('#m-title').textContent = title;
+    $('#m-body').innerHTML = html;
+    const box = $('#m-actions');
+    box.innerHTML = '';
+    for (const [label, fn, cls] of buttons) {
+      const b = document.createElement('button');
+      b.innerHTML = label;
+      if (cls) b.className = cls;
+      b.onclick = () => { $('#modal').hidden = true; fn?.(); };
+      box.appendChild(b);
+    }
+    $('#modal').hidden = false;
+  }
+  function help() {
+    const me = G[G.my], s = SKILLS[me.id], h = HERO[me.id];
+    modal('Luật bản thử', `<ul class="rules">
+      <li><b>⚔️ Kiếm</b> là cách đánh. Ghép 4 được thêm lượt, ghép 5 chí mạng và làm choáng.</li>
+      <li><b>Màu đá</b> ai ghép cũng được hưởng, đúng hệ mình thì gấp đôi: ${IDS.map(id => `${byId(id).element}: ${COLOR[id].gain}`).join('; ')}.</li>
+      <li><b>Khắc hệ</b>: ghép màu khắc hệ đối thủ thì ${IDS.map(id => `${byId(id).element}: ${COLOR[id].lock}`).join('; ')}.</li>
+      <li><b>🔥 Nộ</b> chỉ tích bằng đá đúng hệ. ${TUNE.nuHalf} nộ tung được bản non (${TUNE.ultHalf * 100}% máu), ${TUNE.nuFull} nộ tung ${h.icon} ${h.ult} (${TUNE.ultFull * 100}% máu, ${h.extra}). Đối thủ không thấy số nộ của bạn, chỉ thấy khí tức.</li>
+      <li><b>✋ Đón chiêu</b> (${TUNE.guardCost} mana, giữ kín): nếu đối thủ tung chiêu trước lượt sau của bạn thì chỉ chịu ${TUNE.guardCut * 100}% và dội lại. Đoán sai thì mất mana.</li>
+      <li><b>${s.icon} ${s.name}</b> (${s.cost} mana): ${s.desc}.</li>
+      <li><b>Biểu tượng</b>: 🛡 giáp · 🔥 lửa cho nhát kiếm sau · ♨️ đang cháy · 🚫 không hồi máu được · ✋ đang thủ.</li>
+      <li><b>Trạng thái xấu</b>: 😵 choáng thì không dùng được chiêu; 🥱 vừa tung chiêu thì lượt sau kiếm yếu đi; 🌿 trói thì mất lượt.</li>
+      <li><b>⚡ Tranh đoạt</b>: đầy thanh thì đua điểm trên bàn riêng 10 giây. Thắng được chọn đánh ngay hoặc cộng nộ.</li></ul>`, [['Đã rõ']]);
+  }
+
+  /* ---------- chọn đối thủ, mã phòng ---------- */
+  function chooseFoe(myId) {
+    const me = byId(myId), others = HEROES.filter(h => h.id !== myId);
+    const note = h => beats(myId, h.id) ? 'bạn khắc' : beats(h.id, myId) ? 'khắc bạn' : 'cân sức';
+    modal('Chọn đối thủ', `<p>${me.name} ra trận, hệ ${me.element}. Máy cấp <b>${LEVELS[level].name}</b>: ${LEVELS[level].note}.</p>`, [
+      ...Object.entries(LEVELS).map(([key, lv]) => [`${lv.icon} ${lv.name}`, () => {
+        level = key;
+        try { localStorage.setItem('nguhanh.level', key); } catch { /* không lưu được */ }
+        chooseFoe(myId);
+      }, `level${key === level ? ' on' : ''}`]),
+      ...others.map(h => [`<span class="face">${face(h.id)}</span><span><b>${h.name}</b><small>Hệ ${h.element} · ${note(h)}</small></span>`, () => start(myId, h.id), 'foe-pick']),
+      ['📶 Chơi với bạn (mã phòng)', () => roomMenu(myId)],
+      ['👀 Xem máy đấu máy', () => start(myId, pick(others).id, { watch: true, levels: { me: 'hard', foe: 'hard' } })],
+      ['Để sau', () => { if (G.over) leave(); }],
+    ]);
+  }
+  let room = null, attempt = 0;
+  function closeRoom() {
+    attempt++;
+    room?.close();
+    room = G.net = null;
+    Chat.online(null);
+  }
+  function roomMenu(myId, note = '') {
+    modal('Chơi với bạn', `<p>Bạn dùng <b>${byId(myId).name}</b>. Một người tạo phòng, người kia nhập mã.</p>
+      <input id="room-code" maxlength="5" placeholder="MÃ PHÒNG" autocomplete="off" autocapitalize="characters" aria-label="Mã phòng">
+      ${note ? `<p><b>${note}</b></p>` : ''}`, [
+      ['🏠 Tạo phòng', () => connect(myId, null)],
+      ['🔑 Vào phòng', () => {
+        const code = $('#room-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (code.length === 5) connect(myId, code);
+        else roomMenu(myId, 'Mã phòng gồm 5 ký tự.');
+      }],
+      ['Quay lại', () => chooseFoe(myId)],
+    ]);
+  }
+  async function connect(myId, code) {
+    closeRoom();
+    const turn = attempt, live = () => turn === attempt;
+    const cancel = [['Huỷ', () => { closeRoom(); roomMenu(myId); }]];
+    modal(code ? 'Đang vào phòng…' : 'Đang tạo phòng…', '<p>Chờ một chút.</p>', cancel);
+    const gear = () => Kho.equipped(myId).map(g => ({ kind: g.kind, level: g.level }));
+    try {
+      const made = await Net.join(code, { hero: myId, gear }, {
+        code: text => live() && modal('Mã phòng', `<div class="room-code">${text}</div><p>Đọc mã này cho bạn của bạn. Đang chờ người vào…</p>`, cancel),
+        start: game => {
+          if (!live()) return;
+          $('#modal').hidden = true;
+          start(game.heroes[0], game.heroes[1], { online: { net: room, my: room.host ? 'me' : 'foe', seed: game.seed, gear: game.gear } });
+        },
+        chat: text => live() && Chat.hear(text),
+        score: n => { if (live() && G.duel) G.score[foeOf(G.my)] = n; },
+        again: () => {
+          if (!live()) return;
+          say('Đối thủ muốn đấu lại.');
+          if (!$('#modal').hidden) $('#m-body').insertAdjacentHTML('beforeend', '<p><b>Đối thủ muốn đấu lại.</b></p>');
+        },
+        quiet: () => live() && say('Đối thủ đang im lặng (mất mạng hoặc tắt màn hình?).'),
+        lost: why => {
+          if (!live()) return;
+          const playing = !view.hidden;
+          closeRoom();
+          if (!playing) return roomMenu(myId, why);
+          G.over = true; G.busy = false; G.duel = false; view.classList.remove('duel'); hud();
+          modal('Mất kết nối', `<p>${why}</p>`, [['Về màn chính', leave]]);
+        },
+      });
+      if (!live()) return made.close();
+      room = made;
+    } catch (err) {
+      console.warn(err);
+      if (live()) roomMenu(myId, 'Không tải được phần kết nối. Kiểm tra mạng rồi thử lại.');
+    }
+  }
+  function stamp() {
+    const units = [G.me, G.foe].map(u => [u.hp, u.max, u.armor, u.mana, u.nu, u.fury, u.burn, u.noheal, u.daze, u.dazeSeen, u.dazeRest, u.tired, u.bound, u.boundRest, u.guard, u.wall, u.double, u.grown]);
+    const text = JSON.stringify([G.grid.map(row => row.map(x => x?.t)), units, G.turn, G.rage, G.clock, G.over]);
+    let h = 0;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h, 31) + text.charCodeAt(i) | 0;
+    return h;
+  }
+  async function netLoop() {
+    const round = G.round, net = G.net;
+    while (round === G.round) {
+      const cmd = await net.next();
+      if (!cmd || round !== G.round) return;
+      if (cmd.side === G.my) G.pending = false;
+      if (G.over) continue;
+      if (cmd.side === G.turn) {
+        if (cmd.c === 'move') {
+          const a = at(...cmd.a), b = at(...cmd.b);
+          if (a && b && adjacent(a, b)) { select(null); await playMove(cmd.side, a, b); }
+        } else await act(cmd.side, cmd.c);
+      }
+      if (round !== G.round) return;
+      hud();
+      net.check(stamp());
+    }
+  }
+
+  /* ---------- bắt đầu, kết thúc ---------- */
+  function start(myId, foeId, { watch = false, levels = { me: level, foe: level }, online = null, style = null } = {}) {
+    if (!online) closeRoom();
+    G.net = online?.net ?? null;
+    G.my = online?.my ?? 'me';
+    G.pending = false;
+    random = online ? seeded(online.seed) : Math.random;
+    const unit = id => ({ ...byId(id), el: id, hp: TUNE.hp[id], max: TUNE.hp[id], base: TUNE.hp[id], armor: 0, mana: 0, nu: 0, fury: 0, burn: 0, noheal: 0,
+      daze: 0, dazeSeen: false, dazeRest: 0, tired: 0, bound: false, boundRest: 0, guard: false, wall: 0, double: false, grown: 0, sockets: [] });
+    Object.assign(G, { busy: false, over: false, duel: false, turn: 'me', streak: 0, rage: 0, clock: 0 });
+    G.round++;
+    G.watch = watch;
+    G.lv = levels;
+    const coin = () => Math.random() < 0.5 ? 'kiem' : 'no';
+    G.style = style || { me: coin(), foe: coin() };
+    G.me = unit(myId);
+    G.foe = unit(foeId);
+    G.me.sockets = Kho.equipped(myId).map(g => ({ ...g, sealed: 0 }));
+    const avg = Math.round(G.me.sockets.reduce((sum, g) => sum + g.level, 0) / Math.max(1, G.me.sockets.length)) || 1;
+    G.foe.sockets = Array.from({ length: SOCKETS }, () => ({ kind: pick(Object.keys(RELICS)), level: Math.max(1, Math.min(9, avg + rand(3) - 1)), sealed: 0 }));
+    if (watch) G.me.sockets = G.foe.sockets.map(() => ({ kind: pick(Object.keys(RELICS)), level: 1, sealed: 0 }));
+    if (watch) G.foe.sockets.forEach(g => { g.level = 1; });
+    if (online) [G.me.sockets, G.foe.sockets] = online.gear.map(list => list.map(g => ({ ...g, sealed: 0 })));
+    // người đi sau được bù máu và mana
+    G.foe.base = G.foe.max = G.foe.hp = Math.round(G.foe.max * (1 + TUNE.secondHp));
+    G.foe.mana += TUNE.secondMana;
+    view.querySelectorAll('.sockets').forEach(row => { delete row.dataset.key; });
+    view.querySelectorAll('.fighter').forEach(box => {
+      if (box.querySelector('.nu')) return;
+      const bar = document.createElement('div');
+      bar.className = 'nu';
+      bar.innerHTML = '<i></i><span></span>';
+      box.appendChild(bar);
+    });
+    document.body.classList.add('fighting');
+    view.classList.remove('duel');
+    view.hidden = false;
+    fighter('me');
+    fighter('foe');
+    fx.innerHTML = '';
+    G.origin = null;
+    FX.clear();
+    Chat.reset(watch ? 'Khán giả' : G[G.my].name, G[foeOf(G.my)].name);
+    Chat.online(online ? text => online.net.chat(text) : null);
+    hud();
+    mountAvatars();
+    loadAvatars();
+    fillBoard();
+    say(watch ? `Máy đấu máy: ${G.me.name} gặp ${G.foe.name}. Đoán xem ai chơi kiểu bào, ai dồn nộ.`
+      : online ? `Chơi với bạn: ${G.my === 'me' ? 'bạn đi trước' : 'đối thủ đi trước'}. Bấm ? để xem luật.`
+      : 'Ghép ⚔️ để đánh, ghép đá hệ mình để tích nộ. Bấm ? để xem luật.');
+    if (watch) G.busy = true;
+    hud();
+    if (watch && G.speed) botTurn('me', false);
+    if (online) netLoop();
+    scrollTo(0, 0);
+  }
+  function leave() {
+    closeRoom();
+    G.round++; G.over = true; G.busy = false; G.duel = false;
+    view.hidden = true;
+    document.body.classList.remove('fighting');
+  }
+  function finish(win) {
+    const { me, foe } = G;
+    G.over = true; G.busy = false;
+    hud();
+    feel(win ? 'me' : 'foe', 'happy', 0);
+    feel(win ? 'foe' : 'me', 'ko', 0);
+    const online = !!G.net, round = G.round;
+    if (online) win = win === (G.my === 'me');
+    const mine = online ? G[G.my] : me, theirs = online ? G[foeOf(G.my)] : foe;
+    const winner = win ? mine : theirs;
+    let body = `<div class="face big">${face(winner.id)}</div>`, buttons;
+    if (G.watch) {
+      body += `<p>${winner.name} thắng. Lối chơi: ${me.name} ${G.style.me === 'no' ? 'dồn nộ' : 'bào kiếm'}, ${foe.name} ${G.style.foe === 'no' ? 'dồn nộ' : 'bào kiếm'}.</p>`;
+      buttons = [['Xem trận nữa', () => start(me.id, foe.id, { watch: true, levels: G.lv })], ['Tôi vào đánh', () => chooseFoe(me.id)], ['Về màn chính', leave]];
+    } else {
+      const loot = Kho.reward(win).map(d => `<div>${Kho.orb(d.kind, d.level)}<small>${RELICS[d.kind].name}</small></div>`).join('');
+      body += `<p>${win ? `${mine.name} đã hạ ${theirs.name}.` : `${theirs.name} đã thắng.`}</p><p><b>Nhặt được:</b></p><div class="gear">${loot}</div>`;
+      buttons = online ? [['Đấu lại', () => { modal('Chờ đối thủ', '<p>Trận mới bắt đầu khi cả hai cùng bấm Đấu lại.</p>', [['Thoát phòng', leave]]); room?.again(); }], ['Thoát phòng', leave]]
+        : [['Chơi lại', () => start(me.id, foe.id)], ['Đổi đối thủ', () => chooseFoe(me.id)], ['Chọn nhân vật', leave]];
+    }
+    const title = G.watch ? `${winner.name} thắng!` : win ? 'Chiến thắng!' : 'Thất bại';
+    const show = () => modal(title, body, buttons);
+    if (G.speed) setTimeout(() => { if (round === G.round) show(); }, 1500);
+    else show();
+  }
+
+  /* ---------- điều khiển ---------- */
+  let drag = null;
+  function select(x) {
+    G.sel?.el.classList.remove('sel');
+    G.sel = x;
+    x?.el.classList.add('sel');
+  }
+  board.addEventListener('pointerdown', e => {
+    const x = e.target.closest('.tile')?.tile;
+    if (!x || G.over || G.watch || (!G.duel && !canPlay())) return;
+    if (G.sel && G.sel !== x && adjacent(G.sel, x)) { const from = G.sel; select(null); tryMove(from, x); return; }
+    select(x);
+    drag = { x, px: e.clientX, py: e.clientY };
+  });
+  addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.px, dy = e.clientY - drag.py;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < board.clientWidth / N * 0.4) return;
+    const horiz = Math.abs(dx) > Math.abs(dy), from = drag.x;
+    drag = null; select(null);
+    if (!from.el.isConnected) return;
+    const other = at(from.r + (horiz ? 0 : Math.sign(dy)), from.c + (horiz ? Math.sign(dx) : 0));
+    if (other) tryMove(from, other);
+  });
+  addEventListener('pointerup', () => { drag = null; });
+  addEventListener('pointercancel', () => { drag = null; });
+
+  $('#fight').onclick = () => chooseFoe(HEROES[current].id);
+  $('#ult').onclick = ultimate;
+  $('#guard').onclick = guard;
+  $('#skill').onclick = skill;
+  $('#help').onclick = help;
+  const standalone = window.navigator?.standalone || window.matchMedia?.('(display-mode: standalone)').matches;
+  if (standalone) $('#full').hidden = true;
+  $('#full').onclick = () => {
+    const root = document.documentElement;
+    if (document.fullscreenElement) return document.exitFullscreen();
+    const tip = () => modal('Toàn màn hình', '<p>Trên iPhone: mở bằng Safari, bấm <b>Chia sẻ</b> rồi <b>Thêm vào MH chính</b>.</p>', [['Đã rõ']]);
+    if (root.requestFullscreen) root.requestFullscreen().catch(tip);
+    else tip();
+  };
+  const muteLabel = () => { $('#mute').textContent = muted ? '🔇' : '🔊'; };
+  $('#mute').onclick = () => {
+    muted = !muted;
+    try { localStorage.setItem('nguhanh.mute', muted ? '1' : '0'); } catch { /* không lưu được */ }
+    muteLabel();
+  };
+  muteLabel();
+  $('.fighters').onclick = e => {
+    const b = e.target.closest('[data-slot]');
+    if (!b) return;
+    const u = G[seat(b.closest('.fighter').id.slice(2))], g = u.sockets[b.dataset.slot];
+    if (g) say(`${RELICS[g.kind].name} cấp ${g.level} (${u.name}): ${Kho.info(g.kind, g.level)}.`);
+  };
+  $('#quit').onclick = () => modal('Rời trận?', `<p>Trận đang đánh sẽ bị huỷ${G.net ? ' và bạn thoát khỏi phòng' : ''}.</p>`, [['Đánh tiếp'], ['Rời trận', leave]]);
+
+  window.battle = { TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, ready, botTurn, start, leave };
+})();
