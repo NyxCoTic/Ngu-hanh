@@ -1,0 +1,132 @@
+/* Màn trận theo bộ giao diện "Đấu trường pha lê". Chỉ đổi cách hiển thị, luật nằm ở battle.js.
+   #battle#battle để đè chắc lên các lớp cũ trong battle.css. */
+#battle#battle { max-width: 480px; height: 100dvh; min-height: 560px; gap: 4px; overflow: hidden; isolation: isolate; justify-content: space-between;
+  padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom));
+  font-family: Arial, "Segoe UI", sans-serif;
+  background: radial-gradient(ellipse at 50% 83%, #767bf1 0%, #203a8d 30%, transparent 54%), radial-gradient(ellipse at 40% 8%, #273778, #080d30 55%, #0a1338) !important; }
+/* cảnh hai bên: mỗi bên một lớp, làm mờ dần vào trong và ở trên dưới để không lộ mép ảnh */
+#battle#battle::before, #battle#battle::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: auto; width: 24%; height: auto; transform: none; z-index: -1; pointer-events: none;
+  background: var(--ui-blossom-top-left) left top / 70% auto no-repeat, var(--ui-blossom-bottom-left) left bottom / 62% auto no-repeat, var(--ui-landscape-left) left 62% / 100% auto no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, #000 15%, transparent 95%), linear-gradient(transparent 0, #000 0, #000 100%); mask-image: linear-gradient(90deg, #000 15%, transparent 95%); }
+#battle#battle::after { left: auto; right: 0; -webkit-mask-image: linear-gradient(270deg, #000 15%, transparent 95%); mask-image: linear-gradient(270deg, #000 15%, transparent 95%);
+  background: var(--ui-blossom-bottom-right) right bottom / 55% auto no-repeat, var(--ui-landscape-right) right 62% / 100% auto no-repeat; }
+
+/* thanh trên */
+#battle#battle .bar-top { height: 36px; padding: 0 4px; }
+#battle#battle .bar-top button { border: 1.5px solid #c6d7ff; border-radius: 999px; background: radial-gradient(ellipse at top, #3c5281, #131c47 75%); box-shadow: inset 0 0 4px #789afa; }
+#battle#battle #quit { padding: 6px 11px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+#battle#battle #intent { min-width: 34%; padding: 5px 10px; text-align: center; font-size: 14px; font-weight: 900; border: 3px double #ffe39b; border-radius: 14px; background: linear-gradient(0deg, #21194b, #5f397e, #201741); box-shadow: 0 0 6px #ffbd60, inset 0 0 5px #ed9aff; text-shadow: 0 1px 2px #090322; white-space: nowrap; }
+#battle#battle .tools { display: flex; gap: 5px; }
+#battle#battle .tools button { width: 32px; height: 32px; padding: 0; font-size: 15px; font-weight: 700; }
+
+/* hai khung người chơi */
+#battle#battle .fighters { gap: 5px; }
+#battle#battle .fighters::after { content: none; }
+#battle#battle .fighter { --accent: #62e6ff; --glow: #0098ff; grid-template-columns: 33% minmax(0, 1fr); grid-template-rows: 18px repeat(4, 14px) 19px; gap: 3px 5px; padding: 5px 6px; align-content: start;
+  border: 3px double var(--accent); border-radius: 18px 18px 15px 15px; background: linear-gradient(145deg, #103a75 1%, #10183d 41%, #111233 90%); box-shadow: 0 0 4px var(--glow), inset 0 0 8px var(--glow); }
+#battle#battle #f-foe { --accent: #ffd48b; --glow: #e59446; background: linear-gradient(145deg, #3c2854, #151432 45%, #28162f); }
+#battle#battle .fighter.turn { box-shadow: 0 0 0 2px #fff6c9, 0 0 14px var(--glow), inset 0 0 12px var(--glow); }
+#battle#battle .fighter > div:not(.face):not(.hp):not(.ar):not(.mp):not(.nu):not(.sockets):not(.mo) { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: baseline; justify-content: flex-start; gap: 4px; padding: 0 50px 0 0; min-width: 0; white-space: nowrap; }
+#battle#battle .fighter b { font-size: 12.5px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; }
+#battle#battle .fighter small { font-size: 9px; line-height: 14px; color: var(--accent); flex: none; }
+#battle#battle .fighter .armor { position: absolute; left: 3px; bottom: 25px; z-index: 3; display: block; min-height: 0; margin: 0; font-size: 11px; max-width: 34%; pointer-events: none; }
+#battle#battle .fighter > .face { grid-column: 1; grid-row: 2 / span 4; place-self: center; width: 100%; height: auto; aspect-ratio: 1; border: 2px solid #f4d98c; box-shadow: 0 0 6px var(--glow); }
+#battle#battle .fighter > .face .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+#battle#battle .fighter > .hp, #battle#battle .fighter > .ar, #battle#battle .fighter > .mp, #battle#battle .fighter > .nu { grid-column: 2; position: relative; height: 14px; overflow: hidden; border: 1px solid #65669f; border-radius: 7px; background: #0b1030; }
+#battle#battle .fighter > .hp { grid-row: 2; }
+#battle#battle .fighter > .ar { grid-row: 3; }
+#battle#battle .fighter > .mp { grid-row: 4; }
+#battle#battle .fighter > .nu { grid-row: 5; }
+#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; box-shadow: inset 0 2px 3px #ffffff72; transition: width .35s; }
+#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) span { position: relative; display: block; text-align: center; font-size: 10px; font-weight: 800; line-height: 12px; white-space: nowrap; text-shadow: 0 1px 2px #050720; }
+#battle#battle #f-me .hp i { background: linear-gradient(#b9ff95, #2abc2c 50%, #157f2b); }
+#battle#battle #f-foe .hp i { background: linear-gradient(#ff9693, #ff3b40 50%, #a41833); }
+#battle#battle .fighter .ar i { background: linear-gradient(#a9f4ff, #2976e0); }
+#battle#battle .fighter .mp i { background: linear-gradient(#d8a6ff, #9345ff); }
+#battle#battle .fighter .nu i { background: linear-gradient(#ffe77e, #ff831d); }
+#battle#battle .fighter .nu.half { outline: 1px solid #ffb02e; }
+#battle#battle .fighter .nu.full { outline: 2px solid #ff3b2f; }
+/* ba viên ngọc khảm nằm ở góc, như ba chấm năng lượng trong mẫu */
+#battle#battle .fighter > .sockets, #battle#battle #f-foe > .sockets { position: absolute; top: 6px; right: 5px; left: auto; display: flex; gap: 2px; }
+#battle#battle .fighter .sockets :is(button, i) { width: 15px; height: 15px; padding: 0; border-radius: 50%; border: 1px solid var(--accent); background: radial-gradient(circle at 35% 30%, #fff6, #0b1030 60%); font-size: 8px; line-height: 13px; }
+#battle#battle .fighter > .mo { grid-column: 1 / -1; grid-row: 6; margin: 0; height: 19px; padding: 0 3px; border: 0; background: none; box-shadow: none; font-size: 9.5px; font-weight: 700; white-space: nowrap; }
+#battle#battle .fighter > .mo div { height: 9px; border: 1px solid var(--accent); border-radius: 6px; background: #0b1030; }
+#battle#battle .fighter > .mo i { background: linear-gradient(#fff2a2, #ffb53e); }
+#battle#battle .fighter > .mo.full { box-shadow: 0 0 9px var(--glow), inset 0 0 8px var(--glow); border-radius: 9px; }
+#battle#battle .fighter > .mo.ready { color: #3a1d00; background: linear-gradient(#fff0b0, #e0a32c); }
+#battle#battle.duel .fighter > .mo { visibility: hidden; }
+
+/* đồng hồ tranh đoạt */
+#battle#battle.duel #timer { height: 26px; }
+#battle#battle.duel #timer span { line-height: 22px; font-size: 12.5px; white-space: nowrap; }
+
+/* bàn 7×7 trong khung vàng */
+#battle#battle .board-wrap { flex: none; width: min(100%, calc((100dvh - 360px) * 1.068)); max-width: none; min-width: 260px; aspect-ratio: 844 / 790; margin: 0 auto; padding: 0; border: 0; border-radius: 0; box-shadow: none;
+  background: var(--ui-board-frame) center / 100% 100% no-repeat; }
+#battle#battle.duel .board-wrap { width: min(100%, calc((100dvh - 390px) * 1.068)); animation: none; filter: drop-shadow(0 0 8px #ff5a3c); }
+#battle#battle .board-wrap::before, #battle#battle .board-wrap::after { content: none; }
+#battle#battle #board { position: absolute; left: 7.7%; right: 7.1%; top: 6.7%; bottom: 4.4%; aspect-ratio: auto; border-radius: 5px; background: #141a44; }
+#battle#battle .tile { padding: 1px; background: transparent; }
+#battle#battle .tile::before { content: none; }
+#battle#battle .tile img { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); object-fit: fill; border-radius: 7px; pointer-events: none; }
+#battle#battle .tile.sel img { outline: 2px solid #ffde89; filter: brightness(1.25); }
+#battle#battle .tile.aim img { outline: 2px solid #fff; filter: brightness(1.3); }
+
+/* ba nút kỹ năng: quả cầu có vòng nạp; tuyệt chiêu ở giữa, to và cao hơn */
+#battle#battle .casts { --orb: 60px; --big: 78px; position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 6px; align-items: end; height: auto; padding: 4px 8px 5px; }
+#battle#battle .casts::before { content: ""; position: absolute; left: 0; right: 0; top: 46%; bottom: 0; z-index: -1; border: 1px solid transparent; border-radius: 40% 40% 20px 20px / 55% 55% 20px 20px;
+  background: linear-gradient(#251b66cc, #100a30ee) padding-box, linear-gradient(#ffe6a6, #b98a3a44 55%, transparent) border-box; box-shadow: 0 -4px 18px #8f6bff55; pointer-events: none; }
+#battle#battle .casts::after { content: none; }
+#battle#battle .cast:disabled { opacity: 1; filter: none; }
+#battle#battle .cast { --p: 0; --size: var(--orb); --c1: #5aa8ff; --c2: #16307a; --ring: #6fe3ff; position: relative; display: flex; flex-direction: column; align-items: center; height: auto; padding: 0; border: 0; border-radius: 16px; background: none; box-shadow: none; overflow: visible; }
+#battle#battle #ult { --size: var(--big); --c1: #c77bff; --c2: #3a1670; --ring: #ffc53d; }
+#battle#battle #guard { --c1: #7be0c4; --c2: #12514f; --ring: #9dffd9; }
+#battle#battle .cast i { display: none; }
+#battle#battle .cast span { display: flex; flex-direction: column; align-items: center; overflow: visible; padding: 0; font-size: 12px; font-weight: 800; line-height: 14px; white-space: nowrap; text-shadow: 0 1px 3px #02031b; }
+/* vòng ngoài là thanh nạp */
+#battle#battle .cast span em { position: relative; display: grid; place-items: center; width: var(--size); height: var(--size); margin: 0 0 10px; padding: 5px; border: 0; border-radius: 50%; font-size: 0;
+  background: conic-gradient(var(--ring) calc(var(--p) * 1turn), #ffffff40 0); box-shadow: 0 0 0 2px #e9c670, 0 0 0 3px #5b3f12, 0 5px 10px #0009; animation: none; }
+#battle#battle .cast span em::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 50% 28%, var(--c1), var(--c2) 72%); box-shadow: inset 0 0 0 2px #0b0730aa, inset 0 -6px 10px #0007; }
+#battle#battle .cast span em::after { content: ""; position: absolute; left: 22%; right: 22%; top: 11%; height: 20%; border-radius: 50%; background: linear-gradient(#ffffff90, #ffffff00); }
+#battle#battle .cast span em img { position: relative; width: 74%; height: 74%; object-fit: contain; filter: drop-shadow(0 2px 2px #0008); }
+/* nhãn giá đè lên mép dưới quả cầu */
+#battle#battle .cast small { position: absolute; top: calc(var(--size) - 9px); left: 50%; translate: -50% 0; z-index: 1; min-width: 56px; padding: 0 7px; font-size: 10px; font-weight: 800; line-height: 15px; white-space: nowrap; text-align: center; border: 1px solid #ffd993; border-radius: 9px; background: #140d38; box-shadow: 0 1px 4px #000a; }
+/* vạch trên vòng tuyệt chiêu: tới đây là tung được bản non */
+#battle#battle #ult::after { content: ""; position: absolute; top: calc(var(--big) / 2 - 1.5px); left: 50%; width: calc(var(--big) / 2 + 1px); height: 3px; transform-origin: 0 50%; rotate: calc(var(--half, .56) * 360deg - 90deg);
+  background: linear-gradient(90deg, transparent calc(100% - 8px), #fff 0); pointer-events: none; }
+#battle#battle .cast:disabled span em img { filter: grayscale(.4) brightness(.92); }
+#battle#battle .cast:disabled span em::before { filter: saturate(.6) brightness(.85); }
+#battle#battle .cast.charged span em img, #battle#battle .cast.charged span em::before { filter: none; }
+#battle#battle .cast.charged:disabled span em { filter: brightness(.8); }
+#battle#battle .cast:not(:disabled) { box-shadow: none; }
+#battle#battle .cast:not(:disabled) span em { animation: castready 1s ease-in-out infinite alternate; }
+#battle#battle .cast:not(:disabled) small { color: #3a1d00; background: linear-gradient(#fff0b0, #ffbd2e); }
+#battle#battle .cast:not(:disabled):active span em { scale: .93; }
+@keyframes castready { from { box-shadow: 0 0 0 2px #fff0b8, 0 0 0 3px #7a5a1e, 0 0 8px var(--ring); } to { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ring), 0 0 22px 4px var(--ring); translate: 0 -2px; } }
+
+/* khung hướng dẫn + nhật ký + chat */
+#battle#battle #chat { flex: 1; max-height: 132px; min-height: 62px; gap: 2px; padding: 5px 40px 5px 10px; text-align: center; border: 3px double #ffe19b; border-radius: 17px; background: linear-gradient(145deg, #171b49, #151238 65%, #33245b); box-shadow: 0 0 6px #f7ae60, inset 0 0 6px #7b5fba; }
+#battle#battle #chat #matchup { flex: none; padding: 0; font-size: 11px; font-weight: 800; opacity: 1; }
+#battle#battle #chat-log { padding: 0; font-size: 11px; }
+#battle#battle #chat-toggle { right: 5px; bottom: 5px; width: 31px; height: 31px; border: 1.5px solid #c6d7ff; border-radius: 50%; font-size: 15px; background: radial-gradient(ellipse at top, #3c5281, #131c47 75%); }
+#battle#battle #chat.open { position: absolute; left: 6px; right: 6px; bottom: max(6px, env(safe-area-inset-bottom)); height: 48%; padding: 8px; text-align: left; }
+
+/* màn cao: phóng to nút kỹ năng và khung người chơi cho đầy màn */
+@media (min-height: 780px) {
+  #battle#battle .fighter { grid-template-rows: 20px repeat(4, 16px) 21px; gap: 4px 5px; padding: 6px; }
+  #battle#battle .fighter > :is(.hp, .ar, .mp, .nu) { height: 16px; }
+  #battle#battle .fighter > :is(.hp, .ar, .mp, .nu) span { line-height: 14px; font-size: 10.5px; }
+  #battle#battle .casts { --orb: 68px; --big: 90px; }
+  #battle#battle .cast span { font-size: 13px; }
+}
+
+/* màn thấp (điện thoại nhỏ, có thanh trình duyệt) */
+@media (max-height: 700px) {
+  #battle#battle .casts { --orb: 46px; --big: 58px; padding: 2px 8px 3px; }
+  #battle#battle .board-wrap { width: min(100%, calc((100dvh - 340px) * 1.068)); }
+  #battle#battle.duel .board-wrap { width: min(100%, calc((100dvh - 370px) * 1.068)); }
+}
+
+/* đang bị dẫn sâu: khung đỏ nhịp */
+#battle#battle .fighter.rage { --accent: #ff6a4a; --glow: #ff2a12; animation: ragepulse .7s ease-in-out infinite alternate; }
+@keyframes ragepulse { to { box-shadow: 0 0 14px 2px #ff3b1f, inset 0 0 16px #ff3b1f; } }

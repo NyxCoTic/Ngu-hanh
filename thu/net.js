@@ -1,7 +1,7 @@
 // Chơi hai máy qua mã phòng. Hai máy chạy cùng một trận (cùng hạt giống ngẫu nhiên) và chỉ gửi nhau nước đi;
 // chủ phòng xếp thứ tự các nước nên hai bên không lệch nhau. Kết nối thẳng giữa hai máy bằng PeerJS (WebRTC).
 window.Net = (() => {
-  const PROTO = 104, PREFIX = 'nguhanh-thu-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const PROTO = 106, PREFIX = 'nguhanh-thu-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 
   let loading = null;

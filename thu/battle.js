@@ -16,7 +16,7 @@
     ultHalf: 0.18, ultFull: 0.44,// phần máu tối đa mà chiêu lấy đi
     guardCost: 5, guardCut: 0.3, guardBack: 0.3,
     escalate: 26,
-    momFull: 40, haulPart: 0.5, haulCap: 24, duelHit: 1, duelCap: 0.2, // Khí thế và tranh đoạt
+    momFull: 60, momHurt: 80, rageGap: 0.2, rageHit: 2.5, haulPart: 0.5, haulCap: 24, duelHit: 1, duelCap: 0.2, // Khí thế và tranh đoạt
     secondHp: 0.04, secondMana: 2,
     armorMax: 60, wear: 3,          // giáp giảm tối đa 60% sát thương, mỗi đòn mòn 1/wear
     counter: 0.16,                  // kiếm mạnh thêm khi khắc hệ đối thủ
@@ -90,7 +90,7 @@
 
   /* ---------- avatar, âm thanh ---------- */
   // hệ nào có tranh thì mặt là tranh; có nhiều biểu cảm thì đổi theo diễn biến trận
-  const idleMood = u => u.nu >= TUNE.nuHalf ? 'gian' : 'thuong';
+  const idleMood = u => u.nu >= TUNE.nuHalf || angry(sideOf(u)) ? 'gian' : 'thuong';
   const artOf = (u, mood) => ART[u.id][mood] || ART[u.id].thuong;
   const moodTimer = {};
   function portrait(side) {
@@ -171,32 +171,15 @@
   const say = text => Chat.system(text);
 
   /* ---------- ô đá ---------- */
-  const SWORD = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f2f6ff" stroke="#7a86a8" stroke-width="3"/><g transform="rotate(45 24 24)"><path d="M24 5l4 6v21h-8V11z" fill="#8fa3c8" stroke="#2c3656" stroke-width="2"/><path d="M15 31h18v4H15z" fill="#e8a72c" stroke="#2c3656" stroke-width="1.5"/><path d="M22 35h4v7h-4z" fill="#7a3b1e"/></g></svg>';
-  // Đá pha lê tự vẽ: mỗi hệ một dáng để nhìn là phân biệt được, không chỉ dựa vào màu.
-  const JEWEL = {
-    kim: ['#ffc61a', '24,3 33,14 41,27 39,37 32,43 24,45 16,43 9,37 7,27 15,14'],
-    moc: ['#22c04a', '13,5 35,5 43,13 43,35 35,43 13,43 5,35 5,13'],
-    thuy: ['#2f8bff', '24,3 36,11 45,22 36,34 24,45 12,34 3,22 12,11'],
-    hoa: ['#f02a45', '24,13 30,6 39,6 45,14 44,24 35,35 24,45 13,35 4,24 3,14 9,6 18,6'],
-    tho: ['#c2742c', '24,3 42,13 42,35 24,45 6,35 6,13'],
-  };
-  function jewel(t) {
-    const [color, text] = JEWEL[t];
-    const out = text.split(' ').map(p => p.split(',').map(Number));
-    const cx = 24, cy = 23, small = out.map(([x, y]) => [+(cx + (x - cx) * 0.52).toFixed(1), +(cy + (y - cy) * 0.52).toFixed(1)]);
-    const facets = out.map((p, i) => {
-      const j = (i + 1) % out.length;
-      const lit = ((p[1] + out[j][1]) / 2 - cy) / 22 + ((p[0] + out[j][0]) / 2 - cx) / 44; // sáng ở trên trái
-      const shade = lit < 0 ? `fill="#fff" fill-opacity="${Math.min(0.6, 0.12 - lit * 0.5).toFixed(2)}"` : `fill="#14003a" fill-opacity="${Math.min(0.45, 0.06 + lit * 0.35).toFixed(2)}"`;
-      return `<polygon points="${p} ${out[j]} ${small[j]} ${small[i]}" ${shade} stroke="#fff" stroke-opacity=".3" stroke-width=".6"/>`;
-    }).join('');
-    return `<svg viewBox="0 0 48 48" aria-hidden="true"><polygon points="${out.join(' ')}" fill="${color}"/>${facets}<polygon points="${small.join(' ')}" fill="#fff" fill-opacity=".22"/><polygon points="${out.join(' ')}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.1" stroke-linejoin="round"/><path d="M17 13l2.2 4.8 4.8 2.2-4.8 2.2L17 27l-2.2-4.8L10 20l4.8-2.2z" fill="#fff" fill-opacity=".85"/></svg>`;
-  }
+  // Ảnh đá và kỹ năng của bộ giao diện pha lê (thư mục ui/).
+  const STONE = { kiem: 'sword', kim: 'light', moc: 'leaf', thuy: 'water', hoa: 'heart', tho: 'earth' };
+  const uiSrc = name => window.UI?.[name] ?? `ui/${name}.${name.startsWith('ic-') ? 'svg' : 'webp'}`;
+  const art = name => `<img src="${uiSrc(name)}" alt="" draggable="false">`;
   const nameOf = t => t === 'kiem' ? 'Kiếm' : byId(t).stone;
   const colorOf = t => t === 'kiem' ? '#dfe8ff' : byId(t).color;
   function paint(x) {
     x.el.className = 'tile';
-    x.el.innerHTML = x.t === 'kiem' ? SWORD : jewel(x.t);
+    x.el.innerHTML = art('gem-' + STONE[x.t]);
     x.el.setAttribute('aria-label', nameOf(x.t));
   }
   function place(x, r, c) {
@@ -364,6 +347,11 @@
     }
     ensureMove();
     G.turn = side;
+    if (await surge()) {
+      if (round !== G.round || dead()) return;
+      ensureMove();
+    }
+    if (round !== G.round) return;
     if (G.net || (side === G.my && !G.watch)) {
       if (extra) banner('THÊM LƯỢT!', '#9df27a');
       G.busy = false; hud();
@@ -371,6 +359,16 @@
     }
     hud();
     await botTurn(side, extra);
+  }
+
+  // Khí thế đầy thì tự nổ tranh đoạt. Cả hai cùng đầy thì tính chung một lần, bên máu thấp hơn được coi là người mở.
+  async function surge() {
+    const full = ['me', 'foe'].filter(side => ready(side, 'duel'));
+    if (!full.length || G.over) return false;
+    full.sort((a, b) => G[a].hp / G[a].max - G[b].hp / G[b].max);
+    full.forEach(side => { G[side].mom = 0; });
+    await duel(full[0]);
+    return true;
   }
 
   // Đầu lượt của `side`: trạng thái đếm lùi, lửa đốt, thủ thế cũ hết hạn.
@@ -398,7 +396,6 @@
     if (extra) say(`${u.name} được thêm lượt!`);
     await sleep(500);
     if (round !== G.round) return;
-    if (ready(side, 'duel') && Math.random() < 0.7) { await duel(side); if (round !== G.round || dead()) return; ensureMove(); }
     if (ready(side, 'ult') && wantsUlt(side)) { await castUlt(side); if (round !== G.round || dead()) return; ensureMove(); }
     // đón chiêu: chỉ dựa vào hào quang như người chơi, không biết chính xác nộ
     if (ready(side, 'guard') && aura(v) === 2 && Math.random() < lv.guard) doGuard(side);
@@ -501,6 +498,8 @@
   }
 
   /* ---------- tác dụng của đá ---------- */
+  // Nổi Giận: phần máu còn lại thua đối thủ từ rageGap trở lên thì kiếm đánh mạnh hơn.
+  const angry = side => G[foeOf(side)].hp / G[foeOf(side)].max - G[side].hp / G[side].max >= TUNE.rageGap;
   function strike(side, cells, combo, crit) {
     const u = G[side], v = G[foeOf(side)];
     const count = {};
@@ -515,6 +514,7 @@
       if (u.tired === 1) amount *= 0.7;
       if (G.clock > TUNE.escalate) amount *= 1 + 0.06 * (G.clock - TUNE.escalate); // trận dài thì kiếm sắc dần
       if (beats(u.el, v.el)) amount *= 1 + TUNE.counter;
+      if (angry(side)) amount *= TUNE.rageHit;
       // xuyên giáp chờ từ lượt trước được dùng ở nhát này
       const pierce = u.pierceReady && u.pierceTurn < G.clock;
       if (pierce) u.pierceReady = false;
@@ -622,6 +622,8 @@
     if (blocked) u.armor -= Math.ceil(u.armor / (u.el === 'tho' ? TUNE.earthWear : TUNE.wear));
     const dmg = amount - blocked;
     u.hp = Math.max(0, u.hp - dmg);
+    // bị đánh càng đau thì Khí thế càng nạp nhanh (tính theo phần máu mất), để bên đang thua có cửa gỡ
+    if (!G.duel && !G.judging) u.mom = Math.min(TUNE.momFull, u.mom + Math.round(dmg / u.max * TUNE.momHurt));
     const side = sideOf(u), attacker = foeOf(side), round = G.round;
     const text = dmg ? `-${dmg}${tag}` : 'Đỡ được!';
     if (!G.speed) return float(text, '#ff5a4a', xOf(side), 16);
@@ -767,7 +769,7 @@
   async function duel(opener) {
     const round = G.round, seed = rand(1000000000);
     G.busy = true; G[opener].mom = 0; hud(); select(null);
-    say(`⚡ ${G[opener].name} mở tranh đoạt! Cùng một bàn xuất phát, ghép gì hưởng nấy.`);
+    say(`⚡ Khí thế ${G[opener].name} bùng nổ, tranh đoạt! Cùng một bàn xuất phát, ghép gì hưởng nấy.`);
     const box = document.createElement('div');
     box.className = 'countdown';
     wrap.appendChild(box);
@@ -789,6 +791,7 @@
     view.classList.add('duel');
     const playing = !bots.includes(G.my), shared = random, grid = G.grid, nodes = [...board.children];
     if (playing) { random = seeded(seed); fillBoard(); G.busy = false; }
+    hud(); // đổi tiêu đề sang "GHÉP NHANH!" dù tranh đoạt nổ ở lượt ai
     let left = G.duelMs, last = performance.now(), sent = 0;
     while (left > 0 && round === G.round) {
       await new Promise(r => setTimeout(r, 80));
@@ -836,7 +839,9 @@
     const win = diff > 0 ? 'me' : 'foe', loser = G[foeOf(win)];
     say(`Kiếm ${mine} – ${theirs}: ${G[win].name} chém phần chênh.`);
     G.origin = null;
+    G.judging = true;
     attack(win, Math.min(Math.round(Math.abs(diff) * TUNE.sword * TUNE.duelHit), Math.round(loser.max * TUNE.duelCap)), { tag: ' ⚡' });
+    G.judging = false;
     hud();
     await sleep(1000);
   }
@@ -893,7 +898,7 @@
       const nu = box.querySelector('.nu');
       nu.className = 'nu ' + (u.nu >= TUNE.nuFull ? 'full' : u.nu >= TUNE.nuHalf ? 'half' : '');
       nu.querySelector('i').style.width = 100 * u.nu / TUNE.nuFull + '%';
-      nu.querySelector('span').textContent = `Nộ ${u.nu}/${TUNE.nuFull}`;
+      nu.querySelector('span').textContent = `🔥 Nộ ${u.nu}/${TUNE.nuFull}`;
       let mo = box.querySelector('.mo');
       if (!mo) {
         mo = document.createElement('div');
@@ -902,15 +907,19 @@
         box.appendChild(mo);
       }
       const full = u.mom >= TUNE.momFull;
-      const can = side === G.my && full && !G.over && !G.watch && !G.duel && !G.busy && !G.pending && G.turn === side;
-      mo.querySelector('span').textContent = can ? '⚡ Bấm: TRANH ĐOẠT' : full ? '⚡ Đầy!' : '⚡ Khí thế';
+      mo.querySelector('span').textContent = full ? '⚡ BÙNG NỔ!' : '⚡ Khí thế';
       mo.querySelector('i').style.width = 100 * u.mom / TUNE.momFull + '%';
-      mo.querySelector('b').textContent = can ? '' : `${u.mom}/${TUNE.momFull}`;
+      mo.querySelector('b').textContent = `${u.mom}/${TUNE.momFull}`;
       mo.classList.toggle('full', full);
-      mo.classList.toggle('ready', can);
       const art = box.querySelector('.face .art');
       if (art && ART[u.id] && !moodTimer[seat(side)]) art.setAttribute('src', artOf(u, idleMood(u)));
-      box.querySelector('.armor').textContent = [u.fury && `🔥${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.pierceReady && '🗡️', u.sealed && '🔒', u.guard && side === G.my && !G.watch && '✋'].filter(Boolean).join(' ');
+      const mad = !G.over && angry(side);
+      if (mad && !box.classList.contains('rage')) {
+        banner('😡 NỔI GIẬN!', '#ff6a4a');
+        say(`${u.name} nổi giận: kiếm đánh mạnh gấp ${TUNE.rageHit} cho tới khi gỡ lại.`);
+      }
+      box.classList.toggle('rage', mad);
+      box.querySelector('.armor').textContent = [mad && '😡', u.fury && `🔥${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.pierceReady && '🗡️', u.sealed && '🔒', u.guard && side === G.my && !G.watch && '✋'].filter(Boolean).join(' ');
       box.classList.toggle('dazed', !!u.daze);
       box.classList.toggle('tired', u.tired === 1);
       box.classList.toggle('bound', !!u.bound);
@@ -931,29 +940,25 @@
     }
     const me = G[G.my], foe = G[foeOf(G.my)];
     $('#intent').textContent = G.over ? 'Kết thúc' : G.duel ? 'GHÉP NHANH!' : G.watch ? `Đang xem · ${G[G.turn].name}` : G.turn === G.my ? 'Lượt của bạn' : 'Lượt đối thủ';
-    if (!G.duel) {
-      const can = !G.over && !G.watch && G.turn === G.my && !G.busy && !G.pending && ready(G.my, 'duel');
-      const full = me.mom >= TUNE.momFull;
-      $('#timer i').style.width = 100 * me.mom / TUNE.momFull + '%';
-      $('#timer span').textContent = can ? '⚡ BẤM ĐỂ MỞ TRANH ĐOẠT ⚡'
-        : `⚡ Khí thế ${G.watch ? me.name : 'bạn'} ${me.mom}/${TUNE.momFull}${full ? ' (đầy)' : ''} · ${G.watch ? foe.name : 'địch'} ${foe.mom}/${TUNE.momFull}`;
-      $('#timer').classList.toggle('ready', can);
-      $('#timer').classList.toggle('soon', !G.over && foe.mom >= TUNE.momFull && !can);
-    } else $('#timer').classList.remove('soon', 'ready');
     wrap.classList.toggle('wait', !G.duel && !G.over && !G.watch && G.turn !== G.my);
 
     const idle = G.busy || G.pending || G.over || G.duel || G.turn !== G.my || G.watch;
     const button = (sel, icon, label, note, fill, ok) => {
       const b = $(sel);
       b.querySelector('i').style.width = Math.min(100, fill * 100) + '%';
-      b.querySelector('span').innerHTML = `<em>${icon}</em>${label}`;
+      // chỉ vẽ lại khi đổi, để ảnh trên nút không chớp mỗi lần cập nhật
+      const html = `<em>${art(`ic-${icon}`)}</em>${label}`, span = b.querySelector('span');
+      if (span.dataset.html !== html) { span.dataset.html = html; span.innerHTML = html; }
       b.querySelector('small').textContent = note;
       b.disabled = idle || !ok;
+      b.style.setProperty('--p', Math.max(0, Math.min(1, fill))); // vòng nạp quanh nút
+      b.classList.toggle('charged', fill >= 1);
     };
     const s = SKILLS[me.id], h = HERO[me.id];
-    button('#skill', s.icon, s.name, me.sealed ? '🔒 bị phong' : me.el === 'thuy' && me.mana >= s.cost ? `đốt ${Math.min(me.mana, TUNE.arrowMax)} = ${Math.min(me.mana, TUNE.arrowMax) * TUNE.arrow}` : `mana ${Math.min(me.mana, s.cost)}/${s.cost}`, me.mana / s.cost, ready(G.my, 'skill'));
-    button('#ult', h.icon, me.nu >= TUNE.nuFull ? h.ult : 'Tung chiêu', me.nu >= TUNE.nuFull ? 'đầy nộ' : me.nu >= TUNE.nuHalf ? 'bản non' : `cần ${TUNE.nuHalf} nộ`, me.nu / TUNE.nuFull, ready(G.my, 'ult'));
-    button('#guard', '✋', me.guard ? 'Đang thủ' : 'Đón chiêu', `mana ${Math.min(me.mana, TUNE.guardCost)}/${TUNE.guardCost}`, me.mana / TUNE.guardCost, ready(G.my, 'guard'));
+    button('#skill', me.el, s.name, me.sealed ? '🔒 bị phong' : me.el === 'thuy' && me.mana >= s.cost ? `đốt ${Math.min(me.mana, TUNE.arrowMax)} = ${Math.min(me.mana, TUNE.arrowMax) * TUNE.arrow}` : `mana ${Math.min(me.mana, s.cost)}/${s.cost}`, me.mana / s.cost, ready(G.my, 'skill'));
+    $('#ult').style.setProperty('--half', TUNE.nuHalf / TUNE.nuFull);
+    button('#ult', 'ult-' + me.el, me.nu >= TUNE.nuFull ? h.ult : 'Tung chiêu', me.nu >= TUNE.nuFull ? 'đầy nộ' : me.nu >= TUNE.nuHalf ? 'bản non' : `cần ${TUNE.nuHalf} nộ`, me.nu / TUNE.nuFull, ready(G.my, 'ult'));
+    button('#guard', 'guard', me.guard ? 'Đang thủ' : 'Đón chiêu', `mana ${Math.min(me.mana, TUNE.guardCost)}/${TUNE.guardCost}`, me.mana / TUNE.guardCost, ready(G.my, 'guard'));
     $('#matchup').textContent = `⚔️ đánh · ${byId(me.el).element} tích nộ` + (beatsColor(foe) ? ` · ${beatsColor(foe)} khoá địch` : '');
   }
   const beatsColor = foe => HEROES.find(x => x.beats === foe.el)?.element;
@@ -993,7 +998,8 @@
       <li><b>${s.icon} ${s.name}</b> (${s.cost} mana): ${s.desc}.</li>
       <li><b>Biểu tượng</b>: thanh vàng 🛡 là giáp, đỡ sát thương trước máu · 🔥 lửa cho nhát kiếm sau · ♨️ đang cháy · 🚫 không hồi máu được · ✋ đang thủ.</li>
       <li><b>Trạng thái xấu</b>: 😵 choáng thì không dùng được chiêu; 🥱 vừa tung chiêu thì lượt sau kiếm yếu đi; 🌿 trói thì mất lượt.</li>
-      <li><b>⚡ Tranh đoạt</b>: ghép đá để đầy Khí thế (${TUNE.momFull}), rồi bấm thanh Khí thế của bạn khi đến lượt. Hai bên cùng một bàn xuất phát, 10 giây. Đá màu vét được hưởng ${TUNE.haulPart * 100}%. Ai nhiều kiếm hơn thì chém phần chênh, tối đa ${TUNE.duelCap * 100}% máu.</li></ul>`, [['Đã rõ']]);
+      <li><b>😡 Nổi Giận</b>: khi phần máu còn lại thua đối thủ từ ${TUNE.rageGap * 100}% trở lên, kiếm của bạn đánh mạnh gấp ${TUNE.rageHit}. Gỡ lại gần bằng thì hết.</li>
+      <li><b>⚡ Tranh đoạt</b>: thanh Khí thế (${TUNE.momFull}) nạp khi ghép đá và khi bị đánh, bị đánh càng đau nạp càng nhanh. Đầy là tự nổ tranh đoạt. Hai bên cùng một bàn xuất phát, 10 giây. Đá màu vét được hưởng ${TUNE.haulPart * 100}%. Ai nhiều kiếm hơn thì chém phần chênh, tối đa ${TUNE.duelCap * 100}% máu.</li></ul>`, [['Đã rõ']]);
   }
 
   /* ---------- chọn đối thủ, mã phòng ---------- */
@@ -1236,7 +1242,6 @@
   };
   muteLabel();
   $('.fighters').onclick = e => {
-    if (e.target.closest('.mo.ready')) return openDuel();
     const b = e.target.closest('[data-slot]');
     if (!b) return;
     const u = G[seat(b.closest('.fighter').id.slice(2))], g = u.sockets[b.dataset.slot];
