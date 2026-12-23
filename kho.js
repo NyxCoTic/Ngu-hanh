@@ -1,0 +1,178 @@
+// Kho đồ cá nhân: ngọc châu báu, khảm vào từng nhân vật, ép lên từng cấp. Lưu trong trình duyệt.
+window.Kho = (() => {
+  const KEY = 'nguhanh.kho', SOCKETS = 3, MAX = 9, NEED = 3;
+  const RATE = [100, 90, 80, 70, 60, 50, 40, 30]; // tỉ lệ ép từ cấp 1..8 lên cấp kế
+  const GEMS = {
+    power: { name: 'Cường Kích', icon: '🔥', color: '#ff7a2f', base: 4, step: 3, text: v => `+${v}% sát thương` },
+    crit: { name: 'Bạo Kích', icon: '💥', color: '#ffd23f', base: 8, step: 4, text: v => `${v}% chí mạng x2` },
+    pierce: { name: 'Xuyên Giáp', icon: '🗡️', color: '#c9d6ff', base: 20, step: 8, text: v => `bỏ qua ${v}% giáp` },
+    immune: { name: 'Miễn Kháng', icon: '🛡️', color: '#ffffff', base: 5, step: 3.5, text: v => `${v}% né đòn, né cả tuyệt chiêu` },
+    reflect: { name: 'Phản Đòn', icon: '🔁', color: '#c58bff', base: 8, step: 3, text: v => `dội lại ${v}% sát thương` },
+    absorb: { name: 'Hấp Thụ', icon: '💧', color: '#45d6c0', base: 6, step: 3, text: v => `hút ${v}% thành máu` },
+  };
+  const KINDS = Object.keys(GEMS);
+  const stat = (kind, level) => Math.round(GEMS[kind].base + GEMS[kind].step * level);
+  const id = (kind, level) => `${kind}:${level}`;
+  const parse = key => { const [kind, level] = key.split(':'); return { kind, level: +level }; };
+  const rand = n => Math.floor(Math.random() * n);
+
+  /* ---------- dữ liệu ---------- */
+  const fresh = () => ({ inv: Object.fromEntries(KINDS.map(k => [id(k, 1), 5])), worn: {} });
+  let data = fresh();
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved?.inv && saved?.worn) data = saved;
+  } catch { /* chưa lưu hoặc bị chặn */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* không lưu được */ } };
+
+  const count = key => data.inv[key] || 0;
+  function add(key, n = 1) {
+    data.inv[key] = count(key) + n;
+    if (data.inv[key] <= 0) delete data.inv[key];
+  }
+  const worn = hero => data.worn[hero] ||= [];
+  function socket(hero, key) {
+    if (!count(key) || worn(hero).length >= SOCKETS) return false;
+    add(key, -1); worn(hero).push(key); save();
+    return true;
+  }
+  function unsocket(hero, i) {
+    const [key] = worn(hero).splice(i, 1);
+    if (key) add(key);
+    save();
+  }
+  // Ép 3 viên cùng loại cùng cấp. Xịt thì mất 2, giữ lại 1.
+  function forge(key, roll = Math.random() * 100) {
+    const { kind, level } = parse(key);
+    if (count(key) < NEED || level >= MAX) return null;
+    const ok = roll < RATE[level - 1];
+    if (ok) { add(key, -NEED); add(id(kind, level + 1)); }
+    else add(key, -(NEED - 1));
+    save();
+    return { ok, kind, level: ok ? level + 1 : level };
+  }
+  // Ngọc rơi sau trận: thắng được 3 viên, thua được 1.
+  function reward(win) {
+    const drops = Array.from({ length: win ? 3 : 1 }, () => ({ kind: KINDS[rand(KINDS.length)], level: win && Math.random() < 0.15 ? 2 : 1 }));
+    drops.forEach(d => add(id(d.kind, d.level)));
+    save();
+    return drops;
+  }
+
+  /* ---------- giao diện ---------- */
+  const $k = s => document.querySelector(s);
+  const orb = (kind, level, extra = '') =>
+    `<span class="orb" style="--g:${GEMS[kind].color}">${GEMS[kind].icon}<em>${level}</em>${extra}</span>`;
+  const info = (kind, level) => GEMS[kind].text(stat(kind, level));
+  const stacks = () => Object.keys(data.inv).sort((a, b) => {
+    const x = parse(a), y = parse(b);
+    return KINDS.indexOf(x.kind) - KINDS.indexOf(y.kind) || y.level - x.level;
+  });
+
+  let tab = 'socket', hero = 'kim', picked = null, busy = false, note = '';
+
+  function grid(action) {
+    const list = stacks();
+    if (!list.length) return '<p class="empty">Kho trống. Đánh trận để kiếm thêm ngọc.</p>';
+    return `<div class="bag">` + list.map(key => {
+      const { kind, level } = parse(key);
+      return `<button data-${action}="${key}" style="--g:${GEMS[kind].color}" aria-pressed="${picked === key}">
+        ${orb(kind, level)}<b>${GEMS[kind].name}</b><small>x${count(key)}</small></button>`;
+    }).join('') + '</div>';
+  }
+
+  function socketView() {
+    const list = worn(hero);
+    return `<div class="who">${HEROES.map(h => `<button data-hero="${h.id}" style="--e:${h.color}" aria-pressed="${h.id === hero}">
+        <span class="face">${$k(`#roster [data-id="${h.id}"] .ava`).innerHTML}</span></button>`).join('')}</div>
+      <div class="worn">${Array.from({ length: SOCKETS }, (_, i) => {
+        if (!list[i]) return '<div class="hole"><span>+</span><small>Ô trống</small></div>';
+        const { kind, level } = parse(list[i]);
+        return `<button class="hole" data-off="${i}">${orb(kind, level)}<small>${info(kind, level)}</small></button>`;
+      }).join('')}</div>
+      <p class="hint">${note || 'Bấm ngọc trong kho để khảm, bấm ngọc đang khảm để gỡ.'}</p>
+      ${grid('on')}`;
+  }
+
+  function forgeView() {
+    let bench = '<p class="hint">Chọn một loại ngọc trong kho. Cần 3 viên cùng loại, cùng cấp.</p>';
+    if (picked && count(picked)) {
+      const { kind, level } = parse(picked);
+      const top = level >= MAX, enough = count(picked) >= NEED;
+      bench = `<div class="bench">${[0, 1, 2].map(i => `<div>${i < count(picked) ? orb(kind, level) : ''}</div>`).join('')}</div>
+        <p class="hint">${top ? 'Ngọc đã đạt cấp tối đa.'
+          : `Cấp ${level} → ${level + 1}: ${info(kind, level)} → <b>${info(kind, level + 1)}</b><br>Tỉ lệ thành công <b>${RATE[level - 1]}%</b>. Xịt mất 2 viên, giữ 1.`}</p>
+        <button class="big" data-forge ${top || !enough || busy ? 'disabled' : ''}>${enough ? '⚒ Ép ngọc' : `Còn thiếu ${NEED - count(picked)} viên`}</button>`;
+    }
+    return `<div id="anvil">${bench}</div><p class="result">${note}</p>${grid('pick')}`;
+  }
+
+  function draw() {
+    const root = $k('#kho');
+    root.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+    $k('#kho-body').innerHTML = tab === 'socket' ? socketView() : forgeView();
+  }
+
+  async function doForge() {
+    if (busy || !picked) return;
+    busy = true; note = '';
+    $k('#anvil [data-forge]').disabled = true;
+    $k('#anvil .bench').classList.add('spin');
+    await new Promise(r => setTimeout(r, 1100));
+    const done = forge(picked);
+    busy = false;
+    if (done) {
+      note = done.ok
+        ? `<span class="win">✨ Thành công! ${GEMS[done.kind].name} cấp ${done.level}: ${info(done.kind, done.level)}</span>`
+        : '<span class="fail">💔 Xịt rồi! Mất 2 viên.</span>';
+      if (done.ok) picked = id(done.kind, done.level);
+      $k('#kho').classList.remove('ok', 'ko'); void $k('#kho').offsetWidth;
+      $k('#kho').classList.add(done.ok ? 'ok' : 'ko');
+    }
+    draw();
+  }
+
+  function open(who) {
+    hero = who || HEROES[current].id;
+    tab = 'socket'; picked = null; note = '';
+    document.body.classList.add('stocking');
+    $k('#kho').hidden = false;
+    draw();
+    scrollTo(0, 0);
+  }
+  let onClose = null;
+  function close() {
+    $k('#kho').hidden = true;
+    $k('#kho').classList.remove('ok', 'ko');
+    document.body.classList.remove('stocking');
+    const next = onClose;
+    onClose = null;
+    next?.();
+  }
+
+  $k('#open-kho').onclick = () => open();
+  $k('#kho').onclick = e => {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    const d = b.dataset;
+    if (d.close !== undefined) return close();
+    if (busy) return;
+    if (d.tab) { tab = d.tab; picked = null; note = ''; }
+    else if (d.hero) { hero = d.hero; note = ''; }
+    else if (d.on) {
+      const { kind, level } = parse(d.on);
+      note = socket(hero, d.on) ? `Đã khảm ${GEMS[kind].name} cấp ${level}.` : 'Hết ô trống: gỡ một viên trước đã.';
+    }
+    else if (d.off !== undefined) { unsocket(hero, +d.off); note = 'Đã gỡ ngọc về kho.'; }
+    else if (d.pick) { picked = d.pick; note = ''; }
+    else if (d.forge !== undefined) return doForge();
+    draw();
+  };
+
+  return {
+    GEMS, SOCKETS, stat, orb, info, forge, reward, socket, unsocket,
+    equipped: who => worn(who).map(parse),
+    open: (who, then) => { onClose = then || null; open(who); },
+    peek: () => data,
+  };
+})();

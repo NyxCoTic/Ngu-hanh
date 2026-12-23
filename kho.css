@@ -1,0 +1,55 @@
+/* ---------- kho đồ, khảm và ép ngọc ---------- */
+body.stocking main { display: none; }
+main { grid-template-areas: "head head" "stage panel" "roster roster" "fight fight" "kho kho"; }
+@media (max-width: 700px) { main { grid-template-areas: "head" "stage" "roster" "fight" "kho" "panel"; } }
+#open-kho {
+  grid-area: kho; padding: 11px; border-radius: 18px; font-size: 17px; font-weight: 700;
+  background: linear-gradient(#45336b, #1a1130); box-shadow: inset 0 2px 0 #ffffff40, 0 5px 0 #0b0616;
+}
+#kho { max-width: 480px; margin: 0 auto; padding: 8px; }
+.kho-top { display: flex; align-items: center; gap: 8px; }
+.kho-top h2 { flex: 1; font-size: 22px; text-align: center; }
+.kho-top button { padding: 6px 12px; border-radius: 12px; background: #0006; font-size: 13px; }
+.kho-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.kho-tabs button { padding: 9px; border-radius: 14px; font-weight: 700; background: #0005; border: 2px solid #ffffff25; }
+.kho-tabs button[aria-pressed="true"] { background: linear-gradient(var(--color), var(--deep)); border-color: #fff; }
+
+.who { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.who button { padding: 3px; border-radius: 14px; background: #120b22cc; border: 3px solid #ffffff25; min-width: 0; }
+.who button[aria-pressed="true"] { border-color: var(--e); box-shadow: 0 0 14px var(--e); }
+.who .face { display: block; aspect-ratio: 1; }
+.worn { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.hole { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; min-height: 104px; border-radius: 16px; background: #120b22cc; border: 2px dashed #ffffff40; }
+button.hole { border-style: solid; }
+.hole > span:not(.orb) { font-size: 34px; line-height: 46px; opacity: .4; }
+.hole small { font-size: 11px; line-height: 1.3; text-align: center; }
+
+.orb {
+  position: relative; display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; font-size: 24px;
+  background: radial-gradient(circle at 35% 30%, #ffffff90, transparent 35%), radial-gradient(circle, #0009 30%, var(--g));
+  border: 2px solid var(--g); box-shadow: 0 0 10px var(--g);
+}
+.orb em { position: absolute; right: -5px; bottom: -4px; min-width: 17px; border-radius: 9px; font: 800 11px/17px sans-serif; font-style: normal; text-align: center; background: #b3291c; border: 1px solid #fff; }
+
+.hint, .result, .empty { font-size: 12px; text-align: center; line-height: 1.5; margin: 8px 0; }
+.result { font-size: 14px; font-weight: 700; min-height: 20px; }
+.win { color: #9df27a; } .fail { color: #ff8266; }
+.bag { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bag button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-radius: 14px; background: linear-gradient(#45336b, #1a1130); border: 2px solid #ffffff25; min-width: 0; }
+.bag button[aria-pressed="true"] { border-color: var(--g); box-shadow: 0 0 14px var(--g); }
+.bag b { font-size: 11px; white-space: nowrap; }
+.bag small { font-size: 12px; font-weight: 800; color: var(--soft); }
+
+#anvil { min-height: 168px; padding: 10px; border-radius: 18px; background: radial-gradient(ellipse at 50% 30%, #6b3a1f, #160e2a 75%); border: 2px solid #ffffff25; text-align: center; }
+.bench { display: flex; justify-content: center; gap: 22px; height: 52px; }
+.bench > div { width: 46px; height: 46px; border-radius: 50%; border: 2px dashed #ffffff30; }
+.bench > div:has(.orb) { border: 0; }
+.bench.spin .orb { animation: swirlin 1.1s ease-in forwards; }
+.bench.spin > div:nth-child(1) { --dx: 68px; } .bench.spin > div:nth-child(2) { --dx: 0px; } .bench.spin > div:nth-child(3) { --dx: -68px; }
+.big { width: 100%; padding: 10px; border-radius: 14px; font-weight: 800; font-size: 16px; background: linear-gradient(#ffb02e, #a3461a); box-shadow: inset 0 2px 0 #ffffff70, 0 4px 0 #0008; }
+.big:disabled { opacity: .5; cursor: default; }
+#kho.ok #anvil { animation: forged 1s ease-out; }
+#kho.ko #anvil { animation: quake .5s; }
+
+@keyframes swirlin { 60% { translate: var(--dx) 0; rotate: 360deg; scale: 1.2; } 100% { translate: var(--dx) 0; rotate: 900deg; scale: .2; filter: brightness(3); } }
+@keyframes forged { 0% { box-shadow: 0 0 0 0 #fff; background: #fff; } 30% { box-shadow: 0 0 50px 14px #ffd23f; } }
