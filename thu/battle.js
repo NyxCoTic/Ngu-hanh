@@ -1161,56 +1161,61 @@
     }
     $('#modal').hidden = false;
   }
-  function help() {
-    const me = G[G.my], s = SKILLS[me.id], h = HERO[me.id];
-    modal('Luật bản thử', `<ul class="rules"><li>⏳ Mỗi lượt có <b>30 giây</b>, hết giờ là <b>mất lượt</b>. Đứng quá 8 giây, hai viên ghép được sẽ nhấp nháy gợi ý.</li>
-      <li><b>⚔️ Kiếm</b> là cách đánh. Ghép 4 được thêm lượt, ghép 5 chí mạng và làm choáng. Khắc hệ đối thủ thì kiếm mạnh thêm ${Math.round(TUNE.counter * 100)}%.</li>
-      <li><b>Nội tại</b> của bạn: ${PASSIVE[me.el]}. Đối thủ: ${PASSIVE[G[foeOf(G.my)].el]}.</li>
-      <li><b>Giáp</b> giảm sát thương theo phần trăm: 30 giáp là giảm 30%, tối đa ${TUNE.armorMax}%. Mỗi đòn trúng làm giáp mòn đi.</li>
-      <li><b>Ngọc khảm</b> nổ ngẫu nhiên khi đánh kiếm: 🧲 hút giáp, 💥 gấp đôi, 🗡️ lượt kiếm sau đánh thẳng máu, 🔒 khoá tiểu chiêu. Nổ xong nghỉ 3 lượt. 🛡️ chặn hiệu ứng, 🔁 dội đòn.</li>
-      <li><b>Màu đá</b> ai ghép cũng được hưởng, đúng hệ mình thì gấp đôi: ${IDS.map(id => `${byId(id).element}: ${COLOR[id].gain}`).join('; ')}.</li>
-      <li><b>Khắc hệ</b>: ghép màu khắc hệ đối thủ thì ${IDS.map(id => `${byId(id).element}: ${COLOR[id].lock}`).join('; ')}.</li>
-      <li><b>🔥 Nộ</b> chỉ tích bằng đá đúng hệ. ${TUNE.nuHalf} nộ tung được bản non (${TUNE.ultHalf * 100}% máu), ${TUNE.nuFull} nộ tung ${h.icon} ${h.ult} (${TUNE.ultFull * 100}% máu, ${h.extra}). Hai bên đều thấy thanh nộ của nhau.</li>
-      <li><b>✋ Đón chiêu</b> (${TUNE.guardCost} mana, giữ kín): nếu đối thủ tung chiêu trước lượt sau của bạn thì chỉ chịu ${TUNE.guardCut * 100}% và dội lại. Đoán sai thì mất mana.</li>
-      <li><b>${s.icon} ${s.name}</b> (${s.cost} mana): ${s.desc}.</li>
-      <li><b>Biểu tượng</b>: thanh vàng 🛡 là giáp, đỡ sát thương trước máu · 🔥 lửa cho nhát kiếm sau · ♨️ đang cháy · 🚫 không hồi máu được · ✋ đang thủ.</li>
-      <li><b>Trạng thái xấu</b>: 😵 choáng thì không dùng được chiêu; 🥱 vừa tung chiêu thì lượt sau kiếm yếu đi; 🌿 trói thì mất lượt.</li>
-      <li><b>😡 Nổi Giận</b>: khi phần máu còn lại thua đối thủ từ ${TUNE.rageGap * 100}% trở lên, kiếm của bạn đánh mạnh gấp ${TUNE.rageHit}. Gỡ lại gần bằng thì hết.</li>
-      <li><b>⚡ Tranh đoạt</b>: thanh Khí thế (${TUNE.momFull}) nạp khi ghép đá và khi bị đánh, bị đánh càng đau nạp càng nhanh. Đầy là tự nổ tranh đoạt. Hai bên cùng một bàn xuất phát, 10 giây. Đá màu vét được hưởng ${TUNE.haulPart * 100}%. Ai nhiều kiếm hơn thì chém phần chênh, tối đa ${TUNE.duelCap * 100}% máu.</li></ul>`, [['Đã rõ']]);
-    $('#modal').classList.add('doc');
-  }
+  function help() { rules(undefined, G[G.my].id); }
 
-  // luật cho người mới, đọc được từ màn chính (chưa vào trận)
-  function rules(back) {
+  // luật chơi chia tab, mở từ màn chính hoặc nút ? trong trận (khi đó tab Tướng chọn sẵn nhân vật của mình)
+  function rules(back, mine) {
     const stone = t => `<img class="ic" src="${uiSrc('gem-' + STONE[t])}" alt="">`;
-    const beaten = h => byId(h.beats);
-    modal('Luật chơi', `<div class="guide">
-      <h3>Mục tiêu</h3>
-      <p>Đổi chỗ hai viên đá cạnh nhau để xếp <b>3 viên cùng loại</b> trở lên. Đánh cho đối thủ <b>hết máu</b> là thắng.</p>
-      <h3>Mỗi lượt</h3>
-      <ul><li>Hai bên đi lần lượt, mỗi lượt <b>30 giây</b>, hết giờ là mất lượt.</li>
-        <li>Đứng quá 8 giây, hai viên ghép được sẽ nhấp nháy gợi ý.</li>
-        <li>Ghép 4 viên được <b>đi thêm</b> một lượt. Ghép 5 viên thì chí mạng và làm đối thủ choáng (không dùng được chiêu).</li></ul>
-      <h3>Các viên đá</h3>
-      <ul class="stones"><li>${stone('kiem')}<span><b>Kiếm</b>: cách đánh chính.</span></li>
-        ${IDS.map(id => `<li>${stone(id)}<span><b>Đá ${byId(id).element}</b>: được ${COLOR[id].gain}.</span></li>`).join('')}</ul>
-      <p>Đá nào ai ghép cũng được hưởng. Ghép đá <b>đúng hệ của mình</b> thì được gấp đôi và tích thêm <b>Nộ</b>.</p>
-      <h3>Tung chiêu</h3>
-      <ul><li><b>Chiêu nhỏ</b> (nút trái): tốn mana.</li>
-        <li><b>Tuyệt chiêu</b> (nút giữa): đủ ${TUNE.nuHalf} nộ tung bản nhỏ, đủ ${TUNE.nuFull} nộ tung bản lớn.</li>
-        <li><b>Đón chiêu</b> (nút phải, ${TUNE.guardCost} mana): bấm kín. Nếu đối thủ tung chiêu trước lượt sau của bạn thì bạn chỉ chịu ${TUNE.guardCut * 100}% và dội lại.</li></ul>
-      <h3>Tranh đoạt</h3>
-      <p>Thanh <b>Khí thế</b> đầy (bị đánh càng đau nạp càng nhanh) thì hai bên cùng ghép thật nhanh trong 10 giây. Ai ăn nhiều kiếm hơn thì chém phần chênh.</p>
-      <h3>Giáp và khắc hệ</h3>
-      <ul><li>Giáp giảm sát thương, bị đánh thì mòn dần.</li>
-        <li>Hệ này khắc hệ kia: kiếm mạnh thêm ${Math.round(TUNE.counter * 100)}%, và ghép màu khắc hệ đối thủ sẽ khoá một thứ của họ.</li>
-        <li>Thua máu nhiều (từ ${TUNE.rageGap * 100}%) thì <b>Nổi Giận</b>: kiếm đánh mạnh gấp ${TUNE.rageHit}.</li></ul>
-      <h3>Năm nhân vật</h3>
-      ${HEROES.map(h => `<div class="who-rule" style="--e:${h.color}">${face(h.id)}<p><b>${h.name}</b> · Hệ ${h.element} (khắc ${beaten(h).element})<br>
-        ${PASSIVE[h.id]}.<br>${SKILLS[h.id].icon} <b>${SKILLS[h.id].name}</b>: ${SKILLS[h.id].desc}.<br>${HERO[h.id].icon} <b>${HERO[h.id].ult}</b>: ${HERO[h.id].extra}.</p></div>`).join('')}
-    </div>`, [['Đã hiểu', back]]);
+    const pages = [
+      ['Cơ bản', `<h3>Mục tiêu</h3>
+        <p>Đổi chỗ hai viên đá cạnh nhau để xếp <b>3 viên cùng loại</b> trở lên. Đánh cho đối thủ <b>hết máu</b> là thắng.</p>
+        <h3>Mỗi lượt</h3>
+        <ul><li>Đi lần lượt, mỗi lượt <b>30 giây</b>, hết giờ là mất lượt.</li>
+          <li>Đứng quá 8 giây, hai viên ghép được sẽ nhấp nháy gợi ý.</li>
+          <li>Ghép 4 viên được <b>đi thêm</b>. Ghép 5 viên thì chí mạng và làm đối thủ choáng.</li></ul>`],
+      ['Đá', `<ul class="stones"><li>${stone('kiem')}<span><b>Kiếm</b>: cách đánh chính.</span></li>
+          ${IDS.map(id => `<li>${stone(id)}<span><b>Đá ${byId(id).element}</b>: được ${COLOR[id].gain}.</span></li>`).join('')}</ul>
+        <p>Đá nào ai ghép cũng được hưởng. Ghép đá <b>đúng hệ mình</b> thì gấp đôi và tích thêm <b>Nộ</b>.</p>`],
+      ['Chiêu', `<h3>Ba nút chiêu</h3>
+        <ul><li><b>Chiêu nhỏ</b> (trái): tốn mana.</li>
+          <li><b>Tuyệt chiêu</b> (giữa): ${TUNE.nuHalf} nộ tung bản nhỏ (${TUNE.ultHalf * 100}% máu), ${TUNE.nuFull} nộ tung bản lớn (${TUNE.ultFull * 100}% máu).</li>
+          <li><b>Đón chiêu</b> (phải, ${TUNE.guardCost} mana): bấm kín. Đối thủ tung chiêu trước lượt sau của bạn thì bạn chỉ chịu ${TUNE.guardCut * 100}% và dội lại.</li></ul>
+        <h3>Tranh đoạt</h3>
+        <p>Thanh <b>Khí thế</b> (${TUNE.momFull}) đầy, bị đánh càng đau nạp càng nhanh, thì hai bên cùng ghép 10 giây. Ai nhiều kiếm hơn chém phần chênh (tối đa ${TUNE.duelCap * 100}% máu). Đá màu được hưởng ${TUNE.haulPart * 100}%. Lúc này không dùng được chiêu.</p>`],
+      ['Khắc hệ', `<h3>Khắc hệ</h3>
+        <p>Khắc hệ đối thủ thì kiếm mạnh thêm ${Math.round(TUNE.counter * 100)}%, và ghép màu khắc hệ sẽ khoá một thứ của họ:</p>
+        <ul>${IDS.map(id => `<li><b>${byId(id).element}</b> khắc ${byId(byId(id).beats).element}: ${COLOR[id].lock}.</li>`).join('')}</ul>
+        <h3>Giáp</h3>
+        <p>30 giáp là giảm 30% sát thương, tối đa ${TUNE.armorMax}%. Mỗi đòn trúng làm giáp mòn đi.</p>
+        <h3>Nổi Giận</h3>
+        <p>Máu còn lại thua đối thủ từ ${TUNE.rageGap * 100}% trở lên thì kiếm đánh mạnh gấp ${TUNE.rageHit}.</p>`],
+      ['Ký hiệu', `<h3>Ngọc khảm</h3>
+        <p>Nổ ngẫu nhiên khi đánh kiếm: 🧲 hút giáp, 💥 gấp đôi, 🗡️ lượt kiếm sau đánh thẳng máu, 🔒 khoá chiêu nhỏ. Nổ xong nghỉ 3 lượt. 🛡️ chặn hiệu ứng, 🔁 dội đòn.</p>
+        <h3>Trên thẻ</h3>
+        <p>Thanh vàng 🛡 là giáp · 🔥 lửa cho nhát kiếm sau · ♨️ đang cháy · 🚫 không hồi máu được · ✋ đang thủ.</p>
+        <h3>Trạng thái xấu</h3>
+        <p>😵 choáng: không dùng được chiêu · 🥱 vừa tung chiêu: lượt sau kiếm yếu đi · 🌿 trói: mất lượt.</p>`],
+      ['Tướng', `<div class="pick">${HEROES.map(h => `<button type="button" data-hero="${h.id}" style="--e:${h.color}" aria-label="${h.name}">${face(h.id)}</button>`).join('')}</div>
+        ${HEROES.map(h => `<div class="who-rule" data-of="${h.id}" style="--e:${h.color}"><p><b>${h.name}</b> · Hệ ${h.element} (khắc ${byId(h.beats).element})<br>
+          <b>Nội tại</b>: ${PASSIVE[h.id]}.<br>${SKILLS[h.id].icon} <b>${SKILLS[h.id].name}</b> (${SKILLS[h.id].cost} mana): ${SKILLS[h.id].desc}.<br>${HERO[h.id].icon} <b>${HERO[h.id].ult}</b>: ${HERO[h.id].extra}.</p></div>`).join('')}`],
+    ];
+    modal('Luật chơi', `<div class="guide"><div class="tabs" role="tablist">${pages.map(([name], i) => `<button type="button" role="tab" data-tab="${i}">${name}</button>`).join('')}</div>
+      ${pages.map(([, html], i) => `<section data-page="${i}">${html}</section>`).join('')}</div>`, [['Đã hiểu', back]]);
     $('#modal').classList.add('doc');
-    $('#m-body').scrollTop = 0;
+    const box = $('#m-body');
+    const tab = n => {
+      box.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === String(n)));
+      box.querySelectorAll('[data-page]').forEach(p => { p.hidden = p.dataset.page !== String(n); });
+      box.scrollTop = 0;
+    };
+    const hero = id => {
+      box.querySelectorAll('[data-hero]').forEach(b => b.setAttribute('aria-selected', b.dataset.hero === id));
+      box.querySelectorAll('[data-of]').forEach(p => { p.hidden = p.dataset.of !== id; });
+    };
+    box.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => tab(b.dataset.tab); });
+    box.querySelectorAll('[data-hero]').forEach(b => { b.onclick = () => hero(b.dataset.hero); });
+    hero(mine || document.querySelector('#roster [aria-pressed="true"]')?.dataset.id || IDS[0]);
+    tab(0);
   }
 
   /* ---------- chọn đối thủ, mã phòng ---------- */
