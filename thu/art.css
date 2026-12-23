@@ -27,7 +27,7 @@
 /* khung chân dung */
 #battle#battle .fighter > .face { grid-column: 1; grid-row: 1 / 4; align-self: center; position: relative; width: var(--face); height: var(--face); margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
 #battle#battle #f-foe > .face { grid-column: 3; }
-#battle#battle .fighter > .face > * { position: absolute; inset: 11%; width: 78%; height: 78%; }
+#battle#battle .fighter > .face > :is(.art, canvas, svg) { position: absolute; inset: 11%; width: 78%; height: 78%; }
 #battle#battle .fighter > .face > .art { object-fit: cover; object-position: 50% 0; border-radius: 16%; background: radial-gradient(circle at 50% 35%, #fff8, var(--e) 58%, #1a0c30); }
 #battle#battle .fighter > .face::before { inset: 11%; border-radius: 16%; z-index: 1; }
 #battle#battle .fighter > .face::after { content: ""; position: absolute; inset: 0; z-index: 2; background: center / contain no-repeat; pointer-events: none; }
