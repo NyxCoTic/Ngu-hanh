@@ -2,7 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ngũ Hành">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Ngũ Hành Chibi</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="battle.css">
@@ -72,7 +76,7 @@
 </main>
 
 <section id="battle" hidden aria-label="Trận đấu">
-  <div class="bar-top"><button id="quit">‹ Rời trận</button><span id="intent"></span><span class="tools"><button id="mute" aria-label="Âm thanh">🔊</button><button id="help" aria-label="Luật chơi">?</button></span></div>
+  <div class="bar-top"><button id="quit">‹ Rời trận</button><span id="intent"></span><span class="tools"><button id="full" aria-label="Toàn màn hình">⛶</button><button id="mute" aria-label="Âm thanh">🔊</button><button id="help" aria-label="Luật chơi">?</button></span></div>
   <div class="fighters">
     <div class="fighter" id="f-me"><div class="face"></div><div><b></b><small></small><span class="armor"></span></div><div class="hp"><i></i><span></span></div><div class="mp" aria-label="Mana"><i></i></div><div class="sockets"></div></div>
     <div class="fighter" id="f-foe"><div class="face"></div><div><b></b><small></small><span class="armor"></span></div><div class="hp"><i></i><span></span></div><div class="mp" aria-label="Mana"><i></i></div><div class="sockets"></div></div>
@@ -85,6 +89,7 @@
     <button class="cast" id="flip"><i></i><span></span><small></small></button>
   </div>
   <div id="chat">
+    <button id="chat-toggle" type="button" aria-label="Mở hoặc đóng khung chat">💬</button>
     <p id="matchup"></p>
     <div id="chat-log" role="log" aria-label="Trò chuyện và diễn biến"></div>
     <div id="chat-quick"><button type="button">Chào 👋</button><button type="button">Hay đấy 👏</button><button type="button">Gà quá 😝</button><button type="button">😤</button><button type="button">😭</button></div>

@@ -1043,15 +1043,15 @@
     const locked = me.energy < FULL || idle;
     const minor = SKILLS[me.id], sk = $('#skill');
     sk.querySelector('i').style.width = Math.min(100, 100 * me.energy / minor.cost) + '%';
-    sk.querySelector('span').textContent = `${minor.icon} ${minor.name}`;
+    sk.querySelector('span').innerHTML = `<em>${minor.icon}</em>${minor.name}`;
     sk.querySelector('small').textContent = `mana ${Math.min(me.energy, minor.cost)}/${minor.cost}`;
     sk.disabled = idle || me.energy < minor.cost || (me.id === 'moc' && foe.bound);
     view.classList.toggle('moon', !!G.moon);
     view.classList.toggle('shine', !!G.shine);
-    for (const [sel, label] of [['#ult', `${STATS[me.id].icon} ${STATS[me.id].ult}`], ['#flip', '☯ Đảo Hệ']]) {
+    for (const [sel, label] of [['#ult', `<em>${STATS[me.id].icon}</em>${STATS[me.id].ult}`], ['#flip', '<em>☯️</em>Đảo Hệ']]) {
       const b = $(sel);
       b.querySelector('i').style.width = 100 * me.energy / FULL + '%';
-      b.querySelector('span').textContent = label;
+      b.querySelector('span').innerHTML = label;
       b.querySelector('small').textContent = `mana ${me.energy}/${FULL}`;
       b.disabled = locked;
     }
@@ -1368,6 +1368,20 @@
   $('#flip').onclick = flip;
   $('#help').onclick = help;
   $('#skill').onclick = skill;
+  // Toàn màn hình: Android và máy tính bật thẳng được; iPhone chỉ được khi mở từ màn hình chính.
+  const standalone = navigator.standalone || window.matchMedia?.('(display-mode: standalone)').matches;
+  if (standalone) $('#full').hidden = true;
+  $('#full').onclick = () => {
+    const root = document.documentElement;
+    if (document.fullscreenElement) return document.exitFullscreen();
+    const help = () => modal('Toàn màn hình', `<ul class="rules">
+      <li>Mở trang game bằng <b>Safari</b>.</li>
+      <li>Bấm nút <b>Chia sẻ</b> (ô vuông có mũi tên lên).</li>
+      <li>Chọn <b>Thêm vào MH chính</b>, rồi mở game từ biểu tượng vừa tạo.</li></ul>
+      <p>Game mở từ biểu tượng có kho đồ riêng, bắt đầu lại từ đầu.</p>`, [['Đã rõ']]);
+    if (root.requestFullscreen) root.requestFullscreen().catch(help);
+    else help();
+  };
   const muteLabel = () => { $('#mute').textContent = muted ? '🔇' : '🔊'; };
   $('#mute').onclick = () => {
     muted = !muted;

@@ -43,6 +43,7 @@ window.Chat = (() => {
     names = { me, foe };
     clearTimeout(timer);
     log.replaceChildren();
+    document.querySelector('#chat').classList.remove('open');
     lastTalk = 0;
   }
   function send(text) {
@@ -57,6 +58,9 @@ window.Chat = (() => {
     const b = e.target.closest('button');
     if (b) send(b.textContent);
   };
+  // khung chat thu gọn để dành chỗ cho bàn đá; bấm 💬 mới mở ô nhập
+  const box = document.querySelector('#chat');
+  document.querySelector('#chat-toggle').onclick = () => { box.classList.toggle('open'); log.scrollTop = log.scrollHeight; };
   const online = fn => { relay = fn; };
   const hear = text => line('foe', names.foe, text);
   return { system, react, reset, send, online, hear };
