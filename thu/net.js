@@ -1,7 +1,7 @@
 // Chơi hai máy qua mã phòng. Hai máy chạy cùng một trận (cùng hạt giống ngẫu nhiên) và chỉ gửi nhau nước đi;
 // chủ phòng xếp thứ tự các nước nên hai bên không lệch nhau. Kết nối thẳng giữa hai máy bằng PeerJS (WebRTC).
 window.Net = (() => {
-  const PROTO = 103, PREFIX = 'nguhanh-thu-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const PROTO = 104, PREFIX = 'nguhanh-thu-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
 
   let loading = null;
@@ -47,9 +47,8 @@ window.Net = (() => {
   const cell = p => Array.isArray(p) && p.length === 2 && p.every(n => Number.isInteger(n) && n >= 0 && n < 7);
   const points = n => Number.isInteger(n) && n >= 0 && n <= 300;
   function cleanCmd(cmd) {
-    if (!cmd || !['move', 'ult', 'guard', 'skill', 'score', 'pick'].includes(cmd.c)) return null;
-    if (cmd.c === 'score') return points(cmd.n) ? { c: 'score', n: cmd.n } : null;
-    if (cmd.c === 'pick') return cmd.n === 0 || cmd.n === 1 ? { c: 'pick', n: cmd.n } : null;
+    if (!cmd || !['move', 'ult', 'guard', 'skill', 'duel', 'haul'].includes(cmd.c)) return null;
+    if (cmd.c === 'haul') return Array.isArray(cmd.n) && cmd.n.length === 6 && cmd.n.every(points) ? { c: 'haul', n: cmd.n.slice() } : null;
     if (cmd.c !== 'move') return { c: cmd.c };
     return cell(cmd.a) && cell(cmd.b) ? { c: 'move', a: [...cmd.a], b: [...cmd.b] } : null;
   }

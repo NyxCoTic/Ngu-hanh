@@ -376,3 +376,157 @@ main { grid-template-areas: "head head" "stage panel" "roster roster" "fight fig
 .fighter .ar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#ffe36b, #c8900f); transition: width .3s; }
 .fighter .ar span { position: relative; display: block; text-align: center; font-size: 9px; font-weight: 700; line-height: 12px; text-shadow: 0 1px 2px #000; }
 #f-me.dazed::before, #f-foe.dazed::before { font-size: 20px; top: -4px; }
+
+/* ---------- giao diện pha lê: đêm tím, viền vàng ---------- */
+#battle { background:
+    radial-gradient(circle at 82% 9%, #fdfbff 0 26px, #cfc6ff88 34px, transparent 70px),
+    radial-gradient(1.5px 1.5px at 12% 7%, #fff, transparent 100%), radial-gradient(1.5px 1.5px at 33% 15%, #fff, transparent 100%),
+    radial-gradient(2px 2px at 58% 5%, #ffe9b0, transparent 100%), radial-gradient(1.5px 1.5px at 7% 63%, #fff, transparent 100%),
+    radial-gradient(2px 2px at 95% 47%, #ffc9ec, transparent 100%), radial-gradient(1.5px 1.5px at 4% 33%, #ffc9ec, transparent 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 150'%3E%3Cg fill='%231c1450'%3E%3Cpath d='M0 150V96l14-8 6-28 6 28 10 4V70l7-22 7 22v30l20 10 16-6V66l5-16 5-30 5 30 5 16v34l24 14 30 8 34-4 26-14V74l8-26 8 26v30l14 6 12-4V58l6-18 4-26 4 26 6 18v42l18 8 12-10V72l7-22 7 22v24l16 12 15-6v48z'/%3E%3C/g%3E%3Cg fill='%23ffd98a'%3E%3Ccircle cx='50' cy='82' r='1.6'/%3E%3Ccircle cx='77' cy='76' r='1.6'/%3E%3Ccircle cx='243' cy='88' r='1.6'/%3E%3Ccircle cx='318' cy='70' r='1.8'/%3E%3Ccircle cx='362' cy='84' r='1.6'/%3E%3C/g%3E%3C/svg%3E") center bottom / 100% auto no-repeat,
+    radial-gradient(ellipse at 50% 42%, #6a4bc0aa, transparent 62%),
+    linear-gradient(#171d5c, #3d2a7c 48%, #241650) !important; }
+#battle .fighter { background: linear-gradient(#2a2170ee, #160f3eee); border: 2px solid #e6c475; box-shadow: inset 0 0 0 1px #fff3, inset 0 0 14px color-mix(in srgb, var(--e) 45%, transparent), 0 3px 10px #0007; }
+#battle .fighter.turn { box-shadow: 0 0 0 2px #fff6c9, 0 0 16px #ffd66b, inset 0 0 14px color-mix(in srgb, var(--e) 60%, transparent); }
+#battle .fighter > .face { border-color: #f4d98c; }
+#battle .board-wrap { background: linear-gradient(#2b2268, #171040); border: 3px solid #e9c670; border-radius: 18px; box-shadow: 0 0 0 2px #7a5a1e, 0 0 0 3px #fff2b855, 0 0 22px #b48cff88; }
+#battle .tile { background: transparent; }
+#battle .tile::before { content: ""; position: absolute; inset: 1px; z-index: -1; border-radius: 8px; background: linear-gradient(#171142, #241b58); box-shadow: inset 0 0 0 1px #8f7fd455; }
+#battle .tile { isolation: isolate; }
+#battle .tile svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px #0008); }
+#battle .tile.sel::before { box-shadow: inset 0 0 0 2px #ffe58a, 0 0 10px #ffe58a; }
+#battle #timer { border: 2px solid #e6c475; background: #140d38; }
+#battle #timer i { background: linear-gradient(90deg, #7a4bff, #ff8ad8, #ffd66b); }
+#battle #timer.ready { cursor: pointer; animation: duelready .6s ease-in-out infinite alternate; }
+@keyframes duelready { to { box-shadow: 0 0 18px #ffd66b, inset 0 0 12px #ffd66b; transform: scale(1.02); } }
+#battle .cast { border: 2px solid #e6c475; border-radius: 26px; background: linear-gradient(#35288a, #1a1248); box-shadow: inset 0 0 0 1px #fff3, 0 3px 8px #0008; }
+#battle .cast i { background: linear-gradient(#b58cffaa, #6d3fd0aa); }
+#battle .cast:not(:disabled) { box-shadow: 0 0 14px #ffd66b, inset 0 0 0 1px #fff6; }
+#battle .bar-top button, #battle #intent { border: 1.5px solid #e6c475; background: linear-gradient(#33277e, #1b1350); border-radius: 14px; }
+#battle #chat { border: 2px solid #e6c47599; background: #140d38dd; }
+#modal > * { border-color: #e6c475; }
+
+/* ---------- cảnh nền và trang trí (hình vẽ riêng: canh.svg, hoa.svg, goc.svg) ---------- */
+body::before { background: url(canh.svg) center top / cover no-repeat, #241650 !important; }
+main { position: relative; isolation: isolate; }
+main::before, main::after, #battle::before, #battle::after { content: ""; position: absolute; top: 0; width: 112px; height: 112px; background: url(hoa.svg) center / contain no-repeat; pointer-events: none; }
+main::before, #battle::before { left: 0; }
+main::after, #battle::after { right: 0; transform: scaleX(-1); }
+#battle::before, #battle::after { position: fixed; top: 24%; width: 74px; height: 74px; z-index: -1; }
+h1 { font-family: Georgia, "Times New Roman", serif; font-style: italic; letter-spacing: 1px; color: transparent !important; background: linear-gradient(#fff6c8 20%, #f4c65a 55%, #b9801f 80%, #ffe7a0); -webkit-background-clip: text; background-clip: text; text-shadow: none !important; filter: drop-shadow(0 2px 0 #4a2a08) drop-shadow(0 0 10px #ffd66b88); }
+header h1::before, header h1::after { content: "❖"; font-size: .5em; margin: 0 .35em; vertical-align: middle; color: #ffe29a; }
+header p { opacity: 1 !important; color: #efe6ff; text-shadow: 0 1px 4px #000; }
+#stage, .is3d #stage { background: url(canh.svg) center / cover no-repeat !important; border: 3px solid #e9c670 !important; box-shadow: 0 0 0 2px #7a5a1e, 0 0 24px #b48cff99 !important; }
+#halo { opacity: .35 !important; }
+#panel { background: linear-gradient(160deg, #35288aee, #160e3aee 70%) !important; border: 2px solid #e6c475 !important; }
+#roster button { border: 2px solid #e6c475 !important; background: linear-gradient(#35288a, #140d38) !important; }
+#roster button[aria-pressed="true"] { border-color: #fff6c9 !important; box-shadow: 0 0 18px #ffd66b, inset 0 0 16px var(--e) !important; }
+.nav { border: 2px solid #ffe29a !important; background: linear-gradient(#4a3aa8, #1b1350) !important; }
+#fight, #open-kho { border: 2px solid #ffe9a8 !important; border-radius: 30px !important; }
+#fight { background: linear-gradient(#ffd96b, #c4841c) !important; color: #3a1d00 !important; font-weight: 800; font-size: 19px; box-shadow: 0 0 20px #ffd66b99, inset 0 2px 0 #fff8 !important; }
+#open-kho { background: linear-gradient(#4a3aa8, #1b1350) !important; color: #fff !important; }
+@media (max-width: 700px) {
+  main { grid-template-areas: "head" "stage" "roster" "fight" "kho" "panel" !important; }
+  #fight { grid-area: fight; }
+  #open-kho { grid-area: kho; }
+  #stage, .is3d #stage { min-height: clamp(300px, calc(100dvh - 320px), 470px) !important; }
+}
+
+/* màn trận: chân dung lớn khi màn hình còn chỗ, bàn đá vẫn rộng hết ngang */
+#battle { --face: clamp(34px, calc(100dvh - 100vw - 262px), 92px); background: url(canh.svg) center / cover no-repeat, #241650 !important; }
+#battle .fighter { grid-template-columns: var(--face) minmax(0, 1fr); background: linear-gradient(#1d1656aa, #120c33f2); }
+#battle #f-foe { grid-template-columns: minmax(0, 1fr) var(--face); }
+#battle .fighter > .face { width: var(--face); height: var(--face); border: 3px solid #f4d98c; box-shadow: 0 0 0 2px #7a5a1e, 0 0 14px var(--e); }
+#battle .board-wrap { max-width: max(260px, calc(100dvh - 270px - var(--face))); position: relative; }
+#battle .board-wrap::after { content: ""; position: absolute; inset: -7px; pointer-events: none; z-index: 3;
+  background: url(goc.svg) left top / 38px no-repeat; }
+#battle .board-wrap::before { content: ""; position: absolute; inset: -7px; pointer-events: none; z-index: 3; transform: scale(-1);
+  background: url(goc.svg) left top / 38px no-repeat; }
+#battle #timer::before, #battle #timer::after { content: "◆"; position: absolute; top: 50%; translate: 0 -50%; z-index: 1; color: #ffe29a; font-size: 12px; text-shadow: 0 0 6px #ffd66b; }
+#battle #timer::before { left: 8px; }
+#battle #timer::after { right: 8px; }
+/* nút chiêu: huy hiệu tròn viền vàng */
+#battle .casts { align-items: end; }
+#battle .cast { height: 64px; border: 0; background: none; box-shadow: none; overflow: visible; }
+#battle .cast i { display: none; }
+#battle .cast span { font-size: 10px; line-height: 12px; padding: 0; }
+#battle .cast span em { width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; font-size: 22px; line-height: 36px; border: 2.5px solid #e6c475; background: radial-gradient(circle at 50% 30%, #6d55d8, #1a1248 75%); box-shadow: 0 0 0 1.5px #7a5a1e, 0 3px 6px #000a; }
+#battle .cast:not(:disabled) { box-shadow: none; }
+#battle .cast:not(:disabled) span em { box-shadow: 0 0 0 1.5px #fff6c9, 0 0 16px #ffd66b; animation: duelready .7s ease-in-out infinite alternate; }
+#battle .cast:disabled span em { filter: grayscale(.5) brightness(.8); }
+#battle .cast small { display: inline-block; font-size: 9px; line-height: 11px; padding: 0 6px; border-radius: 8px; background: #140d38dd; border: 1px solid #e6c47588; }
+
+/* ---------- khung người chơi theo mẫu: tên, chân dung và bốn thanh, Khí thế riêng ở đáy ---------- */
+#battle { --face: clamp(54px, calc(100dvh - 100vw - 300px + 54px), 72px); }
+#battle .fighters { position: relative; gap: 6px; }
+#battle .fighters::after { content: ""; position: absolute; left: 50%; top: -4px; width: 13px; height: 13px; translate: -50% 0; rotate: 45deg; background: linear-gradient(135deg, #fff, #8fb4ff 45%, #b06bff); border: 1.5px solid #ffe29a; box-shadow: 0 0 10px #b48cff; z-index: 2; pointer-events: none; }
+#battle .fighter, #battle #f-foe { grid-template-columns: var(--face) minmax(0, 1fr); grid-template-rows: auto repeat(4, 13px) auto; gap: 2px 5px; padding: 4px 5px; border-radius: 15px; align-content: center;
+  background: linear-gradient(#211a60f5, #100b30f5) padding-box, linear-gradient(140deg, #fff2b8, #c08a2c 35%, #ffe29a 65%, var(--e)) border-box; border: 2px solid transparent; }
+#battle .fighter > .face, #battle #f-foe > .face { grid-column: 1; grid-row: 2 / span 4; align-self: center; width: var(--face); height: var(--face); border: 2.5px solid #f4d98c; }
+#battle .fighter > .face .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+#battle .fighter > .face::before { z-index: 1; }
+#battle .fighter > div:not(.face):not(.hp):not(.ar):not(.mp):not(.nu):not(.sockets):not(.mo),
+#battle #f-foe > div:not(.face):not(.hp):not(.ar):not(.mp):not(.nu):not(.sockets):not(.mo) { grid-column: 1 / -1; grid-row: 1; display: flex; align-items: baseline; gap: 4px; min-width: 0; text-align: left; white-space: nowrap; padding-right: 50px; }
+#battle .fighter b { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+#battle .fighter small { font-size: 9px; flex: none; }
+#battle .fighter .armor { margin: 0; font-size: 9px; }
+#battle .fighter > .hp { grid-column: 2; grid-row: 2; height: 13px; }
+#battle .fighter > .ar { grid-column: 2; grid-row: 3; height: 13px; }
+#battle .fighter > .mp { grid-column: 2; grid-row: 4; height: 13px; }
+#battle .fighter > .nu { grid-column: 2; grid-row: 5; height: 13px; }
+#battle .fighter > .sockets, #battle #f-foe > .sockets { left: auto; right: 4px; top: 3px; }
+#battle .fighter .hp, #battle .fighter .ar, #battle .fighter .mp, #battle .fighter .nu { border: 1px solid #b9a6ff66; border-radius: 7px; }
+.fighter .mo { grid-column: 1 / -1; grid-row: 6; position: relative; display: flex; align-items: center; gap: 4px; height: 18px; margin-top: 1px; padding: 0 5px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--e) 75%, #fff0); background: #0a0724; font-size: 9px; font-weight: 700; white-space: nowrap; box-shadow: inset 0 0 8px color-mix(in srgb, var(--e) 40%, transparent); }
+.fighter .mo div { flex: 1; min-width: 0; height: 7px; border-radius: 4px; overflow: hidden; background: #000a; border: 1px solid var(--e); }
+.fighter .mo i { display: block; height: 100%; background: linear-gradient(90deg, var(--e), #fff6c9); transition: width .3s; }
+.fighter .mo b { font-size: 9px !important; }
+.fighter .mo.full { box-shadow: 0 0 9px var(--e), inset 0 0 8px var(--e); }
+.fighter .mo.ready { cursor: pointer; color: #3a1d00; background: linear-gradient(#fff0b0, #e0a32c); animation: duelready .6s ease-in-out infinite alternate; }
+.fighter .mo.ready div { display: none; }
+.fighter .mo.ready span { flex: 1; text-align: center; font-size: 10px; }
+/* thanh đếm cũ chỉ còn dùng làm đồng hồ lúc đang tranh đoạt */
+#battle #timer { display: none; }
+#battle.duel #timer { display: block; }
+#battle.duel .fighter .mo { display: none; }
+#battle .board-wrap { max-width: max(260px, calc(100dvh - 262px - var(--face))); }
+
+/* ---------- nhân vật render 3D ---------- */
+.fighter > .face .art { background: radial-gradient(circle at 50% 35%, #fff6, transparent 70%), var(--e, #5b46b0); }
+#roster .ava { border-radius: 50%; border: 2px solid #f4d98c; background: center / cover no-repeat, radial-gradient(circle at 50% 35%, #fff8, var(--e) 75%); }
+#roster .ava > * { visibility: hidden; }
+#stage { position: relative; }
+#stage > :is(#hero, #orbit, #pedestal) { display: none; }
+#turn { position: absolute; inset: 10px 0 68px; z-index: 3; touch-action: pan-y; cursor: grab; container-type: size; display: flex; justify-content: center; align-items: flex-end; }
+#turn .body { position: relative; flex: none; width: min(100cqw, 100cqh * 660 / 768); aspect-ratio: 660 / 768; transform-origin: 50% 100%; animation: tho 2.8s ease-in-out infinite; }
+#turn .body.hop { animation: hop .55s ease-out, tho 2.8s .55s ease-in-out infinite; }
+#turn img { position: absolute; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+#turn img.main { inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 8px 8px #0007); }
+#turn img.flame { transform-origin: 50% 92%; animation: lua .46s ease-in-out infinite alternate; filter: drop-shadow(0 0 8px #ff9a1e) drop-shadow(0 0 18px #ff5a10); }
+#turn img[hidden] { display: none; }
+#turn .aura { position: absolute; left: 14%; right: 14%; bottom: -1%; height: 11%; border-radius: 50%; background: radial-gradient(closest-side, var(--color), transparent); filter: brightness(1.5); animation: aura 2.2s ease-in-out infinite alternate; }
+#base { position: absolute; left: 50%; bottom: 6px; z-index: 2; width: min(78%, 270px); aspect-ratio: 3 / 1; translate: -50% 0; pointer-events: none; }
+#base svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#base .ring { stroke: var(--color); filter: drop-shadow(0 0 4px var(--color)); animation: aura 2.2s ease-in-out infinite alternate; transform-origin: center; transform-box: fill-box; }
+#base .gem { fill: var(--color); filter: drop-shadow(0 0 5px var(--color)); }
+#turn.enter { animation: enter .35s ease-out; }
+@keyframes tho { 50% { transform: scale(1.012, .986); } }
+@keyframes hop { 30% { transform: translateY(-7%) scale(.98, 1.03); } 62% { transform: translateY(0) scale(1.05, .95); } }
+@keyframes lua { from { transform: scale(.95, .94) skewX(-3deg); } to { transform: scale(1.1, 1.2) skewX(4deg); } }
+@keyframes aura { from { opacity: .45; scale: .9 1; } to { opacity: .9; scale: 1.08 1; } }
+
+/* hạt bay theo hệ */
+#air { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+#air i { position: absolute; width: var(--s); height: var(--s); }
+#air.air-hoa i { width: calc(var(--s) * .55); height: calc(var(--s) * .8); border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; background: radial-gradient(#fff6b0, #ff8a1e 60%, transparent); box-shadow: 0 0 10px 2px #ff6a1a; animation: len var(--d) var(--w) linear infinite; }
+#air.air-thuy i { border-radius: 50%; border: 1.5px solid #cdeeff; background: radial-gradient(circle at 32% 30%, #fff 0 12%, #7fd4ff55 45%, #3aa8ff22); animation: len calc(var(--d) * 1.5) var(--w) ease-in infinite; }
+#air.air-moc i { height: calc(var(--s) * .62); border-radius: 100% 0 100% 0; background: linear-gradient(135deg, #c8f56a, #2f9a3a); animation: roi calc(var(--d) * 1.7) var(--w) linear infinite; }
+#air.air-kim i { background: linear-gradient(#fff, #ffd24a); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: lap var(--d) var(--w) ease-in-out infinite; }
+#air.air-tho i { background: linear-gradient(145deg, #d9b98a, #7a5230 60%, #4a2f1c); clip-path: polygon(30% 4%, 78% 12%, 100% 55%, 70% 96%, 22% 88%, 0 45%); animation: noi var(--d) var(--w) ease-in-out infinite alternate; }
+@keyframes len { from { translate: 0 60px; opacity: 0; } 25% { opacity: 1; } to { translate: var(--x) -110px; opacity: 0; } }
+@keyframes roi { from { translate: 0 -70px; rotate: 0deg; opacity: 0; } 20% { opacity: .95; } to { translate: var(--x) 120px; rotate: 340deg; opacity: 0; } }
+@keyframes lap { 0%, 100% { scale: 0; opacity: 0; } 50% { scale: 1.25; opacity: 1; rotate: 45deg; } }
+@keyframes noi { from { translate: 0 12px; rotate: -14deg; } to { translate: var(--x) -16px; rotate: 18deg; } }
+#stage .nav { z-index: 6; }
+#stage #hint { z-index: 4; }
+@media (prefers-reduced-motion: reduce) { #turn *, #air i { animation: none !important; } }
+.face img.art, .cutin img.art, .foe-pick img.art { display: block; width: 100%; height: 100%; object-fit: contain; }
