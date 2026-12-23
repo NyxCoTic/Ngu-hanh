@@ -1,15 +1,19 @@
 /* Màn trận theo bộ giao diện "Đấu trường pha lê". Chỉ đổi cách hiển thị, luật nằm ở battle.js.
    #battle#battle để đè chắc lên các lớp cũ trong battle.css. */
-#battle#battle { max-width: 480px; height: 100dvh; min-height: 560px; gap: 4px; overflow: hidden; isolation: isolate; justify-content: space-between;
-  padding: max(6px, env(safe-area-inset-top)) 6px max(6px, env(safe-area-inset-bottom));
+#battle#battle { --side: max(6px, calc((100vw - 468px) / 2)); width: 100%; max-width: none; margin: 0; height: 100dvh; min-height: 560px; gap: 4px; overflow: hidden; isolation: isolate; justify-content: space-between;
+  padding: max(6px, env(safe-area-inset-top)) var(--side) max(6px, env(safe-area-inset-bottom));
   font-family: Arial, "Segoe UI", sans-serif;
   background: radial-gradient(ellipse at 50% 83%, #767bf1 0%, #203a8d 30%, transparent 54%), radial-gradient(ellipse at 40% 8%, #273778, #080d30 55%, #0a1338) !important; }
 /* cảnh hai bên: mỗi bên một lớp, làm mờ dần vào trong và ở trên dưới để không lộ mép ảnh */
-#battle#battle::before, #battle#battle::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: auto; width: 24%; height: auto; transform: none; z-index: -1; pointer-events: none;
-  background: var(--ui-blossom-top-left) left top / 70% auto no-repeat, var(--ui-blossom-bottom-left) left bottom / 62% auto no-repeat, var(--ui-landscape-left) left 62% / 100% auto no-repeat;
+#battle#battle::before, #battle#battle::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; right: auto; width: max(24%, calc(var(--side) + 90px)); height: auto; transform: none; z-index: -1; pointer-events: none;
+  background: var(--ui-landscape-left) center / cover no-repeat;
   -webkit-mask-image: linear-gradient(90deg, #000 15%, transparent 95%), linear-gradient(transparent 0, #000 0, #000 100%); mask-image: linear-gradient(90deg, #000 15%, transparent 95%); }
 #battle#battle::after { left: auto; right: 0; -webkit-mask-image: linear-gradient(270deg, #000 15%, transparent 95%); mask-image: linear-gradient(270deg, #000 15%, transparent 95%);
-  background: var(--ui-blossom-bottom-right) right bottom / 55% auto no-repeat, var(--ui-landscape-right) right 62% / 100% auto no-repeat; }
+  background: var(--ui-landscape-right) center / cover no-repeat; }
+
+/* có ảnh đấu trường theo hệ thì thay toàn bộ cảnh hai bên; phủ tối nhẹ cho chữ dễ đọc */
+#battle#battle.arena { background: linear-gradient(#05031a40, #05031a14 45%, #05031a59), var(--arena) center bottom / cover no-repeat #0a1338 !important; }
+#battle#battle.arena::before, #battle#battle.arena::after { display: none; }
 
 /* thanh trên */
 #battle#battle .bar-top { height: 36px; padding: 0 4px; }
@@ -57,13 +61,14 @@
 #battle#battle.duel .fighter > .mo { visibility: hidden; }
 
 /* đồng hồ tranh đoạt */
+#battle#battle #timer { position: absolute; left: 0; right: 0; bottom: 3px; z-index: 5; margin: 0; }
 #battle#battle.duel #timer { height: 26px; }
 #battle#battle.duel #timer span { line-height: 22px; font-size: 12.5px; white-space: nowrap; }
 
 /* bàn 7×7 trong khung vàng */
 #battle#battle .board-wrap { flex: none; width: min(100%, calc((100dvh - 360px) * 1.068)); max-width: none; min-width: 260px; aspect-ratio: 844 / 790; margin: 0 auto; padding: 0; border: 0; border-radius: 0; box-shadow: none;
   background: var(--ui-board-frame) center / 100% 100% no-repeat; }
-#battle#battle.duel .board-wrap { width: min(100%, calc((100dvh - 390px) * 1.068)); animation: none; filter: drop-shadow(0 0 8px #ff5a3c); }
+#battle#battle.duel .board-wrap { animation: none; filter: drop-shadow(0 0 8px #ff5a3c); }
 #battle#battle .board-wrap::before, #battle#battle .board-wrap::after { content: none; }
 #battle#battle #board { position: absolute; left: 7.7%; right: 7.1%; top: 6.7%; bottom: 4.4%; aspect-ratio: auto; border-radius: 5px; background: #141a44; }
 #battle#battle .tile { padding: 1px; background: transparent; }
@@ -109,7 +114,58 @@
 #battle#battle #chat #matchup { flex: none; padding: 0; font-size: 11px; font-weight: 800; opacity: 1; }
 #battle#battle #chat-log { padding: 0; font-size: 11px; }
 #battle#battle #chat-toggle { right: 5px; bottom: 5px; width: 31px; height: 31px; border: 1.5px solid #c6d7ff; border-radius: 50%; font-size: 15px; background: radial-gradient(ellipse at top, #3c5281, #131c47 75%); }
-#battle#battle #chat.open { position: absolute; left: 6px; right: 6px; bottom: max(6px, env(safe-area-inset-bottom)); height: 48%; padding: 8px; text-align: left; }
+#battle#battle #chat.open { position: absolute; left: var(--side); right: var(--side); bottom: max(6px, env(safe-area-inset-bottom)); height: 48%; padding: 8px; text-align: left; }
+
+/* thẻ bên phải đối xứng với thẻ bên trái */
+#battle#battle #f-foe { grid-template-columns: minmax(0, 1fr) 33%; }
+#battle#battle #f-foe > .face { grid-column: 2; }
+#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu) { grid-column: 1; }
+#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu) i { inset: 0 0 0 auto; }
+#battle#battle #f-foe > div:not(.face):not(.hp):not(.ar):not(.mp):not(.nu):not(.sockets):not(.mo) { flex-direction: row-reverse; padding: 0 0 0 50px; }
+#battle#battle #f-foe > .sockets { left: 5px; right: auto; }
+#battle#battle #f-foe .armor { left: auto; right: 3px; text-align: right; }
+#battle#battle #f-foe > .mo { flex-direction: row-reverse; }
+#battle#battle #f-foe > .mo i { margin-left: auto; }
+
+/* cảnh tung chiêu: tranh nhân vật lớn lao vào, dải màu theo hệ */
+.ultcut { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; animation: ultfade 1.5s both; font-family: Arial, "Segoe UI", sans-serif; }
+.ultcut::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, transparent 0, #05031acc 70%), #05031a99; }
+.ultcut .band { position: absolute; left: -10%; right: -10%; top: 31%; height: 36%; rotate: -7deg; overflow: hidden; border-block: 3px solid #fff; box-shadow: 0 0 30px 6px var(--e), inset 0 0 40px #0008;
+  background: linear-gradient(180deg, #120a2e, var(--e) 50%, #120a2e); animation: ultband .35s cubic-bezier(.2, .9, .2, 1) both; }
+.ultcut .band::before { content: ""; position: absolute; inset: 0 -100% 0 0; background: repeating-linear-gradient(180deg, transparent 0 11px, #ffffff55 11px 13px, transparent 13px 29px); -webkit-mask-image: repeating-linear-gradient(90deg, transparent 0, #000 90px, transparent 180px); mask-image: repeating-linear-gradient(90deg, transparent 0, #000 90px, transparent 180px); animation: ultspeed .35s linear infinite; }
+.ultcut img { position: absolute; bottom: 30%; height: min(52vh, 96vw); left: max(2%, calc(50% - 240px)); max-width: 96vw; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 18px var(--e)); animation: ultin 1.5s cubic-bezier(.15, .85, .25, 1) both; }
+.ultcut.foe img { left: auto; right: max(2%, calc(50% - 240px)); object-position: right bottom; --from: 70%; }
+.ultcut p { position: absolute; left: 0; right: 0; top: 66%; margin: 0; padding: 0 10px; text-align: center; color: #fff; animation: ultname 1.5s both; }
+.ultcut b { display: block; font-size: clamp(26px, 8.4vw, 50px); white-space: nowrap; font-weight: 900; font-style: italic; line-height: 1.1; -webkit-text-stroke: 7px #14082c; paint-order: stroke fill; text-shadow: 0 0 22px var(--e); }
+.ultcut small { display: inline-block; margin-top: 6px; padding: 2px 14px; border-radius: 20px; background: #14082ccc; border: 1px solid var(--e); font-size: 14px; font-weight: 700; }
+.ultcut.mini img { height: min(40vh, 72vw); bottom: 33%; }
+.ultcut.mini .band { top: 40%; height: 22%; }
+.ultcut.mini b { font-size: clamp(24px, 7.5vw, 38px); }
+.ultflash { position: fixed; inset: 0; z-index: 7; pointer-events: none; background: radial-gradient(circle, #fff 0, var(--e) 45%, transparent 80%); mix-blend-mode: screen; animation: ultflash .6s ease-out both; }
+@keyframes ultfade { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ultband { from { scale: 1 0; } }
+@keyframes ultspeed { to { translate: -180px 0; } }
+@keyframes ultin { 0% { translate: var(--from, -70%) 0; opacity: 0; } 22% { translate: 0 0; opacity: 1; scale: 1.06; } 80% { translate: 0 0; scale: 1; } 100% { translate: 0 -4%; scale: 1.1; } }
+@keyframes ultname { 0%, 14% { scale: 2.4; opacity: 0; } 28% { scale: .92; opacity: 1; } 36%, 100% { scale: 1; opacity: 1; } }
+@keyframes ultflash { from { opacity: .45; } to { opacity: 0; } }
+
+/* ảnh hiệu ứng chiêu: nền đen nên trộn kiểu screen là chỉ còn ánh sáng */
+.ultfx { position: fixed; z-index: 7; pointer-events: none; mix-blend-mode: screen; }
+.ultdim { position: fixed; inset: 0; z-index: 6; pointer-events: none; background: #05031ab8; animation: ultfade 1.4s both; }
+.ultfx img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ultfx .main { animation: 1.4s cubic-bezier(.2, .8, .3, 1) both; }
+.ultfx .burst { opacity: 0; -webkit-mask-image: radial-gradient(closest-side, #000 35%, transparent 92%); mask-image: radial-gradient(closest-side, #000 35%, transparent 92%); animation: fxburst .34s .38s ease-out; }
+.ultfx.kim .main { transform-origin: 50% 0; animation-name: fx-bolt; }
+.ultfx.moc .main { transform-origin: 50% 100%; animation-name: fx-grow; }
+.ultfx.thuy .main { transform-origin: 50% 90%; animation-name: fx-whirl; }
+.ultfx.hoa .main { animation-name: fx-meteor; }
+.ultfx.tho .main { transform-origin: 50% 100%; animation-name: fx-rise; }
+@keyframes fx-bolt { 0% { scale: .5 0; opacity: 0; } 22% { scale: 1.15 1.05; opacity: 1; } 30% { opacity: .35; } 38% { opacity: 1; scale: .95 1; } 48% { opacity: .5; } 56%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: .7 1.1; } }
+@keyframes fx-grow { 0% { scale: .6 0; opacity: 0; } 35% { scale: 1.1; opacity: 1; } 50%, 75% { scale: 1; opacity: 1; } 100% { scale: 1.12; opacity: 0; } }
+@keyframes fx-whirl { 0% { scale: .2; opacity: 0; rotate: -20deg; translate: -40% 0; } 30% { scale: 1.1; opacity: 1; rotate: 8deg; translate: 0 0; } 45% { rotate: -7deg; } 60% { rotate: 6deg; } 75% { rotate: -4deg; opacity: 1; } 100% { scale: 1.25; opacity: 0; translate: 30% 0; } }
+@keyframes fx-meteor { 0% { translate: -55% -75%; scale: .6; opacity: 0; } 30% { translate: 0 0; scale: 1.1; opacity: 1; } 70% { translate: 3% 4%; scale: 1.05; opacity: 1; } 100% { translate: 8% 10%; scale: 1.2; opacity: 0; } }
+@keyframes fx-rise { 0% { translate: 0 45%; scale: .7 .3; opacity: 0; } 30% { translate: 0 -4%; scale: 1.12; opacity: 1; } 42%, 75% { translate: 0 0; scale: 1; opacity: 1; } 100% { translate: 0 6%; opacity: 0; } }
+@keyframes fxburst { 0% { opacity: 0; scale: .3; } 35% { opacity: .65; } 100% { opacity: 0; scale: 1.15; rotate: 20deg; } }
 
 /* màn cao: phóng to nút kỹ năng và khung người chơi cho đầy màn */
 @media (min-height: 780px) {
@@ -124,7 +180,6 @@
 @media (max-height: 700px) {
   #battle#battle .casts { --orb: 46px; --big: 58px; padding: 2px 8px 3px; }
   #battle#battle .board-wrap { width: min(100%, calc((100dvh - 340px) * 1.068)); }
-  #battle#battle.duel .board-wrap { width: min(100%, calc((100dvh - 370px) * 1.068)); }
 }
 
 /* đang bị dẫn sâu: khung đỏ nhịp */

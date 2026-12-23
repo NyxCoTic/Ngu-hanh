@@ -149,13 +149,34 @@
     gem: () => [660, 880, 1320].forEach((f, i) => tone(f, f, 0.14, 'sine', 0.12, i * 0.07)),
     cast: () => { tone(200, 900, 0.45, 'sawtooth', 0.09); tone(300, 1350, 0.45, 'triangle', 0.08); },
   };
-  function cutin(picture, title, note, color) {
-    const el = document.createElement('div');
-    el.className = 'cutin';
-    el.style.setProperty('--e', color);
-    el.innerHTML = `<div><span class="face">${picture}</span><p><b>${title}</b><small>${note}</small></p></div>`;
+  function cutin(side, title, note, mini = false) {
+    const u = G[side], el = document.createElement('div'), src = window.FXIMG?.[`pose-${u.id}`] ?? (typeof NVSRC === 'function' ? NVSRC(`${u.id}-0`) : `nv/${u.id}-0.webp`);
+    el.className = `ultcut${side === G.my ? '' : ' foe'}${mini ? ' mini' : ''}`;
+    el.style.setProperty('--e', byId(u.id).color);
+    el.innerHTML = `<div class="band"></div><img src="${src}" alt=""><p><b>${title}</b><small>${note}</small></p>`;
     view.appendChild(el);
     setTimeout(() => el.remove(), 1500);
+  }
+  // ảnh hiệu ứng của hệ, nổ ngay trên bàn chơi
+  function strikeArt(id, full) {
+    const r = wrap.getBoundingClientRect(), size = r.width * (full ? 1.25 : 0.85);
+    const el = document.createElement('div');
+    el.className = `ultfx ${id}`;
+    el.style.cssText = `left:${r.left + r.width / 2 - size / 2}px;top:${r.top + r.height / 2 - size / 2}px;width:${size}px;height:${size}px`;
+    el.innerHTML = `<img class="main" src="${window.FXIMG[`fx-${id}`]}" alt=""><img class="burst" src="${window.FXIMG['fx-burst']}" alt="">`;
+    const dim = document.createElement('div');
+    dim.className = 'ultdim';
+    view.append(dim, el);
+    setTimeout(() => { el.remove(); dim.remove(); }, 1500);
+    setTimeout(() => FX.quake(wrap, full ? 16 : 9), 420);
+  }
+  // chớp sáng màu hệ lúc chiêu nổ
+  function flash(color) {
+    const el = document.createElement('div');
+    el.className = 'ultflash';
+    el.style.setProperty('--e', color);
+    view.appendChild(el);
+    setTimeout(() => el.remove(), 600);
   }
   function pop(cls, text, css, parent, ms) {
     const el = document.createElement('div');
@@ -691,24 +712,26 @@
     const u = G[side], v = G[foeOf(side)], round = G.round, h = HERO[u.id];
     const full = u.nu >= TUNE.nuFull;
     G.busy = true; u.nu = 0; hud();
-    cutin(face(u.id), `${h.icon} ${h.ult}${full ? '' : ' (non)'}`, u.name, byId(u.id).color);
+    cutin(side, `${h.icon} ${h.ult}`, full ? u.name : `${u.name} · bản non`);
     SFX.cast();
     feel(side, 'angry', 1600);
     say(`${u.name} tung ${h.ult}${full ? ' với toàn bộ nộ!' : ' khi mới tích một nửa.'}`);
     await sleep(1350);
     if (round !== G.round) return;
     G.origin = null;
-    if (G.speed && full) FX.ult(u.id, wrap);
-    await sleep(full ? 800 : 200);
+    if (G.speed && window.FXIMG) strikeArt(u.id, full);
+    else if (G.speed && full) FX.ult(u.id, wrap);
+    await sleep(window.FXIMG ? 620 : full ? 800 : 200);
     if (round !== G.round) return;
     SFX.boom();
+    if (G.speed) flash(byId(u.id).color);
     let amount = Math.round(v.max * (full ? TUNE.ultFull : TUNE.ultHalf));
     const caught = v.guard, dodged = resist(v);
     if (dodged) say(`${v.name} miễn kháng, né trọn chiêu!`);
     else if (caught) {
       v.guard = false;
       const back = Math.round(amount * TUNE.guardBack);
-      cutin(face(v.id), '🛡️ ĐÓN TRÚNG!', `${v.name} đã đoán ra`, '#ffffff');
+      cutin(foeOf(side), '🛡️ ĐÓN TRÚNG!', `${v.name} đã đoán ra`, true);
       say(`${v.name} đón trúng chiêu: giảm mạnh sát thương và dội ngược!`);
       SFX.gem();
       await sleep(900);
@@ -731,7 +754,7 @@
   async function castSkill(side) {
     const u = G[side], v = G[foeOf(side)], s = SKILLS[u.id], round = G.round;
     G.busy = true; u.mana -= s.cost; hud();
-    cutin(face(u.id), `${s.icon} ${s.name}`, u.name, byId(u.id).color);
+    cutin(side, `${s.icon} ${s.name}`, u.name, true);
     SFX.cast();
     say(`${u.name} dùng ${s.name}: ${s.desc}.`);
     await sleep(900);
@@ -1143,6 +1166,10 @@
     document.body.classList.add('fighting');
     view.classList.remove('duel');
     view.hidden = false;
+    // đấu trường theo hệ của người đang xem
+    const arena = window.BGIMG?.[G[G.my].id];
+    view.classList.toggle('arena', !!arena);
+    if (arena) view.style.setProperty('--arena', `url("${arena}")`);
     fighter('me');
     fighter('foe');
     fx.innerHTML = '';
