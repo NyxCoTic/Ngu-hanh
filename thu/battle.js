@@ -6,7 +6,7 @@
 
   // Mọi con số cân bằng nằm ở đây để dò bằng cách cho máy tự đấu.
   const TUNE = {
-    hp: { kim: 280, moc: 446, thuy: 286, hoa: 414, tho: 232 },
+    hp: { kim: 280, moc: 446, thuy: 274, hoa: 422, tho: 232 },
     swordShare: 0.22,           // tỉ lệ đá kiếm
     sword: 8,                   // sát thương mỗi viên kiếm
     armor: 3, heal: 3, mana: 1, fury: 3, grow: 3, // lợi ích mỗi viên màu (đúng hệ mình thì gấp đôi)
@@ -17,7 +17,7 @@
     ultScale: { thuy: 0.75 },  // Thủy quét đúng chỗ mình chọn nên đòn gốc nhẹ hơn
     // vùng phá đá [bản non, bản đầy nộ]: Hỏa/Kim là số cụm 2x2, Mộc là số ô lẻ, Thổ là bán kính² hình tròn, Thủy là số đường quét
     area: { kim: [2, 3], moc: [8, 16], thuy: [1, 2], hoa: [2, 4], tho: [2, 4] }, aimMs: 6000,
-    guardCost: 5, guardCut: 0.3, guardBack: 0.3,
+    guardCost: 5, guardCut: 0.4, guardBack: 0.25, // khiên: còn chịu 40%, dội 25% phần đã chặn
     escalate: 26,
     momFull: 60, momHurt: 80, rageGap: 0.2, rageHit: 2.5, haulPart: 0.5, haulCap: 24, duelHit: 1, duelCap: 0.2, // Khí thế và tranh đoạt
     secondHp: 0.04, secondMana: 2,
@@ -695,8 +695,8 @@
     await sleep(500);
     if (round !== G.round) return;
     if (ready(side, 'ult') && wantsUlt(side)) { await castUlt(side, aiAim(side)); if (round !== G.round || dead()) return; ensureMove(); }
-    // đón chiêu: chỉ dựa vào hào quang như người chơi, không biết chính xác nộ
-    if (ready(side, 'guard') && aura(v) === 2 && Math.random() < lv.guard) doGuard(side);
+    // dựng khiên khi đối thủ sắp đánh mạnh
+    if (ready(side, 'guard') && (v.nu >= TUNE.nuHalf || v.double || angry(foeOf(side))) && Math.random() < lv.guard) doGuard(side);
     // máy hệ Thủy chờ nhiều mana mới bắn, trừ khi bắn là kết liễu
     const hold = u.el === 'thuy' && u.mana < 9 && v.hp > u.mana * TUNE.arrow && Math.random() < 0.85;
     if (ready(side, 'skill') && !hold && Math.random() < lv.skill) {
@@ -717,6 +717,7 @@
     const u = G[side], v = G[foeOf(side)];
     const kill = v.hp <= v.max * TUNE.ultHalf * (TUNE.ultScale[u.id] ?? 1);
     if (kill) return true;
+    if (v.guard) return false;
     if (u.nu >= TUNE.nuFull) return Math.random() < 0.75;
     return G.style[side] === 'kiem' ? Math.random() < 0.6 : Math.random() < 0.08;
   }
@@ -751,7 +752,7 @@
           FX.words(['NGON!', 'TUYỆT!', 'ĐỈNH!', 'SIÊU CẤP!', 'BÙNG NỔ!'][Math.min(4, combo - 1)], p.x, p.y - p.h * 0.3, '#ffd23f', Math.min(46, 30 + combo * 4));
         }
       }
-      strike(side, clear, combo, runs.some(run => run.length >= 5 && run[0].t === 'kiem'));
+      strike(side, clear, combo, runs.some(run => run.length >= 5 && run[0].t === 'kiem'), runs.some(run => run.length >= 4 && run[0].t === 'kiem'));
       prize?.();
       await drop(clear, 'gone');
       if (round !== G.round || G.me.hp <= 0 || G.foe.hp <= 0) break;
@@ -810,7 +811,7 @@
     G.origin = null;
     hurt(G[side], TUNE.mineHit * n, ' 🔥', true);
   }
-  function strike(side, cells, combo, crit) {
+  function strike(side, cells, combo, crit, breaker) {
     if (!G.duel) trap(side, cells);
     const u = G[side], v = G[foeOf(side)];
     const count = {};
@@ -827,6 +828,11 @@
       if (beats(u.el, v.el)) amount *= 1 + TUNE.counter;
       if (angry(side)) amount *= TUNE.rageHit;
       // xuyên giáp chờ từ lượt trước được dùng ở nhát này
+      if (breaker && v.guard) {
+        v.guard = false;
+        banner('💥 PHÁ KHIÊN!', '#ff9a4a');
+        say(`${u.name} ghép 4 kiếm phá khiên của ${v.name}.`);
+      }
       const pierce = u.pierceReady && u.pierceTurn < G.clock;
       if (pierce) u.pierceReady = false;
       let tag = crit ? ' CHÍ MẠNG!' : '';
@@ -907,7 +913,15 @@
     const u = G[side], v = G[foeOf(side)];
     if (amount <= 0) return 0;
     const before = v.hp;
+    // khiên chặn phần lớn đòn (trừ cú chém tranh đoạt) rồi dội lại một phần đã chặn
+    let blocked = 0;
+    if (v.guard && !G.judging) {
+      blocked = amount - Math.round(amount * TUNE.guardCut);
+      amount -= blocked;
+      tag += ' 🛡️';
+    }
     hurt(v, amount, tag, pierce, edge);
+    if (blocked) hurt(u, Math.round(blocked * TUNE.guardBack), ' dội!');
     let back = power(v, 'reflect', 0.6);
     if (back) proc(v, 'reflect');
     if (v.wall) back += 0.4;
@@ -1087,7 +1101,8 @@
     const u = G[side];
     u.mana -= TUNE.guardCost;
     u.guard = true;
-    if (side === G.my && !G.watch) say('🛡️ Bạn đã thủ thế. Đối thủ không biết. Nếu họ tung chiêu trước lượt sau của bạn thì bạn đón trúng.');
+    banner('🛡️ DỰNG KHIÊN!', '#8fd2ff');
+    say(`🛡️ ${u.name} dựng khiên tới lượt sau: mọi đòn đánh vào chỉ còn ${TUNE.guardCut * 100}%. Ghép 4 kiếm trở lên thì phá được.`);
     hud();
   }
   async function castUlt(side, at) {
@@ -1130,15 +1145,12 @@
     const caught = v.guard, dodged = resist(v);
     if (dodged) say(`${v.name} miễn kháng, né trọn chiêu!`);
     else if (caught) {
-      v.guard = false;
-      const back = Math.round(amount * TUNE.guardBack);
-      cutin(foeOf(side), '🛡️ ĐÓN TRÚNG!', `${v.name} đã đoán ra`, true);
-      say(`${v.name} đón trúng chiêu: giảm mạnh sát thương và dội ngược!`);
+      cutin(foeOf(side), '🛡️ KHIÊN ĐỠ!', v.name, true);
+      say(`Khiên của ${v.name} đỡ tuyệt chiêu: chặn phần lớn sát thương và mọi hiệu ứng kèm theo.`);
       SFX.gem();
       await sleep(900);
       if (round !== G.round) return;
-      attack(side, Math.round(amount * TUNE.guardCut));
-      hurt(u, back, ' dội!');
+      attack(side, amount);
     } else {
       attack(side, amount, { pierce: full && u.id === 'kim' });
       if (full) {
@@ -1371,10 +1383,9 @@
       }
       level('.ar', u.armor / TUNE.armorCap);
       ar.querySelector('span').textContent = `${u.armor}/${TUNE.armorCap}`;
-      // mana đối thủ cũng giấu, nếu không nhìn thanh tụt là biết họ vừa thủ
-      level('.mp', open ? u.mana / manaCap(u) : 0);
+      level('.mp', u.mana / manaCap(u));
       const mp = box.querySelector('.mp');
-      (mp.querySelector('span') || mp.appendChild(document.createElement('span'))).textContent = open ? `${u.mana}/${manaCap(u)}` : '?';
+      (mp.querySelector('span') || mp.appendChild(document.createElement('span'))).textContent = `${u.mana}/${manaCap(u)}`;
       const nu = box.querySelector('.nu');
       nu.className = 'nu ' + (u.nu >= TUNE.nuFull ? 'full' : u.nu >= TUNE.nuHalf ? 'half' : '');
       level('.nu', u.nu / TUNE.nuFull);
@@ -1399,7 +1410,7 @@
         say(`${u.name} nổi giận: kiếm đánh mạnh gấp ${TUNE.rageHit} cho tới khi gỡ lại.`);
       }
       box.classList.toggle('rage', mad);
-      box.querySelector('.armor').textContent = [mad && '😡', u.fury && `🔥${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.pierceReady && '🗡️', u.sealed && '🔒', u.guard && side === G.my && !G.watch && '✋'].filter(Boolean).join(' ');
+      box.querySelector('.armor').textContent = [mad && '😡', u.fury && `🔥${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.pierceReady && '🗡️', u.sealed && '🔒', u.guard && '✋'].filter(Boolean).join(' ');
       box.classList.toggle('dazed', !!u.daze);
       box.classList.toggle('tired', u.tired === 1);
       box.classList.toggle('bound', !!u.bound);
@@ -1407,6 +1418,7 @@
       box.classList.toggle('doubled', !!u.double);
       box.classList.toggle('turn', !G.duel && !G.over && G.turn === side);
       box.classList.toggle('guard', !!u.wall);
+      box.classList.toggle('shielded', !!u.guard);
       const row = box.querySelector('.sockets'), key = u.sockets.map(g => g.kind + g.level + g.sealed).join();
       if (row.dataset.key !== key) {
         row.dataset.key = key;
@@ -1440,7 +1452,7 @@
     button('#skill', me.el, s.name, me.sealed ? '🔒 bị phong' : me.el === 'thuy' && me.mana >= s.cost ? `đốt ${Math.min(me.mana, TUNE.arrowMax)} = ${Math.min(me.mana, TUNE.arrowMax) * TUNE.arrow}` : `mana ${Math.min(me.mana, s.cost)}/${s.cost}`, me.mana / s.cost, ready(G.my, 'skill'));
     $('#ult').style.setProperty('--half', TUNE.nuHalf / TUNE.nuFull);
     button('#ult', 'ult-' + me.el, me.nu >= TUNE.nuFull ? h.ult : 'Tung chiêu', me.nu >= TUNE.nuFull ? 'đầy nộ' : me.nu >= TUNE.nuHalf ? 'bản non' : `cần ${TUNE.nuHalf} nộ`, me.nu / TUNE.nuFull, ready(G.my, 'ult'));
-    button('#guard', 'guard', me.guard ? 'Đang thủ' : 'Đón chiêu', `mana ${Math.min(me.mana, TUNE.guardCost)}/${TUNE.guardCost}`, me.mana / TUNE.guardCost, ready(G.my, 'guard'));
+    button('#guard', 'guard', me.guard ? 'Có khiên' : 'Dựng khiên', `mana ${Math.min(me.mana, TUNE.guardCost)}/${TUNE.guardCost}`, me.mana / TUNE.guardCost, ready(G.my, 'guard'));
     $('#matchup').textContent = `⚔️ đánh · ${byId(me.el).element} tích nộ` + (beatsColor(foe) ? ` · ${beatsColor(foe)} khoá địch` : '');
   }
   const beatsColor = foe => HEROES.find(x => x.beats === foe.el)?.element;
@@ -1488,7 +1500,7 @@
       ['Chiêu', `<h3>Ba nút chiêu</h3>
         <ul><li><b>Chiêu nhỏ</b> (trái): tốn mana.</li>
           <li><b>Tuyệt chiêu</b> (giữa): ${TUNE.nuHalf} nộ tung bản nhỏ (${TUNE.ultHalf * 100}% máu), ${TUNE.nuFull} nộ tung bản lớn (${TUNE.ultFull * 100}% máu). Chiêu còn phá một vùng đá: mỗi viên kiếm trong vùng cộng ${TUNE.sword} sát thương, đá màu vẫn cho lợi ích. Xem từng hệ ở tab Tướng.</li>
-          <li><b>Đón chiêu</b> (phải, ${TUNE.guardCost} mana): bấm kín. Đối thủ tung chiêu trước lượt sau của bạn thì bạn chỉ chịu ${TUNE.guardCut * 100}% và dội lại.</li></ul>
+          <li><b>Dựng khiên</b> (phải, ${TUNE.guardCost} mana): cả hai cùng thấy. Tới lượt sau của bạn, mọi đòn đánh vào bạn chỉ còn ${TUNE.guardCut * 100}%, ${TUNE.guardBack * 100}% phần đã chặn dội lại, và tuyệt chiêu mất hiệu ứng kèm theo. Đối thủ ghép 4 kiếm trở lên thì phá khiên.</li></ul>
         <h3>Tranh đoạt</h3>
         <p>Thanh <b>Khí thế</b> (${TUNE.momFull}) đầy, bị đánh càng đau nạp càng nhanh, thì hai bên cùng ghép 10 giây. Ai nhiều kiếm hơn chém phần chênh (tối đa ${TUNE.duelCap * 100}% máu). Đá màu được hưởng ${TUNE.haulPart * 100}%. Lúc này không dùng được chiêu.</p>`],
       ['Khắc hệ', `<h3>Khắc hệ</h3>
@@ -1501,7 +1513,7 @@
       ['Ký hiệu', `<h3>Ngọc khảm</h3>
         <p>Nổ ngẫu nhiên khi đánh kiếm: 🧲 hút giáp, 💥 gấp đôi, 🗡️ lượt kiếm sau đánh thẳng máu, 🔒 khoá chiêu nhỏ. Nổ xong nghỉ 3 lượt. 🛡️ chặn hiệu ứng, 🔁 dội đòn.</p>
         <h3>Trên thẻ</h3>
-        <p>Thanh vàng 🛡 là giáp · 🔥 lửa cho nhát kiếm sau · ♨️ đang cháy · 🚫 không hồi máu được · ✋ đang thủ.</p>
+        <p>Thanh vàng 🛡 là giáp · 🔥 lửa cho nhát kiếm sau · ♨️ đang cháy · 🚫 không hồi máu được · ✋ đang có khiên.</p>
         <h3>Trạng thái xấu</h3>
         <p>😵 choáng: không dùng được chiêu · 🥱 vừa tung chiêu: lượt sau kiếm yếu đi · 🌿 trói: mất lượt.</p>`],
       ['Tướng', `<div class="pick">${HEROES.map(h => `<button type="button" data-hero="${h.id}" style="--e:${h.color}" aria-label="${h.name}">${face(h.id)}</button>`).join('')}</div>

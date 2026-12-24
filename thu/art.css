@@ -347,3 +347,7 @@ body main .menubar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important
 #battle#battle#battle .tile i, #battle#battle#battle .tile u { position: absolute; z-index: 1; font: 900 clamp(9px, 3.2cqw, 15px)/1.25 system-ui, sans-serif; font-style: normal; text-decoration: none; min-width: 1.25em; text-align: center; border-radius: 999px; background: #150e3cee; color: #fff; pointer-events: none; }
 #battle#battle#battle .tile i { left: -1px; top: -1px; }
 #battle#battle#battle .tile u { right: -1px; bottom: -1px; border: 1px solid #ffd23f; }
+
+/* khiên đang dựng: viền xanh quanh mặt, cả hai bên cùng thấy */
+#battle#battle#battle .fighter.shielded .face { box-shadow: 0 0 0 3px #8fd2ff, 0 0 16px 5px #3aa8ffcc; border-radius: 14px; }
+#battle#battle#battle .fighter.shielded .face::after { content: "🛡️"; position: absolute; right: -6px; bottom: -6px; z-index: 6; font-size: 20px; line-height: 1; filter: drop-shadow(0 0 3px #000); }
