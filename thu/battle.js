@@ -1189,6 +1189,10 @@
     el.style.top = r.bottom + 8 + 'px';
     el.innerHTML = `<i></i><img src="${src}" alt=""><b>${title}</b>`;
     view.appendChild(el);
+    // tạm làm mờ dòng chat bên dưới để tên chiêu không đè lên chữ
+    view.classList.add('casting');
+    clearTimeout(view.castT);
+    view.castT = setTimeout(() => view.classList.remove('casting'), 2000);
     setTimeout(() => el.remove(), 2100);
     return el;
   }
