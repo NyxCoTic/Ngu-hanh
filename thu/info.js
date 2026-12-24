@@ -68,7 +68,7 @@
     const row = (art, name, cost, text) => `<div class="move"><i style="background-image:var(--${art})"></i><p><b>${name}</b><em>${cost}</em><small>${text}</small></p></div>`;
     moves.innerHTML = row(`a-e-${id}`, 'Nội tại', 'luôn bật', B.PASSIVE[id])
       + row(`s-${id}-skill`, s.name, `${s.cost} mana`, s.desc)
-      + row(`s-${id}-ult`, h.ult, `${t.nuFull} nộ`, `Lấy ${Math.round(t.ultFull * 100)}% máu, ${h.extra}. Đủ ${t.nuHalf} nộ tung được bản non ${Math.round(t.ultHalf * 100)}% máu.`)
+      + row(`s-${id}-ult`, h.ult, `${t.nuFull} nộ`, `Lấy ${Math.round(t.ultFull * (t.ultScale[id] ?? 1) * 100)}% máu, ${h.extra}. Đủ ${t.nuHalf} nộ tung được bản non ${Math.round(t.ultHalf * (t.ultScale[id] ?? 1) * 100)}% máu.`)
       + row(`s-${id}-guard`, 'Đón chiêu', `${t.guardCost} mana`, `Đoán đúng lúc địch tung chiêu thì chỉ chịu ${Math.round(t.guardCut * 100)}% và dội lại.`);
   }
 
@@ -122,7 +122,7 @@
     moves = [
       { art: `a-e-${id}`, label: 'Nội tại', name: passive[0], cost: 'luôn bật', text: passive.slice(1).join(': ') },
       { art: `s-${id}-skill`, label: sk.name, name: sk.name, cost: `${sk.cost} mana`, text: sk.desc },
-      { art: `s-${id}-ult`, label: ult.ult, name: ult.ult, cost: `${t.nuFull} nộ`, text: `lấy ${Math.round(t.ultFull * 100)}% máu, ${ult.extra}; đủ ${t.nuHalf} nộ tung được bản non ${Math.round(t.ultHalf * 100)}% máu` },
+      { art: `s-${id}-ult`, label: ult.ult, name: ult.ult, cost: `${t.nuFull} nộ`, text: `lấy ${Math.round(t.ultFull * (t.ultScale[id] ?? 1) * 100)}% máu, ${ult.extra}; đủ ${t.nuHalf} nộ tung được bản non ${Math.round(t.ultHalf * (t.ultScale[id] ?? 1) * 100)}% máu` },
       { art: `s-${id}-guard`, label: 'Đón chiêu', name: 'Đón chiêu', cost: `${t.guardCost} mana`, text: `đoán đúng lúc địch tung chiêu thì chỉ chịu ${Math.round(t.guardCut * 100)}% và dội lại` },
     ];
     bio = h.bio;

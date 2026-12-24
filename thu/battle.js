@@ -6,7 +6,7 @@
 
   // Mọi con số cân bằng nằm ở đây để dò bằng cách cho máy tự đấu.
   const TUNE = {
-    hp: { kim: 300, moc: 420, thuy: 278, hoa: 400, tho: 232 },
+    hp: { kim: 280, moc: 446, thuy: 286, hoa: 414, tho: 232 },
     swordShare: 0.22,           // tỉ lệ đá kiếm
     sword: 8,                   // sát thương mỗi viên kiếm
     armor: 3, heal: 3, mana: 1, fury: 3, grow: 3, // lợi ích mỗi viên màu (đúng hệ mình thì gấp đôi)
@@ -14,6 +14,7 @@
     armorCap: 60, manaCap: 12, furyCap: 30, growCap: 90,
     nuHalf: 9, nuFull: 16,      // nộ cần để tung chiêu yếu / mạnh
     ultHalf: 0.14, ultFull: 0.34,// phần máu tối đa mà chiêu lấy đi (chưa kể đá kiếm trong vùng phá)
+    ultScale: { thuy: 0.75 },  // Thủy quét đúng chỗ mình chọn nên đòn gốc nhẹ hơn
     // vùng phá đá [bản non, bản đầy nộ]: Hỏa/Kim là số cụm 2x2, Mộc là số ô lẻ, Thổ là bán kính² hình tròn, Thủy là số đường quét
     area: { kim: [2, 3], moc: [8, 16], thuy: [1, 2], hoa: [2, 4], tho: [2, 4] }, aimMs: 6000,
     guardCost: 5, guardCut: 0.3, guardBack: 0.3,
@@ -28,6 +29,11 @@
   };
 
   // Lợi ích của từng màu và thế mạnh mà nó khoá được khi khắc hệ đối thủ.
+  // chiêu phụ biến đổi bàn đá (không nổ): số viên mỗi hệ, máu mất khi giẫm lửa
+  Object.assign(TUNE, { forge: 3, grove: 4, wash: 1, mines: 4, mineHit: 8, rocks: 4 });
+  // rương báu: hiện từ lượt `chestFirst`, khoá 1 lượt rồi mở được trong `chestTurns` lượt
+  Object.assign(TUNE, { chestFirst: 4, chestEvery: 5, chestTurns: 3, chestHeal: 0.15, chestRage: 8, chestHit: 0.1 });
+  const PRIZE = { mau: { icon: '❤️', name: 'hồi máu' }, no: { icon: '⚡', name: 'đầy mana và thêm nộ' }, don: { icon: '💥', name: 'giáng một đòn' } };
   const COLOR = {
     kim: { gain: 'giáp', lock: 'chặn hồi máu' },
     moc: { gain: 'hồi máu', lock: 'hút bớt máu tối đa' },
@@ -38,7 +44,7 @@
   const HERO = {
     kim: { ult: 'Thiên Lôi Phạt', icon: '⚡', extra: 'đánh xuyên giáp', zone: 'sét đánh ngẫu nhiên các cụm 4 ô' },
     moc: { ult: 'Vạn Mộc Giảo Sát', icon: '🌳', extra: 'trói đối thủ mất lượt', zone: 'rễ cây nổ ngẫu nhiên từng ô lẻ' },
-    thuy: { ult: 'Cuồng Phong Trận', icon: '🌪️', extra: 'cuốn sạch mana đối thủ', zone: 'gió lốc quét ngang, dọc hoặc chéo theo hướng bạn kéo', aim: true },
+    thuy: { ult: 'Cuồng Phong Trận', icon: '🌪️', extra: 'cuốn sạch mana đối thủ', zone: 'gió lốc quét ngang, dọc hoặc chéo theo hướng bạn kéo (đòn gốc bằng 75%)', aim: true },
     hoa: { ult: 'Mưa Thiên Thạch', icon: '☄️', extra: 'thiêu cháy thêm 3 lượt', zone: 'thiên thạch rơi ngẫu nhiên, mỗi viên 4 ô' },
     tho: { ult: 'Thái Sơn Áp Đỉnh', icon: '⛰️', extra: 'làm đối thủ choáng', zone: 'núi đá đè một vùng tròn ở vị trí bạn chọn', aim: true },
   };
@@ -51,11 +57,11 @@
     tho: 'Địa Giáp: vào trận có sẵn giáp, giáp mòn chậm một nửa',
   };
   const SKILLS = {
-    kim: { name: 'Ảnh Kiếm', icon: '⚔️', cost: 6, desc: 'nhát kiếm kế tiếp gấp đôi' },
-    moc: { name: 'Dây Leo Trói', icon: '🌿', cost: 10, desc: 'trói đối thủ, họ mất lượt kế' },
-    thuy: { name: 'Thủy Tiễn', icon: '💧', cost: 5, desc: 'đốt tới 12 mana, mỗi mana gây 2 sát thương, hút thêm 3 mana địch' },
-    hoa: { name: 'Thiêu Đốt', icon: '🔥', cost: 6, desc: 'đối thủ cháy 8 máu mỗi lượt, trong 3 lượt' },
-    tho: { name: 'Kim Cang Thể', icon: '🗿', cost: 6, desc: '+25 giáp và dội lại 40% sát thương trong 3 lượt' },
+    kim: { name: 'Ảnh Kiếm', icon: '⚔️', cost: 6, desc: 'nhát kiếm kế tiếp gấp đôi, rèn 3 viên đá thành kiếm' },
+    moc: { name: 'Dây Leo Trói', icon: '🌿', cost: 10, desc: 'trói đối thủ, họ mất lượt kế; mọc thêm 4 đá lá' },
+    thuy: { name: 'Thủy Tiễn', icon: '💧', cost: 5, desc: 'đốt tới 12 mana, mỗi mana gây 2 sát thương, hút thêm 3 mana địch; cuốn 1 đá hệ địch thành đá nước' },
+    hoa: { name: 'Thiêu Đốt', icon: '🔥', cost: 6, desc: 'đối thủ cháy 8 máu mỗi lượt, trong 3 lượt; gài lửa 4 viên, họ ghép trúng mất 8 máu mỗi viên' },
+    tho: { name: 'Kim Cang Thể', icon: '🗿', cost: 6, desc: '+25 giáp và dội lại 40% sát thương trong 3 lượt; hoá đá 4 viên, đối thủ không đổi chỗ được trong 1 lượt' },
   };
 
   // smart: chọn nước tốt · skill: dùng tiểu chiêu · guard: biết đón chiêu · duel: điểm mỗi giây khi tranh đoạt
@@ -251,12 +257,70 @@
   const STONE = { kiem: 'sword', kim: 'light', moc: 'leaf', thuy: 'water', hoa: 'heart', tho: 'earth' };
   const uiSrc = name => window.UI?.[name] ?? `ui/${name}.${name.startsWith('ic-') ? 'svg' : 'webp'}`;
   const art = name => `<img src="${uiSrc(name)}" alt="" draggable="false">`;
-  const nameOf = t => t === 'kiem' ? 'Kiếm' : byId(t).stone;
-  const colorOf = t => t === 'kiem' ? '#dfe8ff' : byId(t).color;
+  const nameOf = t => t === 'kiem' ? 'Kiếm' : t === 'ruong' ? 'Rương báu' : byId(t).stone;
+  const colorOf = t => t === 'kiem' ? '#dfe8ff' : t === 'ruong' ? '#ffd23f' : byId(t).color;
   function paint(x) {
     x.el.className = 'tile';
-    x.el.innerHTML = art('gem-' + STONE[x.t]);
+    x.el.innerHTML = x.t === 'ruong'
+      ? `<b class="box">🎁</b><i>${PRIZE[x.prize].icon}</i><u>${x.left > TUNE.chestTurns ? '🔒' : x.left}</u>`
+      : art('gem-' + STONE[x.t]);
     x.el.setAttribute('aria-label', nameOf(x.t));
+    mark(x);
+  }
+  function mark(x) {
+    x.el.classList.toggle('fire', !!x.fire);
+    x.el.classList.toggle('rock', !!x.rock);
+  }
+  // viên đã hoá đá thì người đang đi không đổi chỗ được (chỉ người gài mới đụng được)
+  const locked = x => !G.duel && (x.t === 'ruong' || !!x.rock && x.rock !== G.turn);
+
+  /* ---------- rương báu ---------- */
+  const chest = () => tiles().find(x => x.t === 'ruong');
+  const openable = x => x && x.left <= TUNE.chestTurns;
+  // hàng ghép nằm sát rương thì mở được
+  const touches = (runs, box) => openable(box) && runs.some(run => run.some(x => Math.abs(x.r - box.r) + Math.abs(x.c - box.c) === 1));
+  // mỗi đầu lượt: đếm lùi, hết giờ thì rương hoá lại thành đá; vắng đủ lâu thì hiện rương mới
+  function tickChest() {
+    const box = chest();
+    if (box) {
+      if (--box.left > 0) return paint(box);
+      const from = rand(IDS.length);
+      for (let i = 0; i < IDS.length; i++) { box.t = IDS[(from + i) % IDS.length]; if (!findRuns().length) break; }
+      paint(box);
+      G.chestAt = G.clock + TUNE.chestEvery;
+      return say('Rương báu đã tan, không ai mở được.');
+    }
+    if (G.chestAt === Infinity) G.chestAt = G.clock + TUNE.chestEvery; // rương mất vì bày lại đá
+    if (G.clock < G.chestAt) return;
+    const pool = tiles().filter(x => x.r >= 1 && x.r <= 4 && !x.fire && !x.rock);
+    if (!pool.length) return;
+    const x = pool[rand(pool.length)];
+    x.t = 'ruong';
+    x.left = TUNE.chestTurns + 1;
+    x.prize = Object.keys(PRIZE)[rand(3)];
+    paint(x);
+    G.chestAt = Infinity;
+    banner('🎁 RƯƠNG BÁU!', '#ffd23f');
+    say(`Rương báu xuất hiện (${PRIZE[x.prize].name}). Lượt sau mở được: ghép đá ngay cạnh nó.`);
+  }
+  // trả về việc trao thưởng (hoặc null); rương còn khoá thì không nổ theo
+  function takeChest(side, cells, runs) {
+    const box = chest();
+    if (!box) return null;
+    if (!openable(box)) { cells.delete(box); return null; }
+    if (!cells.has(box) && !touches(runs, box)) return null;
+    cells.add(box);
+    G.chestAt = G.clock + TUNE.chestEvery;
+    return () => {
+      const u = G[side], v = G[foeOf(side)];
+      banner(`🎁 ${PRIZE[box.prize].icon} MỞ RƯƠNG!`, '#ffd23f');
+      say(`${u.name} mở rương báu: ${PRIZE[box.prize].name}.`);
+      SFX.gem();
+      if (box.prize === 'mau') heal(u, Math.round(u.max * TUNE.chestHeal), xOf(side));
+      if (box.prize === 'no') { u.mana = manaCap(u); u.nu = Math.min(TUNE.nuFull, u.nu + TUNE.chestRage); }
+      if (box.prize === 'don') { G.origin = null; attack(side, Math.round(v.max * TUNE.chestHit), { tag: ' 🎁' }); }
+      hud();
+    };
   }
   function place(x, r, c) {
     x.r = r; x.c = c; G.grid[r][c] = x;
@@ -317,11 +381,12 @@
       for (let c = 0; c < N; c++) {
         for (const [dr, dc] of [[0, 1], [1, 0]]) {
           const a = at(r, c), b = at(r + dr, c + dc);
-          if (!a || !b) continue;
+          if (!a || !b || locked(a) || locked(b)) continue;
           swapCells(a, b);
           const runs = findRuns();
+          const box = chest(), open = !!box && runs.length > 0 && touches(runs, box);
           swapCells(a, b);
-          if (runs.length) out.push({ a, b, runs });
+          if (runs.length) out.push({ a, b, runs, open });
         }
       }
     }
@@ -337,6 +402,7 @@
   /* ---------- máy ---------- */
   // Máy có hai lối chơi: bào bằng kiếm ('kiem') hoặc dồn nộ ('no'). Người xem không biết trước.
   function weight(t, side) {
+    if (t === 'ruong') return openable(chest()) ? 6 : 0;
     const u = G[side], v = G[foeOf(side)], hoard = G.style[side] === 'no';
     if (t === 'kiem') return hoard ? 2 : 3.2;
     let w = 1;
@@ -353,8 +419,9 @@
     let best = moves[0], top = -Infinity;
     for (const m of moves) {
       let s = 0;
-      new Set(m.runs.flat()).forEach(x => { s += weight(x.t, side); });
+      new Set(m.runs.flat()).forEach(x => { s += weight(x.t, side) - (x.fire && x.fire !== side ? 3 : 0); });
       if (m.runs.some(run => run.length >= 4)) s += 5;
+      if (m.open) s += 8;
       if (s > top) { top = s; best = m; }
     }
     return [best.a, best.b];
@@ -363,6 +430,7 @@
   /* ---------- một nước đi ---------- */
   async function swapAndResolve(side, a, b) {
     const round = G.round;
+    if (locked(a) || locked(b)) return null;
     G.busy = true; hud();
     swapCells(a, b);
     await sleep(190);
@@ -380,6 +448,8 @@
   async function tryMove(a, b) {
     if (!canPlay() || !adjacent(a, b)) return false;
     if (G.duel) return duelMove(a, b);
+    if (a.t === 'ruong' || b.t === 'ruong') { float('🎁 Ghép đá cạnh rương để mở!', '#ffd23f', 50, 46); return false; }
+    if (locked(a) || locked(b)) { float('🪨 Đá bị hoá cứng!', '#e8d2a8', 50, 46); return false; }
     if (G.net) return submit({ c: 'move', a: [a.r, a.c], b: [b.r, b.c] });
     return playMove(G.my, a, b);
   }
@@ -454,6 +524,7 @@
     G.clock++;
     G.turn = side;
     u.guard = false;
+    tiles().forEach(x => { if (x.rock === side) { x.rock = null; mark(x); } });
     if (v.daze && v.dazeSeen) v.daze = 0;
     if (u.daze) u.dazeSeen = true;
     if (v.sealed && v.sealSeen) v.sealed = 0;
@@ -466,6 +537,7 @@
       hurt(u, 8, ' 🔥', true);
     }
     if (u.el === 'moc') heal(u, TUNE.regen, xOf(side));
+    tickChest();
   }
 
   /* ---------- vùng phá đá của tuyệt chiêu ---------- */
@@ -630,6 +702,7 @@
     if (ready(side, 'skill') && !hold && Math.random() < lv.skill) {
       if (!await castSkill(side)) return;
       if (dead()) return;
+      ensureMove();
     }
     const [a, b] = aiMove(side);
     a.el.classList.add('aim'); b.el.classList.add('aim');
@@ -642,7 +715,7 @@
   }
   function wantsUlt(side) {
     const u = G[side], v = G[foeOf(side)];
-    const kill = v.hp <= v.max * TUNE.ultHalf;
+    const kill = v.hp <= v.max * TUNE.ultHalf * (TUNE.ultScale[u.id] ?? 1);
     if (kill) return true;
     if (u.nu >= TUNE.nuFull) return Math.random() < 0.75;
     return G.style[side] === 'kiem' ? Math.random() < 0.6 : Math.random() < 0.08;
@@ -668,6 +741,7 @@
       const clear = new Set(runs.flat());
       const origin = [...clear].map(x => x.el);
       specials(runs, clear, !G.speed);
+      const prize = takeChest(side, clear, runs);
       if (G.speed) {
         G.origin = origin.map(FX.mid); G.originSide = side;
         FX.pieces([...clear].map(x => x.el), el => colorOf(el.tile.t));
@@ -678,6 +752,7 @@
         }
       }
       strike(side, clear, combo, runs.some(run => run.length >= 5 && run[0].t === 'kiem'));
+      prize?.();
       await drop(clear, 'gone');
       if (round !== G.round || G.me.hp <= 0 || G.foe.hp <= 0) break;
     }
@@ -726,7 +801,17 @@
   /* ---------- tác dụng của đá ---------- */
   // Nổi Giận: phần máu còn lại thua đối thủ từ rageGap trở lên thì kiếm đánh mạnh hơn.
   const angry = side => G[foeOf(side)].hp / G[foeOf(side)].max - G[side].hp / G[side].max >= TUNE.rageGap;
+  function trap(side, cells) {
+    let n = 0;
+    cells.forEach(x => { if (x.fire && x.fire !== side) n++; });
+    if (!n) return;
+    say(`${G[side].name} ghép trúng lửa gài: ${n} viên.`);
+    banner('🔥 GIẪM LỬA!', '#ff8a3c');
+    G.origin = null;
+    hurt(G[side], TUNE.mineHit * n, ' 🔥', true);
+  }
   function strike(side, cells, combo, crit) {
+    if (!G.duel) trap(side, cells);
     const u = G[side], v = G[foeOf(side)];
     const count = {};
     cells.forEach(x => { count[x.t] = (count[x.t] || 0) + 1; });
@@ -953,7 +1038,7 @@
   }
   // nước ăn được nhiều đá nhất, ưu tiên kiếm; không dùng số ngẫu nhiên để hai máy khỏi lệch
   function showHint() {
-    const worth = m => m.runs.reduce((sum, run) => sum + run.length * (run[0].t === 'kiem' ? 1.5 : 1), 0);
+    const worth = m => m.runs.reduce((sum, run) => sum + run.length * (run[0].t === 'kiem' ? 1.5 : 1), m.open ? 6 : 0);
     const best = allMoves().sort((a, b) => worth(b) - worth(a))[0];
     if (!best) return;
     best.a.el.classList.add('hint');
@@ -1029,15 +1114,19 @@
     slam(byId(u.id).color, full);
     await sleep(full ? 200 : 110); // khựng một nhịp trước khi trừ máu
     if (round !== G.round) return;
+    const inZone = new Set(cells), prize = takeChest(side, inZone, []);
+    cells.length = 0;
+    cells.push(...inZone);
     // nổ vùng đá: kiếm cộng thẳng vào đòn, đá màu cho người tung nhưng không nạp lại nộ
     const count = {};
     cells.forEach(x => { count[x.t] = (count[x.t] || 0) + 1; });
     for (const t of IDS) if (count[t]) stone(side, t, count[t], true);
+    trap(side, cells);
     G.origin = G.speed ? cells.map(x => FX.mid(x.el)) : null; G.originSide = side;
     if (G.speed) FX.pieces(cells.map(x => x.el), el => colorOf(el.tile.t));
     if (G.speed && u.id === 'thuy') sweep(cells, area.way);
     const blasted = drop(cells, 'blast');
-    let amount = Math.round(v.max * (full ? TUNE.ultFull : TUNE.ultHalf)) + TUNE.sword * (count.kiem || 0);
+    let amount = Math.round(v.max * (full ? TUNE.ultFull : TUNE.ultHalf) * (TUNE.ultScale[u.id] ?? 1)) + TUNE.sword * (count.kiem || 0);
     const caught = v.guard, dodged = resist(v);
     if (dodged) say(`${v.name} miễn kháng, né trọn chiêu!`);
     else if (caught) {
@@ -1063,10 +1152,34 @@
     hud();
     await blasted;
     if (round !== G.round) return;
+    if (v.hp > 0 && u.hp > 0) prize?.();
     await sleep(200);
     // đá rơi xuống thành hàng thì tính như ghép bình thường
     if (round === G.round && v.hp > 0 && u.hp > 0) await resolve(side);
     hud();
+  }
+  function takeSome(list, n) {
+    const out = [];
+    while (out.length < n && list.length) out.push(list.splice(rand(list.length), 1)[0]);
+    return out;
+  }
+  // hoá đá màu khác thành `t`, không để tự thành hàng ngay (chiêu là dọn đường, không phải nổ)
+  function transform(t, n, from) {
+    const pool = tiles().filter(x => x.t !== t && x.t !== 'ruong' && (!from || x.t === from));
+    for (let made = 0; made < n && pool.length;) {
+      const [x] = takeSome(pool, 1), old = x.t;
+      x.t = t;
+      if (findRuns().length) { x.t = old; continue; }
+      paint(x); made++;
+    }
+  }
+  function reshape(side) {
+    const u = G[side], v = G[foeOf(side)];
+    if (u.id === 'kim') transform('kiem', TUNE.forge);
+    if (u.id === 'moc') transform('moc', TUNE.grove);
+    if (u.id === 'thuy') transform('thuy', TUNE.wash, v.el === 'thuy' ? null : v.el);
+    if (u.id === 'hoa') takeSome(tiles().filter(x => !x.fire && x.t !== 'ruong'), TUNE.mines).forEach(x => { x.fire = side; mark(x); });
+    if (u.id === 'tho') takeSome(tiles().filter(x => !x.rock && x.t !== 'ruong'), TUNE.rocks).forEach(x => { x.rock = side; mark(x); });
   }
   async function castSkill(side) {
     const u = G[side], v = G[foeOf(side)], s = SKILLS[u.id], round = G.round;
@@ -1076,9 +1189,10 @@
     say(`${u.name} dùng ${s.name}: ${s.desc}.`);
     await sleep(900);
     if (round !== G.round) return false;
+    let resisted = false;
     if (u.id === 'kim') u.double = true;
     else if (u.id === 'tho') { u.armor = Math.min(TUNE.armorCap, u.armor + 25); u.wall = 3; }
-    else if (resist(v)) say(`${v.name} miễn kháng!`);
+    else if (resisted = resist(v)) say(`${v.name} miễn kháng!`);
     else if (u.id === 'moc') bind(v);
     else if (u.id === 'thuy') {
       const spent = Math.min(TUNE.arrowMax, u.mana + s.cost); // phần giá gốc đã trừ ở trên
@@ -1089,6 +1203,8 @@
       G.origin = null;
       attack(side, spent * TUNE.arrow, { tag: ' 💧' });
     } else v.burn = 3;
+    // bị miễn kháng thì mất cả phần trên bàn
+    if (!(u.id !== 'kim' && u.id !== 'tho' && resisted)) reshape(side);
     hud();
     return true;
   }
@@ -1363,7 +1479,9 @@
         <h3>Mỗi lượt</h3>
         <ul><li>Đi lần lượt, mỗi lượt <b>30 giây</b>, hết giờ là mất lượt.</li>
           <li>Đứng quá 8 giây, hai viên ghép được sẽ nhấp nháy gợi ý.</li>
-          <li>Ghép 4 viên được <b>đi thêm</b>. Ghép 5 viên thì chí mạng và làm đối thủ choáng.</li></ul>`],
+          <li>Ghép 4 viên được <b>đi thêm</b>. Ghép 5 viên thì chí mạng và làm đối thủ choáng.</li></ul>
+        <h3>Rương báu 🎁</h3>
+        <p>Thỉnh thoảng rương hiện trên bàn, khoá lượt đầu rồi mở được trong ${TUNE.chestTurns} lượt. <b>Ghép đá ngay cạnh rương</b> để lấy thưởng ghi trên góc: ❤️ hồi ${TUNE.chestHeal * 100}% máu, ⚡ đầy mana thêm ${TUNE.chestRage} nộ, 💥 đánh ${TUNE.chestHit * 100}% máu đối thủ.</p>`],
       ['Đá', `<ul class="stones"><li>${stone('kiem')}<span><b>Kiếm</b>: cách đánh chính.</span></li>
           ${IDS.map(id => `<li>${stone(id)}<span><b>Đá ${byId(id).element}</b>: được ${COLOR[id].gain}.</span></li>`).join('')}</ul>
         <p>Đá nào ai ghép cũng được hưởng. Ghép đá <b>đúng hệ mình</b> thì gấp đôi và tích thêm <b>Nộ</b>.</p>`],
@@ -1512,7 +1630,7 @@
   }
   function stamp() {
     const units = [G.me, G.foe].map(u => [u.hp, u.max, u.armor, u.mana, u.nu, u.fury, u.burn, u.noheal, u.daze, u.dazeSeen, u.dazeRest, u.tired, u.bound, u.boundRest, u.guard, u.wall, u.double, u.grown, u.mom, u.gemRest, u.sealed, u.sealSeen, u.pierceReady, u.pierceTurn]);
-    const text = JSON.stringify([G.grid.map(row => row.map(x => x?.t)), units, G.turn, G.clock, G.over]);
+    const text = JSON.stringify([G.grid.map(row => row.map(x => x && x.t + (x.fire || '') + (x.rock ? '#' + x.rock : '') + (x.t === 'ruong' ? x.left + x.prize : ''))), units, G.turn, G.clock, G.over]);
     let h = 0;
     for (let i = 0; i < text.length; i++) h = Math.imul(h, 31) + text.charCodeAt(i) | 0;
     return h;
@@ -1555,7 +1673,7 @@
     random = online ? seeded(online.seed) : Math.random;
     const unit = id => ({ ...byId(id), el: id, hp: TUNE.hp[id], max: TUNE.hp[id], base: TUNE.hp[id], armor: 0, mana: 0, nu: 0, fury: 0, burn: 0, noheal: 0,
       daze: 0, dazeSeen: false, dazeRest: 0, tired: 0, bound: false, boundRest: 0, guard: false, wall: 0, double: false, grown: 0, sockets: [], mom: 0, gemRest: 0, sealed: 0, sealSeen: false, pierceReady: false, pierceTurn: 0 });
-    Object.assign(G, { busy: false, over: false, duel: false, turn: 'me', streak: 0, clock: 0 });
+    Object.assign(G, { busy: false, over: false, duel: false, turn: 'me', streak: 0, clock: 0, chestAt: TUNE.chestFirst });
     G.round++;
     G.watch = watch;
     G.lv = levels;
