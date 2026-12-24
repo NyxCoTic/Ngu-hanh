@@ -361,3 +361,69 @@ body main .menubar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important
 @keyframes smash { 25% { scale: 1.28; filter: brightness(3); } 100% { scale: .15; opacity: 0; } }
 .skilltag { position: fixed; z-index: 8; translate: -50% 0; padding: 3px 10px; border-radius: 14px; white-space: nowrap; font-size: 13px; font-weight: 800; color: #fff; background: #14082cee; border: 1.5px solid var(--e); box-shadow: 0 0 10px var(--e); pointer-events: none; animation: skilltag 1.4s ease-out both !important; }
 @keyframes skilltag { 0% { opacity: 0; scale: .7; } 15% { opacity: 1; scale: 1.08; } 25%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+.skillcard { position: fixed; z-index: 8; display: flex; flex-direction: column; align-items: center; pointer-events: none; --from: -110%; animation: skillcard 2.1s cubic-bezier(.2,.8,.3,1) both !important; }
+.skillcard.foe { --from: 110%; }
+.skillcard i { position: absolute; left: -6%; right: -6%; aspect-ratio: 1; bottom: 8px; border-radius: 50%; background: repeating-conic-gradient(var(--e) 0 7deg, transparent 7deg 22deg); -webkit-mask: radial-gradient(closest-side, transparent 30%, #000 55%, transparent); mask: radial-gradient(closest-side, transparent 30%, #000 55%, transparent); animation: skillrays 3s linear infinite !important; }
+.skillcard img { position: relative; width: 100%; aspect-ratio: 1; object-fit: contain; object-position: bottom; margin-top: -55%; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 10px var(--e)); }
+.skillcard b { position: relative; width: 104%; box-sizing: border-box; margin-top: -8px; z-index: 1; padding: 5px 2px; text-align: center; font-size: clamp(12px, 3.6vw, 16px); white-space: nowrap; color: #fff; background: linear-gradient(90deg, #14082c, var(--e) 50%, #14082c); border: 2px solid #ffe29a; border-radius: 6px; box-shadow: 0 0 0 2px #14082c, 0 0 16px var(--e); text-shadow: 0 1px 3px #000, 0 0 3px #000; overflow: hidden; }
+.skillcard b::after { content: ""; position: absolute; top: 0; bottom: 0; width: 34%; left: -40%; background: linear-gradient(100deg, transparent, #ffffffb0, transparent); animation: skillshine 1.1s .35s ease-in-out both !important; }
+@keyframes skillcard { 0% { opacity: 0; translate: var(--from) 0; } 12%, 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: var(--from) 0; } }
+@keyframes skillrays { to { rotate: 360deg; } }
+@keyframes skillshine { to { left: 110%; } }
+
+/* ---------- màn dọc: nút chiêu gọn không khay, khung dưới chỉ còn dòng diễn biến mới nhất ---------- */
+@media (orientation: portrait) {
+  #battle#battle#battle .board-wrap { order: 1; margin-top: auto; margin-bottom: 0; }
+  /* mở ra vẫn nhìn xuyên được xuống bàn đá để theo dõi trận */
+  #battle#battle#battle #chat.open { max-height: none; height: 52%; background: #0d082459; border: 0; box-shadow: none; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+  #battle#battle#battle #chat.open #chat-quick button, #battle#battle#battle #chat.open #chat-input { background: #0d0824a6; }
+  #battle#battle#battle #chat.open #matchup, #battle#battle#battle #chat.open #chat-log p { width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto 3px; padding: 2px 9px; border-radius: 9px; background: #0d0824b8; opacity: 1; }
+  /* khung nhỏ: một dòng diễn biến và hàng chat nhanh, vừa chơi vừa chat được */
+  #battle#battle#battle #chat:not(.open) { order: 2; flex: none; height: auto; min-height: 0; max-height: none; margin: 8px 10px 0; padding: 0; gap: 5px; overflow: visible; border: 0; background: none; box-shadow: none; }
+  #battle#battle#battle #chat:not(.open) #matchup, #battle#battle#battle #chat:not(.open) #chat-form { display: none; }
+  #battle#battle#battle #chat:not(.open) #chat-log { flex: none; display: flex; flex-direction: column; justify-content: center; height: 40px; box-sizing: border-box; padding: 0 44px 0 14px; overflow: hidden; cursor: pointer; font-size: 12px; text-align: center; border: 0; background: none; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 9px #000; }
+  #battle#battle#battle #chat:not(.open) #chat-log p:not(:last-child) { display: none; }
+  #battle#battle#battle #chat:not(.open) #chat-log p:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0; line-height: 1.3; font-size: 12px; opacity: 1; }
+  /* tin đối thủ vừa gửi được giữ lại vài giây, không bị diễn biến đè mất */
+  #battle#battle#battle #chat:not(.open) #chat-log:has(.hold) p:not(.hold) { display: none; }
+  #battle#battle#battle #chat:not(.open) #chat-log p.hold { display: -webkit-box; margin: 0; font-size: 13px; font-weight: 700; }
+  #battle#battle#battle #chat:not(.open) #chat-toggle { right: 5px; top: 5px; bottom: auto; }
+  #battle#battle#battle #chat:not(.open) #chat-quick { display: flex; justify-content: center; gap: 6px; }
+  #battle#battle#battle #chat:not(.open) #chat-quick button { flex: none; padding: 4px 10px; border-radius: 13px; font-size: 12px; border: 0; background: none; box-shadow: none; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 9px #000; }
+  #battle#battle#battle #chat:not(.open) #chat-toggle { border: 0; background: none; box-shadow: none; font-size: 19px; filter: drop-shadow(0 1px 3px #000); }
+  #battle#battle#battle .casts { --orb: 58px; --big: 74px; order: 3; margin-top: auto; margin-bottom: auto; padding: 6px 30px max(8px, env(safe-area-inset-bottom)); gap: 14px; }
+  #battle#battle#battle .casts::before, #battle#battle#battle .casts::after { display: none; }
+  #battle#battle#battle .cast span { font-size: 12px; text-shadow: 0 1px 3px #000, 0 0 5px #000; }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  #battle#battle#battle .casts { --orb: 48px; --big: 60px; padding-top: 2px; }
+  #battle#battle#battle #chat:not(.open) { margin-top: 4px; gap: 3px; }
+  #battle#battle#battle #chat:not(.open) #chat-log { height: 32px; }
+  #battle#battle#battle #chat:not(.open) #chat-quick button { padding: 2px 8px; font-size: 11px; }
+  #battle#battle#battle #chat:not(.open) #chat-toggle { top: 0; }
+}
+
+/* ---------- tranh đoạt màn dọc: không khung. Điểm hai bên, đồng hồ giữa, bàn đá đứng yên ---------- */
+@media (orientation: portrait) {
+  #battle#battle#battle.duel #chat, #battle#battle#battle.duel .casts > .cast { visibility: hidden; }
+  #battle#battle#battle.duel #tally, #battle#battle#battle #tally.end { display: flex; position: fixed; left: 0; right: 0; top: var(--dt); height: var(--dh); justify-content: space-between; align-items: center; padding: 0 10px; z-index: 6; pointer-events: none; }
+  #battle#battle#battle #tally > div { position: relative; width: 92px; display: flex; flex-direction: column; align-items: center; color: #8fd6ff; text-shadow: 0 0 16px #2f8cff, 0 0 30px #2f8cff; }
+  #battle#battle#battle #tally > div:last-child { color: #ffb09a; text-shadow: 0 0 16px #ff4a2c, 0 0 30px #ff4a2c; }
+  #battle#battle#battle #tally b { font-size: clamp(34px, 11.5vw, 48px); line-height: 1; font-weight: 900; font-style: italic; -webkit-text-stroke: 6px #14082c; paint-order: stroke fill; }
+  #battle#battle#battle #tally small { font-size: 10.5px; line-height: 1.2; font-weight: 800; white-space: nowrap; color: #fff; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+  #battle#battle#battle #tally > .lead b { color: #ffe36b; }
+  #battle#battle#battle #tally > .lose { filter: grayscale(1) brightness(.65); }
+  #battle#battle#battle #tally > .pop b { animation: duelpop .45s cubic-bezier(.2, 1.6, .4, 1) !important; }
+  #battle#battle#battle #tally > .pop::after { content: attr(data-add); position: absolute; right: 0; top: -2px; font: italic 900 17px Arial, sans-serif; color: #fff; -webkit-text-stroke: 3px #14082c; paint-order: stroke fill; animation: duelplus .7s ease-out both !important; }
+  #battle#battle#battle.duel .casts > #timer { position: fixed; inset: auto; left: 104px; right: 104px; top: var(--dt); height: var(--dh); margin: 0; z-index: 6; display: grid; place-content: center; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; animation: none; outline: 0; }
+  #battle#battle#battle.duel .casts > #timer::before, #battle#battle#battle.duel .casts > #timer::after, #battle#battle#battle.duel .casts > #timer span::before { content: none; }
+  #battle#battle#battle.duel .casts > #timer span { padding: 0; line-height: 1; }
+  #battle#battle#battle.duel .casts > #timer em { display: none; }
+  #battle#battle#battle.duel .casts > #timer b { font-size: clamp(22px, 7.6vw, 31px); line-height: 1.1; font-weight: 900; font-style: italic; color: #fff1b8; -webkit-text-stroke: 5px #14082c; paint-order: stroke fill; text-shadow: 0 0 14px #ffb43e; }
+  #battle#battle#battle.duel .casts > #timer i { inset: auto auto calc(50% - 24px) 50%; translate: -50% 0; height: 5px; border-radius: 5px; background: linear-gradient(90deg, transparent, #ffd36b 18%, #fff 50%, #ffd36b 82%, transparent); box-shadow: 0 0 12px 2px #ffb43e; }
+}
+.harvest { position: fixed; z-index: 9; width: 46px; margin: -23px 0 0 -23px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.harvest img { width: 46px; height: 46px; border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 82%, transparent); mask: radial-gradient(closest-side, #000 82%, transparent); }
+.harvest b { margin-top: -9px; font: italic 900 19px Arial, sans-serif; color: #fff; -webkit-text-stroke: 4px #14082c; paint-order: stroke fill; text-shadow: 0 0 10px var(--e), 0 0 18px var(--e); }
+@keyframes duelpop { from { scale: 1.8; filter: brightness(2.2); } to { scale: 1; filter: none; } }
+@keyframes duelplus { from { translate: 0 8px; opacity: 1; } 60% { opacity: 1; } to { translate: 0 -16px; opacity: 0; } }

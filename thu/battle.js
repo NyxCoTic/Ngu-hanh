@@ -224,9 +224,10 @@
     gem: () => [660, 880, 1320].forEach((f, i) => tone(f, f, 0.14, 'sine', 0.12, i * 0.07)),
     cast: () => { tone(200, 900, 0.45, 'sawtooth', 0.09); tone(300, 1350, 0.45, 'triangle', 0.08); },
   };
+  const onLeft = side => { const b = faceBox(side)?.getBoundingClientRect?.(); return b?.width ? b.left + b.width / 2 < innerWidth / 2 : side === G.my; };
   function cutin(side, title, note, mini = false) {
     const u = G[side], el = document.createElement('div'), src = window.FXIMG?.[`pose-${u.id}`] ?? (typeof NVSRC === 'function' ? NVSRC(`${u.id}-0`) : `nv/${u.id}-0.webp`);
-    el.className = `ultcut${side === G.my ? '' : ' foe'}${mini ? ' mini' : ''}`;
+    el.className = `ultcut${onLeft(side) ? '' : ' foe'}${mini ? ' mini' : ''}`;
     el.style.setProperty('--e', byId(u.id).color);
     el.innerHTML = `<div class="band"></div><img src="${src}" alt=""><p><b>${title}</b><small>${note}</small></p>`;
     view.appendChild(el);
@@ -252,6 +253,17 @@
   let banners = 0;
   const banner = (text, color) => pop('banner', text, `color:${color};top:${42 + (banners++ % 3) * 9}%`, fx, 1300);
   const say = text => Chat.system(text);
+  // tin đối thủ được giữ trên dòng nhỏ: người thật 5 giây, câu soạn sẵn của máy 2,5 giây
+  if (window.MutationObserver) new MutationObserver(list => {
+    for (const p of list.flatMap(x => [...x.addedNodes])) {
+      if (!p.classList?.contains('foe')) continue;
+      p.parentNode?.querySelector('.hold')?.classList.remove('hold');
+      p.classList.add('hold');
+      setTimeout(() => p.classList.remove('hold'), G.net ? 5000 : 2500);
+    }
+  }).observe($('#chat-log'), { childList: true });
+  // chạm vào dòng diễn biến thì mở cả nhật ký và khung chat
+  $('#chat').addEventListener('click', e => { const box = e.currentTarget; if (!box.classList.contains('open') && !e.target.closest('#chat-toggle, #chat-quick') && matchMedia('(orientation: portrait)').matches) $('#chat-toggle').click(); });
 
   /* ---------- ô đá ---------- */
   // Ảnh đá và kỹ năng của bộ giao diện pha lê (thư mục ui/).
@@ -1165,6 +1177,21 @@
     view.appendChild(el);
     setTimeout(() => el.remove(), 1400);
   }
+  // thẻ báo chiêu phụ: nhân vật trượt vào từ mép dưới bàn, bên nào dùng thì hiện bên đó
+  function skillcard(side, title) {
+    if (!G.speed) return;
+    const u = G[side], el = document.createElement('div'), r = wrap.getBoundingClientRect(), mine = onLeft(side);
+    const src = window.FXIMG?.[`pose-${u.id}`] ?? (typeof NVSRC === 'function' ? NVSRC(`${u.id}-0`) : `nv/${u.id}-0.webp`);
+    el.className = `skillcard${mine ? '' : ' foe'}`;
+    el.style.setProperty('--e', byId(u.id).color);
+    el.style.width = r.width * 0.34 + 'px';
+    el.style.left = (mine ? r.left : r.right - r.width * 0.34) + 'px';
+    el.style.top = r.bottom + 8 + 'px';
+    el.innerHTML = `<i></i><img src="${src}" alt=""><b>${title}</b>`;
+    view.appendChild(el);
+    setTimeout(() => el.remove(), 2100);
+    return el;
+  }
   async function castUlt(side, at) {
     const u = G[side], v = G[foeOf(side)], round = G.round, h = HERO[u.id];
     const full = u.nu >= TUNE.nuFull;
@@ -1256,10 +1283,10 @@
   async function castSkill(side) {
     const u = G[side], v = G[foeOf(side)], s = SKILLS[u.id], round = G.round;
     G.busy = true; u.mana -= s.cost; hud();
-    skilltag(side, `${s.icon} ${s.name}`);
+    const badge = skillcard(side, `${s.icon} ${s.name}`);
     SFX.cast();
     say(`${u.name} dùng ${s.name}: ${s.desc}.`);
-    await sleep(900);
+    await sleep(600);
     if (round !== G.round) return false;
     if (u.id === 'kim') u.double = true;
     else if (u.id === 'tho') { u.armor = Math.min(TUNE.armorCap, u.armor + 25); u.wall = 3; }
@@ -1276,9 +1303,16 @@
     const before = new Map(tiles().map(x => [x, look(x)]));
     reshape(side);
     // nháy đúng những ô vừa bị chiêu phụ đổi
-    if (G.speed) tiles().filter(x => before.get(x) !== look(x)).forEach(x => x.el.animate?.([{ scale: 1 }, { scale: 1.28, filter: 'brightness(2)' }, { scale: 1 }], { duration: 520, iterations: 2, easing: 'ease-in-out' }));
+    if (G.speed) {
+      const changed = tiles().filter(x => before.get(x) !== look(x));
+      const card_ = badge?.getBoundingClientRect();
+      const at = el => { const p = FX.mid(el); return { x: p.x, y: p.y }; };
+      if (card_) window.ULTFX?.skill(u.id, wrap, changed.map(x => at(x.el)), board.clientWidth / N, { from: { x: card_.left + card_.width / 2, y: card_.top + card_.height / 3 }, own: at(faceBox(side)), foe: at(faceBox(foeOf(side))) });
+      changed.forEach(x => x.el.animate?.([{ scale: 1 }, { scale: 1.28, filter: 'brightness(2)' }, { scale: 1 }], { duration: 520, iterations: 2, delay: 300, easing: 'ease-in-out' }));
+    }
     hud();
-    return true;
+    await sleep(1400); // chờ hiệu ứng diễn xong
+    return round === G.round;
   }
 
   /* ---------- tranh đoạt: người đầy Khí thế chủ động mở, hai bên cùng một bàn xuất phát ---------- */
@@ -1317,6 +1351,8 @@
     G.score = { me: 0, foe: 0 };
     G.duel = true; G.pending = false;
     view.classList.add('duel');
+    $('#chat').classList.remove('open');
+    placeDuel();
     tally(0, 0);
     storm();
     const playing = !bots.includes(G.my), shared = random, grid = G.grid, nodes = [...board.children];
@@ -1354,7 +1390,10 @@
     await judge();
   }
   async function judge() {
-    const sides = ['me', 'foe'];
+    const sides = ['me', 'foe'], round = G.round;
+    hud();
+    await harvest();
+    if (round !== G.round) return;
     // đá màu: ai vét được gì hưởng nấy, chỉ tính một phần
     for (const side of sides) {
       for (const t of IDS) {
@@ -1394,6 +1433,47 @@
       el.classList.toggle('lead', v[i] > v[1 - i]);
       el.classList.toggle('lose', !!end && v[i] < v[1 - i]);
     });
+  }
+  // màn dọc: điểm và đồng hồ tranh đoạt nằm ở khoảng trống trên bàn; máy màn thấp thì xuống dưới bàn
+  function placeDuel() {
+    const fighters = [...view.querySelectorAll('.fighter')].map(x => x.getBoundingClientRect?.().bottom || 0);
+    const r = wrap.getBoundingClientRect?.();
+    if (!r || !view.style?.setProperty) return;
+    const top = Math.max(0, ...fighters), room = r.top - top, low = room < 46;
+    view.style.setProperty('--dt', (low ? r.bottom + 6 : top) + 'px');
+    view.style.setProperty('--dh', (low ? 66 : room) + 'px');
+  }
+  // hết giờ: đá vét được bay từ bàn về đúng thanh của mỗi người
+  async function harvest() {
+    if (!G.speed) return;
+    const from = wrap.getBoundingClientRect(), size = from.width / N;
+    const goal = { kim: '.ar', moc: '.hp', thuy: '.mp', hoa: '.face', tho: '.hp', kiem: '.face' };
+    let count = 0;
+    for (const side of ['me', 'foe']) {
+      HAUL.filter(t => G.haul[side][t]).forEach((t, i) => {
+        const to = card(t === 'kiem' ? foeOf(side) : side).querySelector(goal[t])?.getBoundingClientRect();
+        const art = G.grid.flat().find(x => x.t === t)?.el.querySelector('img')?.src;
+        if (!to || !art) return;
+        const el = document.createElement('div'), mine = side === G.my;
+        el.className = 'harvest';
+        el.innerHTML = `<img src="${art}" alt=""><b>×${G.haul[side][t]}</b>`;
+        el.style.setProperty('--e', mine ? '#4fb4ff' : '#ff6a4a');
+        const x0 = from.left + from.width * (mine ? 0.27 : 0.73) + ((i % 2) - 0.5) * size * 1.3, y0 = from.top + from.height * 0.28 + Math.floor(i / 2) * size * 1.25;
+        el.style.left = x0 + 'px';
+        el.style.top = y0 + 'px';
+        view.appendChild(el);
+        const dx = to.left + to.width / 2 - x0, dy = to.top + to.height / 2 - y0;
+        el.animate([
+          { translate: '0 0', scale: 0.2, opacity: 0 },
+          { translate: '0 0', scale: 1.15, opacity: 1, offset: 0.16 },
+          { translate: '0 0', scale: 1, opacity: 1, offset: 0.52 },
+          { translate: `${dx}px ${dy}px`, scale: 0.45, opacity: 0.9 },
+        ], { duration: 1500, delay: i * 70, easing: 'cubic-bezier(.5,0,.4,1)', fill: 'both' });
+        setTimeout(() => el.remove(), 1500 + i * 70);
+        count = Math.max(count, i + 1);
+      });
+    }
+    if (count) { SFX.gem(); await sleep(1500 + count * 70); }
   }
   function countdown(left) {
     tally(G.score[G.my], G.score[foeOf(G.my)]);
@@ -1511,7 +1591,7 @@
     const s = SKILLS[me.id], h = HERO[me.id];
     button('#skill', me.el, s.name, me.sealed ? '🔒 bị phong' : me.el === 'thuy' && me.mana >= s.cost ? `đốt ${Math.min(me.mana, TUNE.arrowMax)} = ${Math.round(Math.min(me.mana, TUNE.arrowMax) * TUNE.arrow)}` : `mana ${Math.min(me.mana, s.cost)}/${s.cost}`, me.mana / s.cost, ready(G.my, 'skill'));
     $('#ult').style.setProperty('--half', TUNE.nuHalf / TUNE.nuFull);
-    button('#ult', 'ult-' + me.el, me.nu >= TUNE.nuFull ? h.ult : 'Tung chiêu', me.nu >= TUNE.nuFull ? 'đầy nộ' : me.nu >= TUNE.nuHalf ? 'bản non' : `cần ${TUNE.nuHalf} nộ`, me.nu / TUNE.nuFull, ready(G.my, 'ult'));
+    button('#ult', 'ult-' + me.el, h.ult, me.nu >= TUNE.nuFull ? 'đầy nộ' : me.nu >= TUNE.nuHalf ? 'bản non' : `cần ${TUNE.nuHalf} nộ`, me.nu / TUNE.nuFull, ready(G.my, 'ult'));
     button('#guard', 'guard', me.guard ? 'Có khiên' : 'Dựng khiên', `mana ${Math.min(me.mana, TUNE.guardCost)}/${TUNE.guardCost}`, me.mana / TUNE.guardCost, ready(G.my, 'guard'));
     $('#matchup').textContent = `⚔️ đánh · ${byId(me.el).element} tích nộ` + (beatsColor(foe) ? ` · ${beatsColor(foe)} khoá địch` : '');
   }
