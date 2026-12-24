@@ -6,7 +6,7 @@
 
   // Mọi con số cân bằng nằm ở đây để dò bằng cách cho máy tự đấu.
   const TUNE = {
-    hp: { kim: 280, moc: 446, thuy: 274, hoa: 422, tho: 232 },
+    hp: { kim: 276, moc: 446, thuy: 340, hoa: 430, tho: 228 },
     swordShare: 0.22,           // tỉ lệ đá kiếm
     sword: 8,                   // sát thương mỗi viên kiếm
     armor: 3, heal: 3, mana: 1, fury: 3, grow: 3, // lợi ích mỗi viên màu (đúng hệ mình thì gấp đôi)
@@ -14,10 +14,10 @@
     armorCap: 60, manaCap: 12, furyCap: 30, growCap: 90,
     nuHalf: 9, nuFull: 16,      // nộ cần để tung chiêu yếu / mạnh
     ultHalf: 0.14, ultFull: 0.34,// phần máu tối đa mà chiêu lấy đi (chưa kể đá kiếm trong vùng phá)
-    ultScale: { thuy: 0.75 },  // Thủy quét đúng chỗ mình chọn nên đòn gốc nhẹ hơn
+    ultScale: {},  // hệ số đòn gốc riêng từng hệ; bỏ trống là 100%
     // vùng phá đá [bản non, bản đầy nộ]: Hỏa/Kim là số cụm 2x2, Mộc là số ô lẻ, Thổ là bán kính² hình tròn, Thủy là số đường quét
     area: { kim: [2, 3], moc: [8, 16], thuy: [1, 2], hoa: [2, 4], tho: [2, 4] }, aimMs: 6000,
-    guardCost: 5, guardCut: 0.4, guardBack: 0.25, // khiên: còn chịu 40%, dội 25% phần đã chặn
+    guardCost: 5, guardCut: 0.4, // khiên: chỉ giảm, còn chịu 40% (dội đòn là việc của ngọc khảm)
     escalate: 26,
     momFull: 60, momHurt: 80, rageGap: 0.2, rageHit: 2.5, haulPart: 0.5, haulCap: 24, duelHit: 1, duelCap: 0.2, // Khí thế và tranh đoạt
     secondHp: 0.04, secondMana: 2,
@@ -25,7 +25,7 @@
     counter: 0.16,                  // kiếm mạnh thêm khi khắc hệ đối thủ
     gemRest: 4, leech: 15,          // ngọc nổ xong nghỉ; giáp địch từ mức này mới đáng hút
     edge: 0.3, regen: 5, deepMana: 18, deepStart: 3, ember: 1, earthWear: 6, earthStart: 15, // nội tại
-    arrow: 2, arrowMax: 12,         // Thủy Tiễn: sát thương mỗi mana đốt
+    arrow: 2.5, arrowMax: 12,         // Thủy Tiễn: sát thương mỗi mana đốt
   };
 
   // Lợi ích của từng màu và thế mạnh mà nó khoá được khi khắc hệ đối thủ.
@@ -44,7 +44,7 @@
   const HERO = {
     kim: { ult: 'Thiên Lôi Phạt', icon: '⚡', extra: 'đánh xuyên giáp', zone: 'sét đánh ngẫu nhiên các cụm 4 ô' },
     moc: { ult: 'Vạn Mộc Giảo Sát', icon: '🌳', extra: 'trói đối thủ mất lượt', zone: 'rễ cây nổ ngẫu nhiên từng ô lẻ' },
-    thuy: { ult: 'Cuồng Phong Trận', icon: '🌪️', extra: 'cuốn sạch mana đối thủ', zone: 'gió lốc quét ngang, dọc hoặc chéo theo hướng bạn kéo (đòn gốc bằng 75%)', aim: true },
+    thuy: { ult: 'Cuồng Phong Trận', icon: '🌪️', extra: 'cuốn sạch mana đối thủ', zone: 'gió lốc quét ngang, dọc hoặc chéo theo hướng bạn kéo', aim: true },
     hoa: { ult: 'Mưa Thiên Thạch', icon: '☄️', extra: 'thiêu cháy thêm 3 lượt', zone: 'thiên thạch rơi ngẫu nhiên, mỗi viên 4 ô' },
     tho: { ult: 'Thái Sơn Áp Đỉnh', icon: '⛰️', extra: 'làm đối thủ choáng', zone: 'núi đá đè một vùng tròn ở vị trí bạn chọn', aim: true },
   };
@@ -59,7 +59,7 @@
   const SKILLS = {
     kim: { name: 'Ảnh Kiếm', icon: '⚔️', cost: 6, desc: 'nhát kiếm kế tiếp gấp đôi, rèn 3 viên đá thành kiếm' },
     moc: { name: 'Dây Leo Trói', icon: '🌿', cost: 10, desc: 'trói đối thủ, họ mất lượt kế; mọc thêm 4 đá lá' },
-    thuy: { name: 'Thủy Tiễn', icon: '💧', cost: 5, desc: 'đốt tới 12 mana, mỗi mana gây 2 sát thương, hút thêm 3 mana địch; cuốn 1 đá hệ địch thành đá nước' },
+    thuy: { name: 'Thủy Tiễn', icon: '💧', cost: 5, desc: 'đốt tới 12 mana, mỗi mana gây 2,5 sát thương, hút thêm 3 mana địch; cuốn 1 đá hệ địch thành đá nước' },
     hoa: { name: 'Thiêu Đốt', icon: '🔥', cost: 6, desc: 'đối thủ cháy 8 máu mỗi lượt, trong 3 lượt; gài lửa 4 viên, họ ghép trúng mất 8 máu mỗi viên' },
     tho: { name: 'Kim Cang Thể', icon: '🗿', cost: 6, desc: '+25 giáp và dội lại 40% sát thương trong 3 lượt; hoá đá 4 viên, đối thủ không đổi chỗ được trong 1 lượt' },
   };
@@ -913,15 +913,12 @@
     const u = G[side], v = G[foeOf(side)];
     if (amount <= 0) return 0;
     const before = v.hp;
-    // khiên chặn phần lớn đòn (trừ cú chém tranh đoạt) rồi dội lại một phần đã chặn
-    let blocked = 0;
+    // khiên chặn phần lớn đòn, trừ cú chém tranh đoạt
     if (v.guard && !G.judging) {
-      blocked = amount - Math.round(amount * TUNE.guardCut);
-      amount -= blocked;
+      amount = Math.round(amount * TUNE.guardCut);
       tag += ' 🛡️';
     }
     hurt(v, amount, tag, pierce, edge);
-    if (blocked) hurt(u, Math.round(blocked * TUNE.guardBack), ' dội!');
     let back = power(v, 'reflect', 0.6);
     if (back) proc(v, 'reflect');
     if (v.wall) back += 0.4;
@@ -1211,9 +1208,8 @@
       u.mana -= spent - s.cost;
       const got = Math.min(3, v.mana);
       v.mana -= got; u.mana = Math.min(manaCap(u), u.mana + got);
-      v.nu = Math.max(0, v.nu - 4);
       G.origin = null;
-      attack(side, spent * TUNE.arrow, { tag: ' 💧' });
+      attack(side, Math.round(spent * TUNE.arrow), { tag: ' 💧' });
     } else v.burn = 3;
     // bị miễn kháng thì mất cả phần trên bàn
     if (!(u.id !== 'kim' && u.id !== 'tho' && resisted)) reshape(side);
@@ -1449,7 +1445,7 @@
       b.classList.toggle('charged', fill >= 1);
     };
     const s = SKILLS[me.id], h = HERO[me.id];
-    button('#skill', me.el, s.name, me.sealed ? '🔒 bị phong' : me.el === 'thuy' && me.mana >= s.cost ? `đốt ${Math.min(me.mana, TUNE.arrowMax)} = ${Math.min(me.mana, TUNE.arrowMax) * TUNE.arrow}` : `mana ${Math.min(me.mana, s.cost)}/${s.cost}`, me.mana / s.cost, ready(G.my, 'skill'));
+    button('#skill', me.el, s.name, me.sealed ? '🔒 bị phong' : me.el === 'thuy' && me.mana >= s.cost ? `đốt ${Math.min(me.mana, TUNE.arrowMax)} = ${Math.round(Math.min(me.mana, TUNE.arrowMax) * TUNE.arrow)}` : `mana ${Math.min(me.mana, s.cost)}/${s.cost}`, me.mana / s.cost, ready(G.my, 'skill'));
     $('#ult').style.setProperty('--half', TUNE.nuHalf / TUNE.nuFull);
     button('#ult', 'ult-' + me.el, me.nu >= TUNE.nuFull ? h.ult : 'Tung chiêu', me.nu >= TUNE.nuFull ? 'đầy nộ' : me.nu >= TUNE.nuHalf ? 'bản non' : `cần ${TUNE.nuHalf} nộ`, me.nu / TUNE.nuFull, ready(G.my, 'ult'));
     button('#guard', 'guard', me.guard ? 'Có khiên' : 'Dựng khiên', `mana ${Math.min(me.mana, TUNE.guardCost)}/${TUNE.guardCost}`, me.mana / TUNE.guardCost, ready(G.my, 'guard'));
@@ -1500,7 +1496,7 @@
       ['Chiêu', `<h3>Ba nút chiêu</h3>
         <ul><li><b>Chiêu nhỏ</b> (trái): tốn mana.</li>
           <li><b>Tuyệt chiêu</b> (giữa): ${TUNE.nuHalf} nộ tung bản nhỏ (${TUNE.ultHalf * 100}% máu), ${TUNE.nuFull} nộ tung bản lớn (${TUNE.ultFull * 100}% máu). Chiêu còn phá một vùng đá: mỗi viên kiếm trong vùng cộng ${TUNE.sword} sát thương, đá màu vẫn cho lợi ích. Xem từng hệ ở tab Tướng.</li>
-          <li><b>Dựng khiên</b> (phải, ${TUNE.guardCost} mana): cả hai cùng thấy. Tới lượt sau của bạn, mọi đòn đánh vào bạn chỉ còn ${TUNE.guardCut * 100}%, ${TUNE.guardBack * 100}% phần đã chặn dội lại, và tuyệt chiêu mất hiệu ứng kèm theo. Đối thủ ghép 4 kiếm trở lên thì phá khiên.</li></ul>
+          <li><b>Dựng khiên</b> (phải, ${TUNE.guardCost} mana): cả hai cùng thấy. Tới lượt sau của bạn, mọi đòn đánh vào bạn chỉ còn ${TUNE.guardCut * 100}% và tuyệt chiêu mất hiệu ứng kèm theo. Khiên không dội đòn. Đối thủ ghép 4 kiếm trở lên thì phá khiên.</li></ul>
         <h3>Tranh đoạt</h3>
         <p>Thanh <b>Khí thế</b> (${TUNE.momFull}) đầy, bị đánh càng đau nạp càng nhanh, thì hai bên cùng ghép 10 giây. Ai nhiều kiếm hơn chém phần chênh (tối đa ${TUNE.duelCap * 100}% máu). Đá màu được hưởng ${TUNE.haulPart * 100}%. Lúc này không dùng được chiêu.</p>`],
       ['Khắc hệ', `<h3>Khắc hệ</h3>
