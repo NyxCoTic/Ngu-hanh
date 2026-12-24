@@ -323,3 +323,15 @@ body main .menubar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important
 
 #tally { display: none; }
 #timer em { font-style: normal; }
+
+/* tuyệt chiêu phá đá: ô sắp nổ và thanh ngắm */
+#battle#battle#battle .tile.zone { z-index: 2; }
+#battle#battle#battle .tile.zone img { outline: 3px solid #ff5a3c; outline-offset: -2px; border-radius: 9px; filter: brightness(1.45) drop-shadow(0 0 6px #ff8a3c); }
+#aimbar { position: fixed; left: 50%; top: max(4px, env(safe-area-inset-top)); translate: -50% 0; z-index: 40; width: min(420px, 94vw); box-sizing: border-box; padding: 6px 10px; text-align: center; color: #fff; background: linear-gradient(#33277eee, #150e3cee); border: 2px solid #e9c670; border-radius: 14px; box-shadow: 0 6px 20px #000b; pointer-events: none; }
+#aimbar p { margin: 0; font-size: 13px; line-height: 1.3; }
+#aimbar small { display: block; font-size: 11px; opacity: .85; }
+/* cơn lốc quét */
+.twister { position: absolute; z-index: 6; translate: -50% -50%; font-size: clamp(30px, 9cqw, 60px); line-height: 1; pointer-events: none; }
+#battle#battle#battle #ult.aiming { animation: aimglow .5s ease-in-out infinite alternate; filter: brightness(1.35) drop-shadow(0 0 14px #ffe27a); }
+@keyframes aimglow { from { opacity: .72; } to { opacity: 1; } }
+#battle:has(#aimbar) #board { touch-action: none; cursor: crosshair; opacity: 1; }

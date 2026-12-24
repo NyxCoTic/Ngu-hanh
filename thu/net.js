@@ -59,6 +59,7 @@ window.Net = (() => {
     if (!cmd || !['move', 'ult', 'guard', 'skill', 'duel', 'haul', 'pass'].includes(cmd.c)) return null;
     if (cmd.c === 'haul') return Array.isArray(cmd.n) && cmd.n.length === 6 && cmd.n.every(points) ? { c: 'haul', n: cmd.n.slice() } : null;
     if (cmd.c === 'pass') return Number.isInteger(cmd.n) && cmd.n >= 0 ? { c: 'pass', n: cmd.n } : null;
+    if (cmd.c === 'ult' && Array.isArray(cmd.at) && cell(cmd.at.slice(0, 2)) && [0, 1, 2, 3, 4, 5, 6, 7].includes(cmd.at[2])) return { c: 'ult', at: cmd.at.slice(0, 3) };
     if (cmd.c !== 'move') return { c: cmd.c };
     return cell(cmd.a) && cell(cmd.b) ? { c: 'move', a: [...cmd.a], b: [...cmd.b] } : null;
   }
