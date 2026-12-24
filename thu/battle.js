@@ -1106,7 +1106,6 @@
     hud();
   }
   // Tuyệt chiêu đập thẳng xuống từng ô: mỗi hệ một kiểu rơi và một thứ tự vỡ, không che bàn.
-  const BLOW = { kim: '⚡', moc: '🌿', thuy: '🌪️', hoa: '☄️', tho: '🪨' };
   function onBoard(cls, text, c, r, css = '') {
     const el = document.createElement('div');
     el.className = cls;
@@ -1128,7 +1127,7 @@
       onBoard('shard', '', x.c, x.r, `--e:${color}`).animate?.([{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: `${Math.cos(a) * far}px ${Math.sin(a) * far + size * 0.3}px`, rotate: `${120 + i * 50}deg`, opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.2,.7,.5,1)', fill: 'forwards' });
     }
   }
-  async function smash(id, cells, way = 0) {
+  async function smash(id, cells, way = 0, full = true) {
     if (!G.speed || !cells.length) return;
     const vx = Math.round(Math.cos(way * Math.PI / 4)), vy = Math.round(Math.sin(way * Math.PI / 4));
     const low = Math.min(...cells.map(x => x.c * vx + x.r * vy));
@@ -1137,18 +1136,19 @@
       : id === 'moc' ? i * 65                                                         // lan dần theo rễ
       : id === 'thuy' ? (x.c * vx + x.r * vy - low) * 90                              // theo đường lốc đi
       : Math.hypot(x.r - mr, x.c - mc) * 70;                                          // núi đè: từ giữa ra
+    const LEAD = 300, IMPACT = 190; // hiệu ứng bay tới trước, chạm ô nào thì ô đó vỡ
+    const size = board.clientWidth / N;
+    const marks = cells.map((x, i) => {
+      const p = FX.mid(x.el);
+      return { x: p.x, y: p.y, at: (LEAD + delay(x, i) + IMPACT) / 1000, line: x.c * vy - x.r * vx };
+    });
+    window.ULTFX?.play(id, wrap, full, FX.quake, marks, size);
+    setTimeout(() => flash(byId(id).color), LEAD + IMPACT);
     let last = 0;
     cells.forEach((x, i) => {
-      const at = delay(x, i);
+      const at = LEAD + delay(x, i) + IMPACT;
       last = Math.max(last, at);
-      setTimeout(() => {
-        if (!x.el.isConnected) return;
-        const drop = id === 'kim' || id === 'hoa' || id === 'tho';
-        onBoard('blow', BLOW[id], x.c, x.r).animate?.(drop
-          ? [{ translate: `0 ${-board.clientWidth / N * 1.2}px`, scale: 1.3, opacity: 0.4 }, { translate: '0 0', scale: 1, opacity: 1, offset: 0.55 }, { translate: '0 0', scale: 0.7, opacity: 0 }]
-          : [{ scale: 0.3, opacity: 0 }, { scale: 1.1, opacity: 1, offset: 0.5 }, { scale: 0.8, opacity: 0 }], { duration: 340, fill: 'forwards' });
-        setTimeout(() => { if (x.el.isConnected) { shatter(x); if (i % 4 === 0) SFX.match(3 + (i / 4 | 0)); } }, 190);
-      }, at);
+      setTimeout(() => { if (x.el.isConnected) { shatter(x); if (i % 4 === 0) SFX.match(3 + (i / 4 | 0)); } }, at);
     });
     await sleep(last + 620);
   }
@@ -1192,7 +1192,7 @@
     for (const t of IDS) if (count[t] && t !== u.el) stone(side, t, count[t], true);
     trap(side, cells);
     G.origin = G.speed ? cells.map(x => FX.mid(x.el)) : null; G.originSide = side;
-    await smash(u.id, cells, area.way);
+    await smash(u.id, cells, area.way, full);
     if (round !== G.round) return;
     SFX.boom();
     if (G.speed) FX.quake(wrap, full ? 9 : 5);

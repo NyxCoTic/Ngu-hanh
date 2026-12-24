@@ -103,143 +103,139 @@ window.ULTFX = (() => {
     g.restore();
   }
 
+  // `hits`: các ô sắp vỡ [{x, y, at}] (toạ độ màn hình, giây). Hiệu ứng giáng đúng vào đó và chỉ to cỡ vài ô,
+  // để vẫn nhìn được đá nổ ở đâu.
+  const groups = cells => { // các ô vỡ cùng lúc thành một cụm (sét, thiên thạch)
+    const by = new Map();
+    for (const h of cells) by.set(h.at, [...by.get(h.at) || [], h]);
+    return [...by].map(([at, list]) => ({ at, x: list.reduce((s, h) => s + h.x, 0) / list.length, y: list.reduce((s, h) => s + h.y, 0) / list.length }));
+  };
   const SCENES = {
-    kim(R, n) {
-      const S = R.width, floor = R.top + R.height * 0.9, list = [], hits = [];
-      const strikes = Array.from({ length: n(6) }, (_, i) => ({ at: 0.05 + i * 0.12, x: R.left + S * rnd(0.08, 0.92), y: R.top + R.height * rnd(0.35, 0.95), w: rnd(4, 7) }));
-      strikes.push({ at: 0.85, x: R.left + S / 2, y: floor, w: 14, big: true });
-      for (const s of strikes) {
-        const hit = boom(s.x, s.y, S * (s.big ? 0.5 : 0.16), '#ffd23f', s.at);
-        const life = s.big ? 0.55 : 0.2;
+    kim(R, c, cells) {
+      const list = [], hits = [];
+      for (const s of groups(cells)) {
+        const hit = boom(s.x, s.y, c * 1.15, '#ffd23f', s.at);
         list.push(t => {
-          const k = (t - s.at) / life;
+          const k = (t - s.at + 0.07) / 0.45;
           if (k >= 0 && k <= 1 && Math.floor(t * 28) % 4 !== 3) {
-            lightning(s.x + rnd(-30, 30), 0, s.x, s.y, s.w * (1 - k * 0.6), 1 - k * k);
-            if (s.big) sprite('fx-kim', s.x, s.y - S * 0.55, S * 1.15, S * 1.2, 0, 0.9 * (1 - k), true);
+            lightning(s.x + rnd(-30, 30), 0, s.x, s.y, 9 * (1 - k * 0.5), 1 - k * k);
+            glow(s.x, s.y, c * 1.3, '#ffd23f', 0.6 * (1 - k));
           }
           hit(t);
         });
-        hits.push({ at: s.at, power: s.big ? 18 : 6 });
+        hits.push({ at: s.at, power: 14 });
       }
       return { list, hits };
     },
-    hoa(R, n) {
-      const S = R.width, list = [], hits = [], ux = 0.64, uy = 0.77; // hướng bay khớp với đuôi lửa trong ảnh
-      const fall = (at, x, y, size, dur) => {
-        const dist = S * 1.25, x0 = x - ux * dist, y0 = y - uy * dist;
-        const embers = Array.from({ length: n(22) }, () => [rnd(0, 1), rnd(-1, 1), rnd(-1, 1), rnd(2, 6)]);
+    hoa(R, c, cells) {
+      const list = [], hits = [], ux = 0.64, uy = 0.77; // hướng bay khớp với đuôi lửa trong ảnh
+      for (const s of groups(cells)) {
+        const dur = 0.42, start = s.at - dur, dist = c * 8, x0 = s.x - ux * dist, y0 = s.y - uy * dist;
+        const embers = Array.from({ length: 18 }, () => [rnd(0, 1), rnd(-1, 1), rnd(-1, 1), rnd(2, 5)]);
         list.push(t => {
-          const k = (t - at) / dur;
-          if (k < 0 || k > 1.9) return;
+          const k = (t - start) / dur;
+          if (k < 0 || k > 1.7) return;
           g.save(); g.globalCompositeOperation = 'lighter';
           for (const [born, dx, dy, r] of embers) { // tàn lửa rớt lại dọc đường bay
             const age = k - born;
-            if (age < 0 || age > 0.6) continue;
+            if (age < 0 || age > 0.55) continue;
             const p = born * born;
-            g.globalAlpha = 1 - age / 0.6;
+            g.globalAlpha = 1 - age / 0.55;
             g.fillStyle = age < 0.2 ? '#ffd36b' : '#ff5a1f';
-            g.beginPath(); g.arc(x0 + (x - x0) * p + dx * size * (0.1 + age), y0 + (y - y0) * p + dy * size * (0.1 + age) - age * 40, r * (1 - age), 0, 7); g.fill();
+            g.beginPath(); g.arc(x0 + (s.x - x0) * p + dx * c * (0.2 + age), y0 + (s.y - y0) * p + dy * c * (0.2 + age) - age * 40, r * (1 - age), 0, 7); g.fill();
           }
           g.restore();
           if (k > 1) return;
-          const p = k * k, px = x0 + (x - x0) * p, py = y0 + (y - y0) * p;
-          glow(px, py, size * 0.55, '#ff7a1f', 0.7);
-          sprite('bit-meteor', px - ux * size * 0.2, py - uy * size * 0.2, size * (1 + 0.08 * Math.sin(t * 40)), size, 0, 1);
+          const p = k * k, px = x0 + (s.x - x0) * p, py = y0 + (s.y - y0) * p;
+          glow(px, py, c * 1.1, '#ff7a1f', 0.75);
+          sprite('bit-meteor', px - ux * c * 0.45, py - uy * c * 0.45, c * 2.3, c * 2.3, 0, 1);
         });
-        list.push(boom(x, y, size * 0.75, '#ff7a1f', at + dur));
-        hits.push({ at: at + dur, power: size > S * 0.4 ? 20 : 7 });
-      };
-      for (let i = 0; i < n(12); i++) fall(i * 0.075, R.left + S * rnd(0.1, 1), R.top + R.height * rnd(0.25, 0.95), S * rnd(0.17, 0.3), rnd(0.38, 0.5));
-      fall(0.55, R.left + S * 0.55, R.top + R.height * 0.72, S * 0.75, 0.55);
+        list.push(boom(s.x, s.y, c * 1.25, '#ff7a1f', s.at));
+        hits.push({ at: s.at, power: 14 });
+      }
       return { list, hits };
     },
-    thuy(R, n) {
-      const S = R.width, floor = R.top + R.height, list = [];
-      const drops = Array.from({ length: n(60) }, () => ({ a: rnd(0, 7), h: rnd(0, 1), r: rnd(0.25, 0.62), v: rnd(7, 13), s: rnd(2, 6) }));
-      list.push(t => {
-        const k = clamp(t / 1.55), grow = ease(clamp(t / 0.4)), fade = 1 - clamp((t - 1.45) / 0.3);
-        const x = R.left + S * (0.5 + 0.34 * Math.sin(k * Math.PI * 2.2 - Math.PI / 2) * (1 - k * 0.4));
-        const w = S * (0.55 + 0.35 * k), h = R.height * 1.1;
-        const orbit = front => {
-          g.save(); g.globalCompositeOperation = 'lighter';
-          for (const d of drops) {
-            const a = d.a + t * d.v, up = (d.h + t * 0.55) % 1;
-            if ((Math.sin(a) > 0) !== front) continue;
-            const rad = w * d.r * (0.35 + up * 0.75);
-            g.globalAlpha = fade * grow * (front ? 0.95 : 0.45);
-            g.fillStyle = d.s > 4 ? '#eaffff' : '#4fd2ff';
-            g.beginPath(); g.ellipse(x + Math.cos(a) * rad, floor - up * h + Math.sin(a) * rad * 0.22, d.s * 2.4, d.s * 0.8, -Math.cos(a) * 0.5, 0, 7); g.fill();
-          }
-          g.restore();
-        };
-        ring(x, floor - 12, w * 0.55 * grow, '#7fe0ff', 4, fade * 0.8, 0.22);
-        orbit(false);
-        wave('fx-thuy', x, floor + 14, w, h * grow, t, S * 0.055, 1, fade);
-        orbit(true);
-      });
-      list.push(boom(R.left + S / 2, floor - R.height * 0.35, S * 0.55, '#4fd2ff', 1.05));
-      return { list, hits: [0.25, 0.55, 0.85, 1.05].map(at => ({ at, power: at > 1 ? 16 : 6 })) };
-    },
-    moc(R, n) {
-      const S = R.width, floor = R.top + R.height, list = [];
-      const vine = (at, x, w, h) => list.push(t => {
-        const grow = ease(clamp((t - at) / 0.38)), fade = 1 - clamp((t - 1.5) / 0.35);
-        if (t < at) return;
-        glow(x, floor, w * 0.55, '#55e83a', 0.55 * fade);
-        wave('fx-moc', x, floor + 8, w, h, t + at * 3, S * 0.022, grow, fade);
-      });
-      vine(0.05, R.left + S * 0.14, S * 0.42, R.height * 0.62);
-      vine(0.17, R.left + S * 0.86, S * 0.42, R.height * 0.66);
-      vine(0.3, R.left + S * 0.32, S * 0.38, R.height * 0.5);
-      vine(0.4, R.left + S * 0.7, S * 0.38, R.height * 0.54);
-      vine(0.6, R.left + S * 0.5, S * 0.95, R.height * 1.12);
-      const leaves = Array.from({ length: n(38) }, (_, i) => ({ at: rnd(0, 0.9), a: rnd(0, 7), r: rnd(0.15, 0.6), v: rnd(3, 6), s: rnd(0.07, 0.15) * S, spin: rnd(-7, 7), name: i % 2 ? 'bit-leaf1' : 'bit-leaf2' }));
-      list.push(t => {
-        for (const l of leaves) {
-          const k = t - l.at;
-          if (k < 0 || k > 1.1) continue;
-          const a = l.a + k * l.v, rad = S * l.r * ease(clamp(k / 0.5));
-          sprite(l.name, R.left + S / 2 + Math.cos(a) * rad, floor - R.height * 0.95 * k + Math.sin(a) * rad * 0.35, l.s, l.s * (0.55 + 0.45 * Math.abs(Math.cos(t * 9 + l.a))), l.spin * k, clamp((1.1 - k) / 0.3));
-        }
-      });
-      list.push(boom(R.left + S / 2, floor - R.height * 0.45, S * 0.5, '#7dff3f', 0.95));
-      return { list, hits: [0.1, 0.35, 0.6, 0.95].map(at => ({ at, power: at > 0.9 ? 15 : 7 })) };
-    },
-    tho(R, n) {
-      const S = R.width, floor = R.top + R.height * 0.96, list = [], slam = 0.62;
-      const cracks = Array.from({ length: 9 }, (_, i) => {
-        const a = i / 9 * Math.PI * 2 + rnd(-0.2, 0.2);
-        return Array.from({ length: 7 }, (_, j) => [Math.cos(a) * j * S * 0.11 + rnd(-12, 12) * Math.min(1, j), Math.sin(a) * j * S * 0.038 + rnd(-6, 6) * Math.min(1, j)]);
-      });
-      list.push(t => { // đất nứt toác, ánh vàng chạy trong khe
-        const k = clamp((t - slam) / 0.22), fade = 1 - clamp((t - 1.45) / 0.4);
-        if (!k || !fade) return;
-        g.save(); g.translate(R.left + S / 2, floor); g.globalAlpha = fade; g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.shadowColor = '#ffae1f'; g.shadowBlur = 16;
-        for (const c of cracks) {
-          g.strokeStyle = '#ffd05a'; g.lineWidth = 5;
-          g.beginPath(); c.slice(0, 1 + Math.ceil(k * (c.length - 1))).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    thuy(R, c, cells) {
+      const path = [...cells].sort((a, b) => a.at - b.at), first = path[0].at, last = path[path.length - 1].at;
+      const lines = new Map(); // quét hai đường thì mỗi đường một cơn lốc
+      for (const h of path) lines.set(h.line, [...lines.get(h.line) || [], h]);
+      const drops = Array.from({ length: 22 }, () => ({ a: rnd(0, 7), h: rnd(0, 1), r: rnd(0.3, 0.75), v: rnd(8, 14), s: rnd(2, 4) }));
+      const list = [...lines.values()].map(line => t => {
+        if (t < first - 0.2 || t > last + 0.3) return;
+        const fade = clamp((t - first + 0.2) / 0.15) * (1 - clamp((t - last - 0.05) / 0.25));
+        let a = line[0], b = line[line.length - 1];
+        for (let i = 1; i < line.length; i++) if (line[i].at >= t) { a = line[i - 1]; b = line[i]; break; }
+        const k = clamp((t - a.at) / Math.max(0.001, b.at - a.at)), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
+        ring(x, y + c * 0.5, c * 1.1, '#7fe0ff', 4, fade, 0.3);
+        wave('fx-thuy', x, y + c * 0.75, c * 2.1, c * 2.5, t, c * 0.12, 1, fade * 0.85);
+        g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = fade;
+        for (const d of drops) {
+          const an = d.a + t * d.v, up = (d.h + t * 0.9) % 1, rad = c * d.r * (0.5 + up);
+          g.fillStyle = d.s > 3 ? '#eaffff' : '#4fd2ff';
+          g.beginPath(); g.ellipse(x + Math.cos(an) * rad, y + c * 0.75 - up * c * 2.2 + Math.sin(an) * rad * 0.25, d.s * 2.2, d.s * 0.8, -Math.cos(an) * 0.5, 0, 7); g.fill();
         }
         g.restore();
       });
-      const erupt = (at, count, power) => Array.from({ length: count }, (_, i) => ({ at: at + rnd(0, 0.1), x: R.left + S * rnd(0.05, 0.95), vx: rnd(-170, 170), vy: -rnd(0.5, 1) * power, s: rnd(0.08, 0.2) * S, spin: rnd(-9, 9), name: i % 2 ? 'bit-rock1' : 'bit-rock2' }));
-      const rocks = [...erupt(0.02, n(12), R.height * 2), ...erupt(slam, n(24), R.height * 2.8)];
-      const drawRocks = front => t => rocks.forEach((r, i) => {
-        const k = t - r.at;
-        if (i % 2 !== front || k < 0 || k > 1.2) return;
-        sprite(r.name, r.x + r.vx * k, floor + r.vy * k + R.height * 2.6 * k * k, r.s, r.s * 1.15, r.spin * k, clamp((1.2 - k) / 0.25));
-      });
-      list.push(drawRocks(0));
+      path.forEach((h, i) => { if (i % 2 === 0) list.push(boom(h.x, h.y, c * 0.55, '#4fd2ff', h.at)); });
+      return { list, hits: [first, (first + last) / 2, last].map(at => ({ at, power: 9 })) };
+    },
+    moc(R, c, cells) {
+      const list = [];
+      for (const h of cells) {
+        list.push(t => { // dây leo trồi lên đúng ô rồi rụt đi
+          const k = t - (h.at - 0.2);
+          if (k < 0 || k > 0.62) return;
+          const fade = 1 - clamp((k - 0.4) / 0.22);
+          glow(h.x, h.y + c * 0.35, c * 0.7, '#55e83a', 0.55 * fade);
+          wave('fx-moc', h.x, h.y + c * 0.55, c * 1.25, c * 1.55, t + h.x, c * 0.07, ease(clamp(k / 0.22)), fade);
+        });
+        list.push(boom(h.x, h.y, c * 0.45, '#7dff3f', h.at));
+      }
+      const leaves = Array.from({ length: 26 }, (_, i) => ({ from: cells[i % cells.length], a: rnd(0, 7), v: rnd(3, 6), s: rnd(0.4, 0.75) * c, spin: rnd(-7, 7), name: i % 2 ? 'bit-leaf1' : 'bit-leaf2' }));
       list.push(t => {
-        const k = clamp((t - slam + 0.16) / 0.26), fade = 1 - clamp((t - 1.5) / 0.35);
-        if (!k) return;
-        const w = S * 1.08, h = R.height * 1.12 * back(k);
-        glow(R.left + S / 2, floor, S * 0.7, '#ffae1f', 0.6 * fade);
-        sprite('fx-tho', R.left + S / 2 + (t > slam && t < slam + 0.35 ? rnd(-7, 7) : 0), floor - h * 0.44, w, h, 0, fade);
+        for (const l of leaves) {
+          const k = t - l.from.at;
+          if (k < 0 || k > 0.7) continue;
+          const a = l.a + k * l.v, rad = c * 1.4 * ease(clamp(k / 0.45));
+          sprite(l.name, l.from.x + Math.cos(a) * rad, l.from.y + Math.sin(a) * rad * 0.6 - c * k, l.s, l.s * (0.55 + 0.45 * Math.abs(Math.cos(t * 9 + l.a))), l.spin * k, clamp((0.7 - k) / 0.25));
+        }
       });
-      list.push(drawRocks(1));
-      for (let i = -3; i <= 3; i++) list.push(sparks(R.left + S * (0.5 + i * 0.14), floor, '#ffcf6b', n(10), S * 1.6, slam + Math.abs(i) * 0.03, 0.7, 700));
-      list.push(t => { const k = clamp((t - slam) / 0.5); if (k && k < 1) { ring(R.left + S / 2, floor, S * 0.9 * ease(k), '#ffe29a', 14 * (1 - k) + 2, 1 - k, 0.3); glow(R.left + S / 2, floor, S * 0.6, '#ffc24a', (1 - k) * 0.8); } });
-      return { list, hits: [{ at: 0.05, power: 8 }, { at: slam, power: 22 }, { at: slam + 0.2, power: 12 }] };
+      const times = cells.map(h => h.at);
+      return { list, hits: [Math.min(...times), Math.max(...times)].map(at => ({ at, power: 10 })) };
+    },
+    tho(R, c, cells) {
+      const S = R.width, list = [];
+      const x = cells.reduce((s, h) => s + h.x, 0) / cells.length, y = cells.reduce((s, h) => s + h.y, 0) / cells.length;
+      const slam = Math.min(...cells.map(h => h.at));
+      const cracks = Array.from({ length: 9 }, (_, i) => {
+        const a = i / 9 * Math.PI * 2 + rnd(-0.2, 0.2);
+        return Array.from({ length: 6 }, (_, j) => [Math.cos(a) * j * c * 0.55 + rnd(-7, 7) * Math.min(1, j), Math.sin(a) * j * c * 0.45 + rnd(-7, 7) * Math.min(1, j)]);
+      });
+      list.push(t => { // đất nứt toác, ánh vàng chạy trong khe
+        const k = clamp((t - slam) / 0.22), fade = 1 - clamp((t - slam - 0.5) / 0.35);
+        if (!k || !fade) return;
+        g.save(); g.translate(x, y); g.globalAlpha = fade; g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.shadowColor = '#ffae1f'; g.shadowBlur = 14;
+        for (const crack of cracks) {
+          g.strokeStyle = '#ffd05a'; g.lineWidth = 4;
+          g.beginPath(); crack.slice(0, 1 + Math.ceil(k * (crack.length - 1))).forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
+        }
+        g.restore();
+      });
+      list.push(t => { // tảng núi giáng xuống, chạm đất là mờ đi để thấy đá vỡ
+        const k = clamp((t - slam + 0.32) / 0.32), fade = 1 - clamp((t - slam - 0.06) / 0.22);
+        if (!k || !fade) return;
+        glow(x, y, c * 2.2, '#ffae1f', 0.55 * fade * k);
+        sprite('fx-tho', x, y - c * 0.3 - (1 - k * k) * S * 0.7, c * 3.4, c * 3.4, 0, fade);
+      });
+      const rocks = Array.from({ length: 18 }, (_, i) => ({ vx: rnd(-190, 190), vy: -rnd(160, 420), s: rnd(0.35, 0.75) * c, spin: rnd(-9, 9), name: i % 2 ? 'bit-rock1' : 'bit-rock2' }));
+      list.push(t => {
+        const k = t - slam;
+        if (k < 0 || k > 0.8) return;
+        for (const r of rocks) sprite(r.name, x + r.vx * k, y + r.vy * k + 700 * k * k, r.s, r.s * 1.15, r.spin * k, clamp((0.8 - k) / 0.25));
+      });
+      for (let i = -2; i <= 2; i++) list.push(sparks(x + i * c, y + c, '#ffcf6b', 9, c * 7, slam + Math.abs(i) * 0.03, 0.6, 700));
+      list.push(t => { const k = clamp((t - slam) / 0.5); if (k && k < 1) { ring(x, y, c * 4 * ease(k), '#ffe29a', 14 * (1 - k) + 2, 1 - k, 0.7); glow(x, y, c * 2.4, '#ffc24a', (1 - k) * 0.7); } });
+      return { list, hits: [{ at: slam, power: 22 }, { at: slam + 0.2, power: 11 }] };
     },
   };
 
@@ -247,7 +243,7 @@ window.ULTFX = (() => {
     const { list, W, H } = scene;
     g.clearRect(0, 0, W, H);
     const dim = Math.min(clamp(t / 0.12), 1 - clamp((t - T + 0.35) / 0.35));
-    g.fillStyle = `rgba(5, 3, 26, ${0.62 * dim})`; g.fillRect(0, 0, W, H);
+    g.fillStyle = `rgba(5, 3, 26, ${0.3 * dim})`; g.fillRect(0, 0, W, H);
     for (const draw of list) draw(t);
   }
   function stop() {
@@ -256,8 +252,9 @@ window.ULTFX = (() => {
     scene = cv = null;
   }
   // Dựng cảnh của hệ `id` lên trên bàn chơi `wrap`; bản non (full=false) ít mảnh hơn.
-  function play(id, wrap, full, shake) {
+  function play(id, wrap, full, shake, cells, cell) {
     stop();
+    if (!cells?.length) return;
     cv = document.createElement('canvas');
     cv.className = 'ultfx';
     cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:7;pointer-events:none';
@@ -266,7 +263,7 @@ window.ULTFX = (() => {
     g = cv.getContext('2d');
     g.scale(d, d);
     (wrap.closest('section') || document.body).appendChild(cv);
-    const made = SCENES[id](wrap.getBoundingClientRect(), count => Math.max(1, Math.round(count * (full ? 1 : 0.55))));
+    const made = SCENES[id](wrap.getBoundingClientRect(), cell, cells);
     scene = { ...made, W, H };
     const mine = scene, start = performance.now(), hits = [...made.hits].sort((a, b) => a.at - b.at);
     const tick = now => {
