@@ -71,6 +71,7 @@
     normal: { name: 'Vừa', icon: '🦊', note: 'biết chọn nước hay', smart: 0.55, skill: 0.4, guard: 0.3, duel: 3 },
     hard: { name: 'Khó', icon: '🐉', note: 'tính kỹ, hay đón chiêu', smart: 1, skill: 0.75, guard: 0.5, duel: 4 },
   };
+  Object.defineProperty(LEVELS, 'tower', { value: {}, enumerable: false }); // cấp máy theo tầng tháp, không hiện trong bảng chọn
   let level = 'normal';
   try { level = LEVELS[localStorage.getItem('nguhanh.level')] ? localStorage.getItem('nguhanh.level') : 'normal'; } catch { /* bị chặn thì thôi */ }
 
@@ -314,6 +315,7 @@
     paint(x);
     G.chestAt = Infinity;
     banner('🎁 RƯƠNG BÁU!', '#ffd23f');
+    window.LEO?.tip('chest');
     say(`Rương báu xuất hiện (${PRIZE[x.prize].name}). Lượt sau mở được: ghép đá ngay cạnh nó.`);
   }
   // trả về việc trao thưởng (hoặc null); rương còn khoá thì không nổ theo
@@ -460,6 +462,7 @@
   const canPlay = () => !G.paused && !G.busy && !G.pending && !G.over && !G.watch && (G.duel || G.turn === G.my);
   async function tryMove(a, b) {
     if (!canPlay() || !adjacent(a, b)) return false;
+    if (G.gate && !G.gate('move', a, b)) return false;
     if (G.duel) return duelMove(a, b);
     if (a.t === 'ruong' || b.t === 'ruong') { float('🎁 Ghép đá cạnh rương để mở!', '#ffd23f', 50, 46); return false; }
     if (locked(a) || locked(b)) { float('🪨 Đá bị hoá cứng!', '#e8d2a8', 50, 46); return false; }
@@ -552,6 +555,7 @@
     }
     if (u.el === 'moc') heal(u, TUNE.regen, xOf(side));
     tickChest();
+    if (G.floor) window.LEO.turn(side, G.floor);
   }
 
   /* ---------- vùng phá đá của tuyệt chiêu ---------- */
@@ -993,6 +997,7 @@
     const u = G[side];
     if (kind === 'duel') return u.mom >= TUNE.momFull;
     if (u.daze) return false;
+    if (kind === 'skill' && side === 'me' && G.floor?.noSkill) return false;
     if (kind === 'ult') return u.nu >= TUNE.nuHalf;
     if (kind === 'guard') return !u.guard && u.mana >= TUNE.guardCost;
     if (kind === 'skill' && u.sealed) return false; // phong ấn không chặn được Đón chiêu
@@ -1002,7 +1007,7 @@
   // Người chơi bấm nút: 'ult', 'guard' hoặc 'skill'.
   async function press(kind) {
     if (G.aiming) { if (kind === 'ult') { closeAim(); hud(); } return; }
-    if (!canPlay() || G.duel || !ready(G.my, kind)) return;
+    if (!canPlay() || G.duel || !ready(G.my, kind) || G.gate && !G.gate(kind)) return;
     if (kind === 'ult' && G.speed && HERO[G[G.my].id].aim) return openAim();
     if (G.net) return submit({ c: kind });
     await act(G.my, kind);
@@ -1079,7 +1084,7 @@
     let dt = now - last;
     last = now;
     if (G.paused) return;
-    if (G.over || G.duel || G.watch || view.hidden || (!G.net && !mine)) { clearClock(); unhint(); return; }
+    if (G.tut || G.over || G.duel || G.watch || view.hidden || (!G.net && !mine)) { clearClock(); unhint(); return; }
     const key = `${G.round}:${G.step}`;
     if (key !== turnKey) { turnKey = key; used = 0; told = false; unhint(); }
     // đang chạy hiệu ứng thì không tính giờ; chơi với máy thì mở bảng hay tắt màn hình cũng tạm dừng
@@ -1114,6 +1119,7 @@
     u.mana -= TUNE.guardCost;
     u.guard = true;
     banner('🛡️ DỰNG KHIÊN!', '#8fd2ff');
+    if (side !== G.my) window.LEO?.tip('guard');
     say(`🛡️ ${u.name} dựng khiên tới lượt sau: mọi đòn đánh vào chỉ còn ${TUNE.guardCut * 100}%. Ghép 4 kiếm trở lên thì phá được.`);
     hud();
   }
@@ -1355,6 +1361,8 @@
     G.score = { me: 0, foe: 0 };
     G.duel = true; G.pending = false;
     view.classList.add('duel');
+    window.LEO?.hide();
+    window.LEO?.tip('duel');
     $('#chat').classList.remove('open');
     placeDuel();
     tally(0, 0);
@@ -1610,7 +1618,8 @@
     portrait(side);
   }
   function modal(title, html, buttons) {
-    $('#modal').classList.remove('doc');
+    $('#modal').classList.remove('doc', 'tower', 'brief', 'modes');
+    delete $('#modal').dataset.scene;
     $('#m-title').textContent = title;
     $('#m-body').innerHTML = html;
     const box = $('#m-actions');
@@ -1664,11 +1673,13 @@
         ${HEROES.map(h => `<div class="who-rule" data-of="${h.id}" style="--e:${h.color}"><p><b>${h.name}</b> · Hệ ${h.element} (khắc ${byId(h.beats).element})<br>
           <b>Nội tại</b>: ${PASSIVE[h.id]}.<br>${SKILLS[h.id].icon} <b>${SKILLS[h.id].name}</b> (${SKILLS[h.id].cost} mana): ${SKILLS[h.id].desc}.<br>${HERO[h.id].icon} <b>${HERO[h.id].ult}</b>: ${HERO[h.id].extra}; ${HERO[h.id].zone}.</p></div>`).join('')}`],
     ];
-    modal('Luật chơi', `<div class="guide"><div class="tabs" role="tablist">${pages.map(([name], i) => `<button type="button" role="tab" data-tab="${i}">${name}</button>`).join('')}</div>
+    const muc = [['sach', 'Mục tiêu, lượt chơi và điều kiện thắng.'], ['o', 'Các loại đá và hiệu ứng ghép.'], ['sao', 'Chiêu thức và cách dùng.'], ['kiem', 'Kim, Mộc, Thổ, Thủy, Hỏa khắc nhau.'], ['khoa', 'Ý nghĩa các biểu tượng trong trận.'], ['tuong', 'Đặc điểm của 5 chiến binh.']];
+    modal('Luật chơi', `<div class="guide list"><div class="tabs" role="tablist">${pages.map(([name], i) => `<button type="button" role="tab" data-tab="${i}"><img src="ui/moi/ic-${(muc[i] ?? muc[0])[0]}.webp" alt=""><span><b>${name}</b><small>${(muc[i] ?? muc[0])[1]}</small></span></button>`).join('')}</div>
       ${pages.map(([, html], i) => `<section data-page="${i}">${html}</section>`).join('')}</div>`, [['Đã hiểu', back]]);
     $('#modal').classList.add('doc');
     const box = $('#m-body');
     const tab = n => {
+      box.querySelector('.guide').classList.remove('list');
       box.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === String(n)));
       box.querySelectorAll('[data-page]').forEach(p => { p.hidden = p.dataset.page !== String(n); });
       box.scrollTop = 0;
@@ -1680,24 +1691,30 @@
     box.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => tab(b.dataset.tab); });
     box.querySelectorAll('[data-hero]').forEach(b => { b.onclick = () => hero(b.dataset.hero); });
     hero(mine || document.querySelector('#roster [aria-pressed="true"]')?.dataset.id || IDS[0]);
-    tab(0);
+    box.querySelectorAll('[data-page]').forEach(p => { p.hidden = true; });
   }
 
   /* ---------- chọn đối thủ, mã phòng ---------- */
+  // chọn chế độ chơi; đấu với máy thì đối thủ ra ngẫu nhiên
   function chooseFoe(myId) {
     const me = byId(myId), others = HEROES.filter(h => h.id !== myId);
-    const note = h => beats(myId, h.id) ? 'bạn khắc' : beats(h.id, myId) ? 'khắc bạn' : 'cân sức';
-    modal('Chọn đối thủ', `<p>${me.name} ra trận, hệ ${me.element}.<br><b>${PASSIVE[myId]}</b>.</p><p>Máy cấp <b>${LEVELS[level].name}</b>: ${LEVELS[level].note}.</p>`, [
+    const title = window.LEO.title();
+    const card = (icon, name, sub) => `<span class="ico">${icon}</span><span><b>${name}</b><small>${sub}</small></span>`;
+    modal('Chọn chế độ', `<img class="cut" src="ui/moi/nv-${myId}.webp" alt=""><p>${me.name} · hệ ${me.element}<br><b>${PASSIVE[myId]}</b></p>`, [
+      [card('<img src="ui/moi/ic-kiem.webp" alt="">', 'Đấu với máy', 'Đối thủ ngẫu nhiên'), () => start(myId, pick(others).id), 'mode'],
       ...Object.entries(LEVELS).map(([key, lv]) => [`${lv.icon} ${lv.name}`, () => {
         level = key;
         try { localStorage.setItem('nguhanh.level', key); } catch { /* không lưu được */ }
         chooseFoe(myId);
       }, `level${key === level ? ' on' : ''}`]),
-      ...others.map(h => [`<span class="face">${face(h.id)}</span><span><b>${h.name}</b><small>Hệ ${h.element} · ${note(h)}</small></span>`, () => start(myId, h.id), 'foe-pick']),
-      ['📶 Chơi với bạn (mã phòng)', () => roomMenu(myId)],
-      ['👀 Xem máy đấu máy', () => start(myId, pick(others).id, { watch: true, levels: { me: 'hard', foe: 'hard' } })],
-      ['Để sau', () => { if (G.over) leave(); }],
+      [card('<img src="ui/moi/ic-thap.webp" alt="">', 'Tháp Ngũ Hành', title ? `🏅 ${title}` : '5 tháp · 100 màn'), () => window.LEO.towers(myId), 'mode leo-tower'],
+      [card('<img src="ui/moi/ic-tay.webp" alt="">', 'Chơi với bạn', 'Tạo hoặc nhập mã phòng'), () => roomMenu(myId), 'mode'],
+      ['🎓 Hướng dẫn', () => window.LEO.teach(myId), 'mini'],
+      ['👀 Xem máy đấu', () => start(myId, pick(others).id, { watch: true, levels: { me: 'hard', foe: 'hard' } }), 'mini'],
+      ['✕ Đóng', () => { if (G.over) leave(); }, 'mini'],
     ]);
+    $('#modal').classList.add('modes');
+    $('#modal').dataset.scene = myId;
   }
   let room = null, attempt = 0;
   const inviteLink = code => `${window.location?.origin ?? ''}${window.location?.pathname ?? ''}?phong=${code}`;
@@ -1811,8 +1828,16 @@
   }
 
   /* ---------- bắt đầu, kết thúc ---------- */
-  function start(myId, foeId, { watch = false, levels = { me: level, foe: level }, online = null, style = null } = {}) {
+  function start(myId, foeId, { watch = false, levels = { me: level, foe: level }, online = null, style = null, floor = null } = {}) {
     if (!online) closeRoom();
+    window.LEO?.hide();
+    G.floor = floor;
+    G.outOfTurns = false;
+    $('#leo-left')?.remove?.();
+    G.tut = false;
+    G.gate = null;
+    G.turnMs = floor?.turnMs ?? 30000;
+    if (floor) levels = { me: levels.me, foe: 'tower' };
     if (G.speed) G.speed = watch ? PACES[pace] : 1; // 0 = bỏ hết hoạt cảnh (khi chạy thử)
     G.step = 0; turnKey = '';
     calm();
@@ -1851,6 +1876,11 @@
     // người đi sau được bù máu và mana
     G.foe.base = G.foe.max = G.foe.hp = Math.round(G.foe.max * (1 + TUNE.secondHp));
     G.foe.mana += TUNE.secondMana;
+    if (floor) { // địch mạnh theo tầng; không được bù lượt đi sau
+      G.foe.base = G.foe.max = G.foe.hp = Math.round(TUNE.hp[foeId] * floor.hp);
+      G.foe.sockets = G.foe.sockets.slice(0, floor.sockets).map(g => ({ ...g, level: Math.min(9, floor.gem) }));
+      if (floor.noGems) G.me.sockets = [];
+    }
     view.querySelectorAll('.sockets').forEach(row => { delete row.dataset.key; });
     view.querySelectorAll('.fighter').forEach(box => {
       if (box.querySelector('.nu')) return;
@@ -1877,6 +1907,7 @@
     Chat.online(online ? text => online.net.chat(text) : null);
     hud();
     fillBoard();
+    if (floor) window.LEO.setup(floor);
     say(watch ? `Máy đấu máy: ${G.me.name} gặp ${G.foe.name}. Đoán xem ai chơi kiểu bào, ai dồn nộ.`
       : online ? `Chơi với bạn: ${G.my === 'me' ? 'bạn đi trước' : 'đối thủ đi trước'}. Bấm ? để xem luật.`
       : 'Ghép ⚔️ để đánh, ghép đá hệ mình để tích nộ. Bấm ? để xem luật.');
@@ -1914,14 +1945,15 @@
     if (G.watch) {
       body += `<p>${winner.name} thắng.</p>`;
       buttons = [['Xem trận nữa', () => start(me.id, foe.id, { watch: true, levels: G.lv })], ['Tôi vào đánh', () => chooseFoe(me.id)], ['Về màn chính', leave]];
-    } else {
+    } else if (!G.floor) {
       const loot = Kho.reward(win).map(d => `<div>${Kho.orb(d.kind, d.level)}<small>${RELICS[d.kind].name}</small></div>`).join('');
       body += `<p>${win ? `${mine.name} đã hạ ${theirs.name}.` : `${theirs.name} đã thắng.`}</p><p><b>Nhặt được:</b></p><div class="gear">${loot}</div>`;
       buttons = online ? [['Đấu lại', () => { modal('Chờ đối thủ', '<p>Trận mới bắt đầu khi cả hai cùng bấm Đấu lại.</p>', [['Thoát phòng', leave]]); room?.again(); }], ['Thoát phòng', leave]]
-        : [['Chơi lại', () => start(me.id, foe.id)], ['Đổi đối thủ', () => chooseFoe(me.id)], ['Chọn nhân vật', leave]];
+        : [['Chơi lại', () => start(me.id, foe.id)], ['Đối thủ khác', () => start(me.id, pick(HEROES.filter(h => h.id !== me.id && h.id !== foe.id)).id)], ['Chọn nhân vật', leave]];
     }
     const title = G.watch ? `${winner.name} thắng!` : win ? 'Chiến thắng!' : 'Thất bại';
-    const show = () => modal(title, body, buttons);
+    const climbed = G.floor && window.LEO.result(win, G.floor, me.id);
+    const show = () => climbed ? modal(climbed.title, `<div class="face big">${face(winner.id, 'cuoi')}</div>` + climbed.body, climbed.buttons) : modal(title, body, buttons);
     if (G.speed) setTimeout(() => { if (round === G.round) show(); }, 1500);
     else show();
   }
@@ -1956,7 +1988,7 @@
   addEventListener('pointerup', e => { drag = null; if (G.aiming?.from) aimEnd(e); });
   addEventListener('pointercancel', () => { drag = null; if (G.aiming) G.aiming.from = null; });
 
-  $('#fight').onclick = () => chooseFoe(HEROES[current].id);
+  $('#fight').onclick = () => window.LEO?.first(HEROES[current].id) || chooseFoe(HEROES[current].id);
   $('#ult').onclick = ultimate;
   $('#guard').onclick = guard;
   $('#skill').onclick = skill;
@@ -2003,5 +2035,5 @@
     window.history?.replaceState(null, '', location.pathname); // tải lại trang thì không tự vào phòng cũ
     invited(invite.toUpperCase());
   }
-  window.battle = { rules, zone, SKILLS, HERO, PASSIVE, TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave };
+  window.battle = { modal, chooseFoe, paint, mark, hud, findRuns, rules, zone, SKILLS, HERO, PASSIVE, TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave, face };
 })();

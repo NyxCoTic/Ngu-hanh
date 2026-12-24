@@ -1,0 +1,78 @@
+/* hướng dẫn và Tháp Ngũ Hành */
+#leo-note { position: fixed; left: 0; right: 0; z-index: 40; padding: 8px 18px 6px; text-align: center; pointer-events: none; background: radial-gradient(closest-side, #0d0824e6 55%, transparent); }
+#leo-note p { margin: 0; font-size: 14.5px; line-height: 1.35; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000, 0 0 6px #000, 0 0 10px #000; }
+#leo-note b { color: #ffe36b; }
+#leo-hand { position: fixed; z-index: 41; margin: -2px 0 0 -14px; font-size: 34px; pointer-events: none; filter: drop-shadow(0 2px 4px #000); }
+#leo-skip { position: fixed; right: 8px; bottom: 6px; z-index: 42; border: 0; background: none; color: #fff; font-weight: 700; font-size: 12.5px; text-shadow: 0 1px 2px #000, 0 0 6px #000; padding: 8px; }
+.leo-glow { animation: leo-glow .8s ease-in-out infinite alternate !important; }
+@keyframes leo-glow { from { filter: drop-shadow(0 0 2px #ffe36b) brightness(1); } to { filter: drop-shadow(0 0 12px #ffe36b) brightness(1.35); } }
+#modal#modal#modal.tower .sheet { max-height: 92vh; display: flex; flex-direction: column; }
+#modal#modal#modal.tower #m-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; overflow-y: auto; min-height: 0; padding: 2px; align-content: start; }
+#modal#modal#modal.tower #m-actions > button { padding: 5px 0; min-width: 0; grid-column: auto; line-height: 1.15; }
+#modal#modal#modal.tower #m-actions > button:not(.floor) { grid-column: 1 / -1; padding: 9px; }
+#modal#modal#modal.tower .f-kim { border-bottom: 3px solid #dfe8ff !important; }
+#modal#modal#modal.tower .f-moc { border-bottom: 3px solid #6fdc6f !important; }
+#modal#modal#modal.tower .f-thuy { border-bottom: 3px solid #5ab8ff !important; }
+#modal#modal#modal.tower .f-hoa { border-bottom: 3px solid #ff7a4a !important; }
+#modal#modal#modal.tower .f-tho { border-bottom: 3px solid #d9a35a !important; }
+.leo-stars { font-size: 34px; color: #ffd23f; margin: 0; text-shadow: 0 0 12px #ffb43e; }
+
+/* Tháp Ngũ Hành */
+#leo-left { position: absolute; left: 50%; top: -8px; translate: -50% 0; z-index: 8; white-space: nowrap; pointer-events: none; font-weight: 900; font-size: 13px; color: #fff1b8; text-shadow: 0 1px 2px #000, 0 0 5px #000, 0 0 9px #000; }
+#leo-left.low { color: #ff8a6a; }
+#battle.duel #leo-left { visibility: hidden; }
+#leo-map .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+#leo-map .sky { position: relative; max-width: 480px; margin: 0 auto; }
+#leo-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#modal#modal#modal.brief #m-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#modal#modal#modal.brief #m-actions > button.pick { grid-column: span 2; padding: 7px 2px; }
+#modal#modal#modal.brief .pick b { display: block; font-size: 12px; }
+#modal#modal#modal.brief .pick small { display: block; font-size: 10px; color: #ffd978; }
+#modal#modal#modal.brief #m-actions > button.pick.on { box-shadow: 0 0 10px #ffe36b, inset 0 0 0 1px #ffe36b !important; }
+.leo-rules { font-size: 12.5px; line-height: 1.6; }
+.leo-title { margin: 2px 0; text-align: center; font-size: 12.5px; }
+.leo-title b { display: block; font-size: 19px; color: #ffe36b; text-shadow: 0 0 10px #ffb43e; }
+#modal#modal#modal .leo-tower small { display: block; font-size: 11px; color: #ffe36b; }
+#modal#modal#modal .leo-loot { flex-wrap: wrap; justify-content: center; overflow: visible; row-gap: 6px; }
+#modal#modal#modal .leo-loot > div { flex: 0 0 54px; }
+
+/* chọn chế độ */
+#modal#modal#modal.modes #m-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+#modal#modal#modal.modes #m-actions > button { grid-column: auto; min-width: 0; margin: 0; }
+#modal#modal#modal.modes #m-actions > button.mode { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; }
+#modal#modal#modal.modes .mode .ico { font-size: 30px; line-height: 1; }
+#modal#modal#modal.modes .mode b { display: block; font-size: 17px; }
+#modal#modal#modal.modes .mode small { display: block; font-size: 11.5px; font-weight: 600; color: #ffd978; }
+#modal#modal#modal.modes #m-actions > button.level { margin: -3px 0 5px; padding: 6px 2px; font-size: 13px; }
+#modal#modal#modal.modes #m-actions > button.mini { padding: 8px 2px; font-size: 11.5px; }
+
+/* tranh nền và huy hiệu */
+#leo-map { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; color: #fff; background: #120a30 center / cover no-repeat; }
+#leo-map header { display: flex; align-items: center; gap: 8px; padding: 10px 10px; background: linear-gradient(#0c0626e6, #0c062600); }
+#leo-map header h3 { flex: 1; margin: 0; text-align: center; font: italic 900 21px/1.2 'Times New Roman', serif; color: #ffe39a; text-shadow: 0 2px 3px #000, 0 0 12px #ffb43e; }
+#leo-map header span, #leo-map .back { border: 1px solid #e8b94a; border-radius: 20px; background: #1d1050d9; font-weight: 800; font-size: 13px; color: #fff; padding: 6px 11px; }
+#leo-map header span { color: #ffd978; }
+#leo-map .chest { align-self: center; margin: 0 0 6px; padding: 4px 14px; border-radius: 20px; background: #0c0626b3; font-size: 12.5px; font-weight: 800; color: #ffd978; }
+#leo-map .card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 6px; min-height: 104px; padding: 8px 11px 8px 43%; text-align: left; color: #fff; border: 2px solid #e8b94a; border-radius: 16px; background: linear-gradient(90deg, #0e082c00 32%, #0e082cd9 47%), var(--art) left center / auto 100% no-repeat, #1c1148; box-shadow: 0 4px 12px #000a; text-shadow: 0 1px 2px #000; }
+#leo-map .card b { font: italic 900 18px/1.1 'Times New Roman', serif; color: #ffe39a; white-space: nowrap; }
+#leo-map .card span { font-size: 11.5px; font-weight: 800; color: #ffd978; text-align: right; white-space: nowrap; }
+#leo-map .card small { grid-column: 1 / -1; font-size: 11px; line-height: 1.3; }
+#leo-map .card > i { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: #000a; overflow: hidden; }
+#leo-map .card > i > i { display: block; height: 100%; background: #ffd23f; }
+#leo-map .card em { font-style: normal; font-weight: 800; font-size: 11px; }
+#leo-map .card.shut { filter: grayscale(.75) brightness(.62); }
+#leo-map .goal { margin: 4px 0; padding: 8px; border-radius: 14px; background: #0c0626b3; text-align: center; font-size: 12.5px; line-height: 1.6; }
+#leo-map .goal b { color: #ffe36b; }
+#leo-map path { fill: none; stroke: #fff4c2; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px #ffb43e) drop-shadow(0 2px 2px #0009); }
+#leo-map .node { position: absolute; translate: -50% -50%; width: 62px; height: 62px; padding: 0; border: 0; background: url(ui/thap/nut-qua.webp) center / contain no-repeat; color: #fff; filter: drop-shadow(0 4px 5px #000a); }
+#leo-map .node.boss { width: 82px; height: 82px; background-image: url(ui/thap/nut-trum.webp); }
+#leo-map .node.next { width: 86px; height: 86px; background-image: url(ui/thap/nut-danh.webp); animation: leo-next .8s ease-in-out infinite alternate; }
+#leo-map .node.shut { background-image: url(ui/thap/nut-khoa.webp); }
+#leo-map .node b { font: 900 19px/1 Arial, sans-serif; text-shadow: 0 2px 2px #000, 0 0 4px #5a2a00; }
+#leo-map .node.shut b { position: absolute; left: 50%; bottom: 7px; translate: -50% 0; font-size: 12px; }
+#leo-map .node.shut small { display: none; }
+#leo-map .node small { position: absolute; left: 50%; top: 100%; translate: -50% -6px; white-space: nowrap; font-size: 13px; color: #ffd23f; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+@keyframes leo-next { from { scale: 1; filter: drop-shadow(0 0 3px #ffe36b); } to { scale: 1.1; filter: drop-shadow(0 0 14px #ffe36b); } }
+.leo-foe { height: 84px; width: 272px; max-width: 100%; margin: -2px auto 6px; border-radius: 14px; border: 2px solid #e8b94a; background: var(--art) left center / auto 100% no-repeat; }
+#leo-map .cards { width: 100%; max-width: 480px; box-sizing: border-box; margin: 0 auto; padding: 0 12px 16px; display: flex; flex-direction: column; align-items: stretch; gap: 9px; }
+#leo-map .cards > p.leo-title { text-shadow: 0 1px 3px #000, 0 0 8px #000; font-weight: 700; }
