@@ -351,3 +351,13 @@ body main .menubar { grid-template-columns: repeat(2, minmax(0, 1fr)) !important
 /* khiên đang dựng: viền xanh quanh mặt, cả hai bên cùng thấy */
 #battle#battle#battle .fighter.shielded .face { box-shadow: 0 0 0 3px #8fd2ff, 0 0 16px 5px #3aa8ffcc; border-radius: 14px; }
 #battle#battle#battle .fighter.shielded .face::after { content: "🛡️"; position: absolute; right: -6px; bottom: -6px; z-index: 6; font-size: 20px; line-height: 1; filter: drop-shadow(0 0 3px #000); }
+
+/* tuyệt chiêu đập trên bàn: thứ rơi xuống, vòng nổ, mảnh đá văng */
+.blow, .crackring, .shard { position: absolute; translate: 0 0; pointer-events: none; z-index: 7; }
+.blow { width: 2em; height: 2em; margin: -1em 0 0 -1em; display: grid; place-items: center; font-size: clamp(20px, 7cqw, 40px); line-height: 1; }
+.crackring { width: 13%; aspect-ratio: 1; margin: -6.5% 0 0 -6.5%; border: 3px solid var(--e); border-radius: 50%; box-shadow: 0 0 10px var(--e), inset 0 0 8px #fff; }
+.shard { width: 3.6%; aspect-ratio: 1; margin: -1.8% 0 0 -1.8%; background: var(--e); border: 1px solid #fff; clip-path: polygon(50% 0, 100% 75%, 10% 100%); }
+#battle#battle#battle .tile.smash img { animation: smash .34s ease-out forwards; }
+@keyframes smash { 25% { scale: 1.28; filter: brightness(3); } 100% { scale: .15; opacity: 0; } }
+.skilltag { position: fixed; z-index: 8; translate: -50% 0; padding: 3px 10px; border-radius: 14px; white-space: nowrap; font-size: 13px; font-weight: 800; color: #fff; background: #14082cee; border: 1.5px solid var(--e); box-shadow: 0 0 10px var(--e); pointer-events: none; animation: skilltag 1.4s ease-out both !important; }
+@keyframes skilltag { 0% { opacity: 0; scale: .7; } 15% { opacity: 1; scale: 1.08; } 25%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; } }

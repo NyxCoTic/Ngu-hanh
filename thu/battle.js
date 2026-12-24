@@ -586,26 +586,6 @@
     }
     return Object.assign([...out.values()], { way: out.way });
   }
-  // cơn lốc chạy dọc theo đúng hướng đã vuốt, ô nào nó tới trước thì bay trước
-  function sweep(cells, way) {
-    const vx = Math.round(Math.cos(way * Math.PI / 4)), vy = Math.round(Math.sin(way * Math.PI / 4));
-    const along = x => x.c * vx + x.r * vy, lines = new Map();
-    for (const x of cells) {
-      const key = x.c * vy - x.r * vx;
-      lines.set(key, [...lines.get(key) || [], x]);
-    }
-    for (const line of lines.values()) {
-      line.sort((p, q) => along(p) - along(q));
-      line.forEach((x, i) => { x.el.style.transitionDelay = i * 35 + 'ms'; });
-      const el = document.createElement('div'), a = line[0], b = line[line.length - 1];
-      el.className = 'twister';
-      el.textContent = '🌪️';
-      board.appendChild(el);
-      const spot = (x, k) => ({ left: (x.c + 0.5 + vx * k) * 100 / N + '%', top: (x.r + 0.5 + vy * k) * 100 / N + '%' });
-      el.animate?.([spot(a, -1), spot(b, 1)], { duration: 520, easing: 'ease-in', fill: 'forwards' });
-      setTimeout(() => el.remove(), 540);
-    }
-  }
   // chỗ ăn được nhiều nhất cho chiêu chọn vùng: máy dùng để đánh, người chơi dùng làm chỗ gợi ý
   const multiAim = id => id === 'kim' || id === 'hoa';
   function bestAim(side) {
@@ -1125,6 +1105,66 @@
     say(`🛡️ ${u.name} dựng khiên tới lượt sau: mọi đòn đánh vào chỉ còn ${TUNE.guardCut * 100}%. Ghép 4 kiếm trở lên thì phá được.`);
     hud();
   }
+  // Tuyệt chiêu đập thẳng xuống từng ô: mỗi hệ một kiểu rơi và một thứ tự vỡ, không che bàn.
+  const BLOW = { kim: '⚡', moc: '🌿', thuy: '🌪️', hoa: '☄️', tho: '🪨' };
+  function onBoard(cls, text, c, r, css = '') {
+    const el = document.createElement('div');
+    el.className = cls;
+    el.textContent = text;
+    el.style.cssText = `left:${(c + 0.5) * 100 / N}%;top:${(r + 0.5) * 100 / N}%;${css}`;
+    board.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+    return el;
+  }
+  function shatter(x) {
+    const color = colorOf(x.t);
+    FX.pieces([x.el], () => color);
+    x.el.classList.remove('zone');
+    x.el.classList.add('smash');
+    const size = board.clientWidth / N;
+    onBoard('crackring', '', x.c, x.r, `--e:${color}`).animate?.([{ scale: 0.3, opacity: 1 }, { scale: 1.25, opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' });
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2 + Math.random(), far = size * (0.55 + Math.random() * 0.45);
+      onBoard('shard', '', x.c, x.r, `--e:${color}`).animate?.([{ translate: '0 0', rotate: '0deg', opacity: 1 }, { translate: `${Math.cos(a) * far}px ${Math.sin(a) * far + size * 0.3}px`, rotate: `${120 + i * 50}deg`, opacity: 0 }], { duration: 480, easing: 'cubic-bezier(.2,.7,.5,1)', fill: 'forwards' });
+    }
+  }
+  async function smash(id, cells, way = 0) {
+    if (!G.speed || !cells.length) return;
+    const vx = Math.round(Math.cos(way * Math.PI / 4)), vy = Math.round(Math.sin(way * Math.PI / 4));
+    const low = Math.min(...cells.map(x => x.c * vx + x.r * vy));
+    const mid = key => cells.reduce((sum, x) => sum + x[key], 0) / cells.length, mr = mid('r'), mc = mid('c');
+    const delay = (x, i) => id === 'kim' || id === 'hoa' ? Math.floor(i / 4) * 260   // từng cụm một
+      : id === 'moc' ? i * 65                                                         // lan dần theo rễ
+      : id === 'thuy' ? (x.c * vx + x.r * vy - low) * 90                              // theo đường lốc đi
+      : Math.hypot(x.r - mr, x.c - mc) * 70;                                          // núi đè: từ giữa ra
+    let last = 0;
+    cells.forEach((x, i) => {
+      const at = delay(x, i);
+      last = Math.max(last, at);
+      setTimeout(() => {
+        if (!x.el.isConnected) return;
+        const drop = id === 'kim' || id === 'hoa' || id === 'tho';
+        onBoard('blow', BLOW[id], x.c, x.r).animate?.(drop
+          ? [{ translate: `0 ${-board.clientWidth / N * 1.2}px`, scale: 1.3, opacity: 0.4 }, { translate: '0 0', scale: 1, opacity: 1, offset: 0.55 }, { translate: '0 0', scale: 0.7, opacity: 0 }]
+          : [{ scale: 0.3, opacity: 0 }, { scale: 1.1, opacity: 1, offset: 0.5 }, { scale: 0.8, opacity: 0 }], { duration: 340, fill: 'forwards' });
+        setTimeout(() => { if (x.el.isConnected) { shatter(x); if (i % 4 === 0) SFX.match(3 + (i / 4 | 0)); } }, 190);
+      }, at);
+    });
+    await sleep(last + 620);
+  }
+  // nhãn nhỏ cạnh người dùng chiêu phụ, không phủ màn hình
+  function skilltag(side, text) {
+    const box = faceBox(side).getBoundingClientRect?.();
+    if (!G.speed || !box) return;
+    const el = document.createElement('div');
+    el.className = 'skilltag';
+    el.textContent = text;
+    el.style.setProperty('--e', byId(G[side].id).color);
+    el.style.left = Math.max(80, Math.min(innerWidth - 80, box.left + box.width / 2)) + 'px';
+    el.style.top = box.bottom + 4 + 'px';
+    view.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
   async function castUlt(side, at) {
     const u = G[side], v = G[foeOf(side)], round = G.round, h = HERO[u.id];
     const full = u.nu >= TUNE.nuFull;
@@ -1140,14 +1180,7 @@
     await sleep(1350);
     if (round !== G.round) return;
     G.origin = null;
-    if (G.speed && window.ULTFX) ULTFX.play(u.id, wrap, full, FX.quake);
-    else if (G.speed && full) FX.ult(u.id, wrap);
-    await sleep(window.ULTFX ? 1050 : full ? 800 : 200);
-    if (round !== G.round) return;
-    SFX.boom();
-    if (G.speed) flash(byId(u.id).color);
-    slam(byId(u.id).color, full);
-    await sleep(full ? 200 : 110); // khựng một nhịp trước khi trừ máu
+    await sleep(200); // chờ ảnh tung chiêu tắt hẳn rồi mới đập đá
     if (round !== G.round) return;
     const inZone = new Set(cells), prize = takeChest(side, inZone, []);
     cells.length = 0;
@@ -1159,14 +1192,16 @@
     for (const t of IDS) if (count[t] && t !== u.el) stone(side, t, count[t], true);
     trap(side, cells);
     G.origin = G.speed ? cells.map(x => FX.mid(x.el)) : null; G.originSide = side;
-    if (G.speed) FX.pieces(cells.map(x => x.el), el => colorOf(el.tile.t));
-    if (G.speed && u.id === 'thuy') sweep(cells, area.way);
-    const blasted = drop(cells, 'blast');
+    await smash(u.id, cells, area.way);
+    if (round !== G.round) return;
+    SFX.boom();
+    if (G.speed) FX.quake(wrap, full ? 9 : 5);
+    const blasted = drop(cells, 'gone');
     let amount = Math.round(v.max * (full ? TUNE.ultFull : TUNE.ultHalf) * (TUNE.ultScale[u.id] ?? 1)) + TUNE.sword * (count.kiem || 0);
     amount = Math.round(amount * (1 - power(v, 'immune', 0.6)));
     const caught = v.guard;
     if (caught) {
-      cutin(foeOf(side), '🛡️ KHIÊN ĐỠ!', v.name, true);
+      skilltag(foeOf(side), '🛡️ Khiên đỡ!');
       say(`Khiên của ${v.name} đỡ tuyệt chiêu: chặn phần lớn sát thương và mọi hiệu ứng kèm theo.`);
       SFX.gem();
       await sleep(900);
@@ -1221,7 +1256,7 @@
   async function castSkill(side) {
     const u = G[side], v = G[foeOf(side)], s = SKILLS[u.id], round = G.round;
     G.busy = true; u.mana -= s.cost; hud();
-    cutin(side, `${s.icon} ${s.name}`, u.name, true);
+    skilltag(side, `${s.icon} ${s.name}`);
     SFX.cast();
     say(`${u.name} dùng ${s.name}: ${s.desc}.`);
     await sleep(900);
@@ -1237,7 +1272,11 @@
       G.origin = null;
       attack(side, Math.round(spent * TUNE.arrow * (1 - power(v, 'immune', 0.6))), { tag: ' 💧' });
     } else v.burn = 3;
+    const look = x => x.t + (x.fire || '') + (x.rock || '');
+    const before = new Map(tiles().map(x => [x, look(x)]));
     reshape(side);
+    // nháy đúng những ô vừa bị chiêu phụ đổi
+    if (G.speed) tiles().filter(x => before.get(x) !== look(x)).forEach(x => x.el.animate?.([{ scale: 1 }, { scale: 1.28, filter: 'brightness(2)' }, { scale: 1 }], { duration: 520, iterations: 2, easing: 'ease-in-out' }));
     hud();
     return true;
   }
