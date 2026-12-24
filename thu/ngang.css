@@ -170,5 +170,27 @@
   #battle#battle#battle #chat-log { flex: 1 !important; min-height: 0 !important; overflow-y: auto !important; font-size: calc(var(--u) * 19) !important; line-height: 1.2 !important; }
   #battle#battle#battle #chat-log p { margin: 0 !important; font-size: calc(var(--u) * 19) !important; line-height: 1.2 !important; }
   #battle#battle#battle #chat-toggle { position: fixed !important; left: calc(var(--x0) + var(--u) * 1562) !important; top: calc(var(--y0) + var(--u) * 806) !important; width: calc(var(--u) * 60) !important; height: calc(var(--u) * 60) !important; margin: 0 !important; max-width: none !important; max-height: none !important; min-width: 0 !important; min-height: 0 !important; translate: none !important; z-index: 5 !important; border-radius: 50% !important; font-size: calc(var(--u) * 28) !important; line-height: 1.2 !important; padding: 0 !important; }
-  #battle#battle#battle #chat.open { top: calc(var(--y0) + var(--u) * 520) !important; height: calc(var(--u) * 345) !important; background: #1b1355 !important; z-index: 9 !important; }
+  #battle#battle#battle #chat.open { top: calc(var(--y0) + var(--u) * 520) !important; height: calc(var(--u) * 345) !important; background: #1b1355 !important; z-index: 9 !important; border: 2px solid #e9c670 !important; border-radius: 14px !important; padding: 4px 6px !important; box-sizing: border-box !important; }
+  #kho#kho:not([hidden]) { box-sizing: border-box; max-width: 920px !important; height: 100dvh; margin: 0 auto; padding: 6px 12px !important; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: 18px; row-gap: 6px; }
+  #kho#kho .kho-tabs { margin: 0 !important; align-self: center; }
+  #kho#kho #kho-body { grid-column: 1 / -1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 18px; align-content: start; }
+  #kho#kho #kho-body > * { grid-column: 1; min-width: 0; }
+  #kho#kho #kho-body > :is(.bag, .empty) { grid-column: 2; grid-row: 1 / -1; min-height: 0; overflow-y: auto; align-content: start; margin: 0; padding: 4px 6px; }
+  #kho#kho .hint, #kho#kho .result { margin: 4px 0; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  /* hộp thoại thường: nội dung bên trái, nút bên phải, không phải cuộn cả bảng */
+  #modal#modal:not(.doc) .sheet { width: min(720px, 94vw); max-width: none; max-height: calc(100dvh - 8px); box-sizing: border-box; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 16px; padding-top: 6px; padding-bottom: 8px; }
+  #modal#modal:not(.doc) #m-title { grid-column: 1 / -1; font-size: 22px; margin: 2px 0; }
+  #modal#modal:not(.doc) :is(#m-body, #m-actions) { min-height: 0; overflow-y: auto; align-self: center; max-height: 100%; margin: 0; }
+  #modal#modal:not(.doc) #m-actions button { min-height: 0; padding-top: 6px; padding-bottom: 6px; }
+  #modal#modal:not(.doc) #m-body .face.big { width: 92px; height: 92px; margin: 2px auto; }
+  #modal#modal:not(.doc) #m-actions:has(.foe-pick) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; align-content: start; }
+  #modal#modal:not(.doc) #m-actions:has(.foe-pick) > * { grid-column: span 2; min-width: 0; margin: 0; font-size: 11px; line-height: 1.25; padding-left: 3px; padding-right: 3px; }
+  #modal#modal:not(.doc) #m-actions:has(.foe-pick) > .foe-pick { grid-column: span 3; gap: 5px; padding-left: 5px; padding-right: 5px; font-size: 11px; }
+  #modal#modal.doc .sheet, #modal#modal.doc .sheet:has(.guide .tabs) { width: min(720px, 94vw); max-width: none; height: calc(100dvh - 8px); max-height: calc(100dvh - 8px); padding-top: 4px; padding-bottom: 4px; }
+  #modal#modal.doc #m-title { font-size: 19px; margin: 0; }
+  #modal#modal.doc .guide .tabs { margin: 4px 0; }
+  #modal#modal.doc #m-actions { margin-top: 4px; }
+  #modal#modal.doc #m-actions button { padding-top: 6px; padding-bottom: 6px; min-height: 0; }
 }
