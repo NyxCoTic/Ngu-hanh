@@ -3,12 +3,12 @@ window.Kho = (() => {
   const KEY = 'nguhanh.kho', SOCKETS = 3, MAX = 9, NEED = 3;
   const RATE = [100, 90, 80, 70, 60, 50, 40, 30]; // tỉ lệ ép từ cấp 1..8 lên cấp kế
   const GEMS = {
-    power: { name: 'Hút Giáp', icon: '🧲', color: '#ff7a2f', base: 8, step: 2, text: v => `${v}% nhát kiếm hút hết giáp địch` },
-    crit: { name: 'Bạo Kích', icon: '💥', color: '#ffd23f', base: 8, step: 2, text: v => `${v}% nhát kiếm gấp đôi` },
-    pierce: { name: 'Xuyên Giáp', icon: '🗡️', color: '#c9d6ff', base: 8, step: 2, text: v => `${v}% lượt kiếm sau đánh thẳng vào máu` },
-    immune: { name: 'Miễn Kháng', icon: '🛡️', color: '#ffffff', base: 8, step: 2, text: v => `${v}% chặn hiệu ứng và đại chiêu` },
+    power: { name: 'Hút Giáp', icon: '🧲', color: '#ff7a2f', base: 8, step: 2, text: v => `mỗi nhát kiếm rút ${v}% giáp địch về mình` },
+    crit: { name: 'Bạo Kích', icon: '💥', color: '#ffd23f', base: 8, step: 2, text: v => `+${v}% sát thương kiếm` },
+    pierce: { name: 'Xuyên Giáp', icon: '🗡️', color: '#c9d6ff', base: 8, step: 2, text: v => `đòn đánh bỏ qua ${v}% giáp địch` },
+    immune: { name: 'Miễn Kháng', icon: '🛡️', color: '#ffffff', base: 8, step: 2, text: v => `giảm ${v}% sát thương tuyệt chiêu và Thủy Tiễn` },
     reflect: { name: 'Phản Đòn', icon: '🔁', color: '#c58bff', base: 8, step: 2, text: v => `dội lại ${v}% sát thương` },
-    absorb: { name: 'Phong Ấn', icon: '🔒', color: '#45d6c0', base: 8, step: 2, text: v => `${v}% khoá tiểu chiêu địch 1 lượt` },
+    absorb: { name: 'Phong Ấn', icon: '🔒', color: '#45d6c0', base: 8, step: 2, text: v => `mỗi nhát kiếm rút ${Math.round(v / 10)} mana địch` },
   };
   const KINDS = Object.keys(GEMS);
   const stat = (kind, level) => Math.round(GEMS[kind].base + GEMS[kind].step * level);
