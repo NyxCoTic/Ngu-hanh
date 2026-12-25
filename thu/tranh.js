@@ -48,7 +48,7 @@
     chinh() {
       bam([22, 222, 75, 85], $('#prev'));
       bam([560, 222, 75, 85], $('#next'));
-      ['hp', 'ar', 'mp', 'nu'].forEach((k, i) => them('span', 'so', [95 + i * 146, 461, 96, 24], $(`#stats .st-${k} b`)?.textContent ?? ''));
+      ['hp', 'ar', 'mp', 'nu'].forEach((k, i) => them('span', 'so', [[135, 286, 432, 579][i] - 48, 456, 96, 22], $(`#stats .st-${k} b`)?.textContent ?? ''));
       const chieu = $$('#stage .moves-side button');
       chieu.forEach((c, i) => bam([35 + i * 153, 498, 135, 128], c));
       $$('#roster button').forEach((r, i) => bam([[18, 152, 278, 403, 525][i], 632, 124, 162], r));
