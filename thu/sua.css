@@ -143,7 +143,6 @@
   #battle#battle#battle#battle .bar-top #intent:not([data-left]) { position: absolute !important; left: 50% !important; top: calc(env(safe-area-inset-top) + 70px) !important; translate: -50% 0 !important; width: 72px !important; min-width: 0 !important; max-width: 72px !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; text-align: center; white-space: normal !important; font: 800 13px/1.25 'Baloo 2', sans-serif !important; color: #ffe27a !important; text-shadow: 0 1px 3px #000, 0 0 8px #000; animation: none !important; pointer-events: none; }
   #battle#battle#battle#battle .bar-top #intent:not([data-left])::before, #battle#battle#battle#battle .bar-top #intent:not([data-left])::after { content: none !important; }
   /* vạch của đối thủ chạy cùng chiều với bên mình; có rãnh mờ để thấy đầy vơi */
-  #battle#battle#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu) > i { left: 0 !important; right: auto !important; }
   #battle#battle#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) { isolation: isolate; }
   #battle#battle#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) > span { z-index: 2; }
   #battle#battle#battle#battle #f-me > :is(.hp, .ar, .mp, .nu) { background: linear-gradient(90deg, transparent 18px, #ffffff24 18px) 0 50% / 100% 11px no-repeat !important; }
@@ -177,3 +176,14 @@
 .fighter .khac b { display: block; font-size: 17px; color: #ffe27a; }
 .fighter:last-of-type .khac { left: auto; right: 0; text-align: right; }
 @keyframes khac-bao { 0% { opacity: 0; transform: scale(1.5); } 8%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* các thanh chỉ số mờ như thanh Khí thế: nền tối trong, phần đầy nhạt */
+@media (orientation: portrait) {
+  #battle#battle#battle#battle #f-me > :is(.hp, .ar, .mp, .nu) { background: linear-gradient(90deg, transparent 17px, #12063cb8 17px 70%, #12063c33) !important; }
+  #battle#battle#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu) { background: linear-gradient(270deg, transparent 17px, #12063cb8 17px 70%, #12063c33) !important; }
+  #battle#battle#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) > i { opacity: .5 !important; box-shadow: none !important; }
+}
+/* hướng dẫn: nút bỏ qua nằm giữa trên cùng cho dễ thấy; học xong có lối sang chơi với bạn */
+body #battle#battle#battle#battle #leo-skip { position: fixed !important; left: 50% !important; right: auto !important; bottom: auto !important; top: calc(env(safe-area-inset-top) + 134px) !important; z-index: 42; padding: 4px 6px !important; translate: -50% 0 !important; white-space: nowrap; border: 0; background: none; font: 800 14px/1.2 'Baloo 2', system-ui, sans-serif; color: #ffe36b; text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+body #battle#battle#battle#battle:has(#leo-note) #chat-log { visibility: hidden; }
+body #battle#battle#battle#battle #leo-note button { pointer-events: auto; margin: 4px 12px 0; padding: 6px 4px; border: 0; background: none; box-shadow: none; font: 800 17px/1.2 'Baloo 2', system-ui, sans-serif; color: #ffe36b; text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 14px #000; }
+body #battle#battle#battle#battle:has(#leo-note) .fighter > .khac { visibility: hidden; }

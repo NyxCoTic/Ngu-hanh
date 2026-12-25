@@ -98,7 +98,7 @@ window.LEO = (() => {
     };
     const skip = document.createElement('button');
     skip.id = 'leo-skip';
-    skip.textContent = 'Bỏ qua hướng dẫn ›';
+    skip.textContent = 'Bỏ qua ⏭';
     skip.onclick = () => { finishTeach(); b.leave(); b.chooseFoe(heroId); };
     $('#battle').appendChild(skip);
     t.timer = setInterval(tickTeach, 200);
@@ -107,6 +107,7 @@ window.LEO = (() => {
     const t = tut, G = B().G;
     if (!t) return;
     if (G.round !== t.round || G.over) return finishTeach(); // rời trận giữa chừng
+    $('#leo-skip').hidden = !!G.aiming; // đang chọn chỗ đánh thì nhường chỗ cho bảng chỉ dẫn
     if (G.aiming) { unpoint(); hide(); if (t.step) t.step.aimed = true; return; }
     if (!idle(G)) { if (hand) unpoint(); return; }
     const step = STEPS[t.i];
@@ -144,7 +145,18 @@ window.LEO = (() => {
     unpoint();
     hide();
     store('nguhanh.daHoc', 1);
-    if (passed) show('Bạn đã nắm cách chơi. Giờ hạ nốt đối thủ nhé!', [], 5000);
+    if (passed) graduate(b);
+  }
+  // học xong: cho lối ra đi tạo phòng chơi với bạn, hoặc đánh nốt trận này
+  function graduate(b) {
+    const hero = b.G[b.G.my].id, round = b.G.round;
+    show('Bạn đã nắm cách chơi!', [
+      ['🤝 Chơi với bạn', () => { hide(); b.leave(); b.roomMenu(hero); }],
+      ['⚔ Đánh tiếp', hide],
+    ]);
+    const watch = setInterval(() => {
+      if (b.G.round !== round || b.G.over || !note) { clearInterval(watch); if (b.G.round !== round || b.G.over) hide(); }
+    }, 300);
   }
   // bấm "Vào trận" lần đầu thì vào thẳng bài học
   function first(heroId) {

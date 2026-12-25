@@ -2065,5 +2065,5 @@
     window.history?.replaceState(null, '', location.pathname); // tải lại trang thì không tự vào phòng cũ
     invited(invite.toUpperCase());
   }
-  window.battle = { modal, chooseFoe, paint, mark, hud, findRuns, rules, zone, SKILLS, HERO, PASSIVE, TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave, face };
+  window.battle = { modal, chooseFoe, paint, mark, hud, findRuns, rules, zone, SKILLS, HERO, PASSIVE, TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave, face, roomMenu };
 })();
