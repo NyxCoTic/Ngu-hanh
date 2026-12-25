@@ -235,3 +235,10 @@ body #battle#battle#battle#battle .fighter > .nu.full > span { color: #fff3a0; t
 @keyframes nu-chay { from { filter: brightness(1) drop-shadow(0 0 2px #ff5a1f); } to { filter: brightness(1.45) drop-shadow(0 0 7px #ffb02e); } }
 @keyframes nu-quet { from { translate: -100% 0; } to { translate: 100% 0; } }
 @keyframes nu-lua { from { scale: 1; } to { scale: 1.4; } }
+/* Luật chơi dễ đọc: phủ tối nền, hàng chủ đề to và sáng, chữ nội dung giữ cỡ */
+#modal#modal#modal.doc:has(.guide) { background: linear-gradient(#100530d1, #100530d1 60%, #1005308c), url(ui/moi/nen-chinh.webp) center / cover no-repeat #100530 !important; }
+#modal#modal#modal .guide .tabs { background: none !important; box-shadow: none !important; }
+#modal#modal#modal .guide .tabs button b { font-size: 15px !important; color: #fff !important; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+#modal#modal#modal .guide .tabs button[aria-selected="true"] b { font-size: 16.5px !important; color: #ffd23f !important; text-shadow: 0 0 10px #ffb02e, 0 1px 3px #000; }
+#modal#modal#modal .guide h3 { font-size: 16px !important; color: #ffd23f !important; text-shadow: 0 1px 3px #000; }
+#modal#modal#modal .guide :is(p, li) { font-weight: 600; line-height: 1.55; text-shadow: 0 1px 2px #0c0328; }

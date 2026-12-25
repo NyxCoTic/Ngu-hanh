@@ -12,8 +12,8 @@
 #tranh .buc > * { position: absolute; box-sizing: border-box; margin: 0; }
 #tranh button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #tranh .cham { padding: 0; border: 0; background: none; border-radius: 40px; }
-/* bấm chỉ viền sáng, không phủ lớp mờ lên tranh */
-#tranh .cham:active { box-shadow: 0 0 0 .35cqh #ffe27a, 0 0 1.6cqh #ffd84d; }
+/* bấm không vẽ viền hay lớp mờ lên tranh */
+#tranh .cham:is(:active, :focus, :focus-visible) { box-shadow: none; outline: 0; }
 #tranh .nho { padding: 0; border: 0; border-radius: 99px; background: rgb(30 10 80 / .55); font-size: 1.9cqh; font-weight: 700; white-space: nowrap; }
 #tranh .nho.on { background: #ffd84d; color: #4a1760; }
 #tranh .so, #tranh .hop { display: grid; place-items: center; font-weight: 800; font-size: 1.75cqh; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px #14043c, 0 0 6px #14043c; }
