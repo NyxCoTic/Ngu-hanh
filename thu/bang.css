@@ -1,4 +1,4 @@
-/* bảng chọn, phòng chờ, bản đồ tháp (trích từ thoang.css) */
+/* các màn ngoài trận: bảng chọn, phòng chờ, tháp, kho đồ (trích từ thoang.css) */
 :root { --chu: 'Pacifico', 'Segoe Script', cursive; --than: 'Baloo 2', system-ui, sans-serif; --nen: url(ui/moi/nen-chinh.webp); }
 .vang, #modal#modal#modal #m-title, #leo-map header h3 { font-family: var(--chu); font-style: normal; font-weight: 400; color: #ffe27a; -webkit-text-stroke: 0; text-shadow: 0 2px 0 #9a4a00, 0 3px 6px #2a0060, 0 0 18px #ffb43ecc; }
 @keyframes troi { from { translate: 0 0; } to { translate: 0 -9px; } }
@@ -49,6 +49,7 @@
 #modal#modal#modal #m-actions > button.go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; }
 #modal#modal#modal button.go img { width: 32px; height: 30px; object-fit: contain; }
 #modal#modal#modal #m-body b.hieu { color: #5a2300; }
+.hieu { display: block; margin: 0 auto; width: min(290px, 90%); padding: 14px 0 16px; background: url(ui/moi/dai-vang.webp) center / 100% 100% no-repeat; color: #5a2300; font: 800 20px/1.2 var(--than); text-shadow: 0 1px 0 #fff8; }
 #modal#modal#modal .guide.list .tabs { display: flex; flex-direction: column; gap: 6px; border: 0; margin: 8px 0; }
 #modal#modal#modal .guide.list .tabs button { display: flex !important; align-items: center; gap: 12px; min-height: 64px; padding: 4px 30px !important; text-align: left; color: #fff !important; background: url(ui/moi/dai-tim.webp) center / 100% 100% no-repeat !important; border-radius: 0 !important; box-shadow: none !important; }
 #modal#modal#modal .guide.list .tabs button::after { display: none; }
@@ -105,6 +106,15 @@
 #modal#modal#modal .sheet { height: 100dvh; max-height: 100dvh; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; overflow-y: auto; }
 #modal#modal#modal:not(.doc) #m-title { margin-top: auto; }
 #modal#modal#modal:not(.doc) #m-actions { margin-bottom: auto; flex: none; overflow: visible; }
+body #kho#kho { background: linear-gradient(#14063a44, #1a084899), var(--nen) center / cover no-repeat #2a1466 !important; font-family: var(--than); }
+#kho#kho .kho-top h2 { font: 400 30px/1.5 var(--chu); color: #ffe27a; -webkit-text-fill-color: #ffe27a; }
+#kho#kho .kho-top button, #kho#kho .kho-tabs button, #kho#kho .big { border: 0 !important; border-image: none !important; border-radius: 0 !important; box-shadow: none !important; background: url(ui/moi/dai-tim.webp) center / 100% 100% no-repeat !important; color: #fff; text-shadow: 0 1px 3px #1a0050; filter: none; }
+#kho#kho .kho-tabs button[aria-pressed="true"], #kho#kho .big.auto { background-image: url(ui/moi/dai-vang.webp) !important; color: #4a1d00; text-shadow: 0 1px 0 #fff8; }
+#kho#kho #anvil, #kho#kho .bag { border: 0 !important; border-image: none !important; background: none !important; box-shadow: none !important; }
+#kho#kho .who button, #kho#kho .bag button, #kho#kho button.hole, #kho#kho .hole { border: 0 !important; border-image: none !important; background: none !important; box-shadow: none !important; }
+#kho#kho .who button::after, #kho#kho .hole::after { display: none; }
+#kho#kho .who button[aria-pressed="true"] { background: radial-gradient(closest-side, #ffd23fdd, transparent) !important; }
+#kho#kho .worn { display: grid; grid-template-columns: repeat(3, 1fr); }
 }
 #modal#modal#modal.lobby .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 4px; margin: 6px 0 2px; }
 #modal#modal#modal.lobby .pair > em { align-self: center; font: 400 30px/1.4 var(--chu); color: #ffe27a; }

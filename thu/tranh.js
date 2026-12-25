@@ -149,7 +149,7 @@
     document.body.classList.toggle('co-tranh', !!m);
     if (!m) return;
     kho = m[0] === 'thang' ? [929, 1694] : [W, H];
-    const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp)' : `url(ui/man/${m[1]}.webp?v=3)`;
+    const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp?v=4)' : `url(ui/man/${m[1]}.webp?v=4)`;
     root.style.setProperty('--buc', url);
     root.dataset.man = m[0];
     box.innerHTML = '';
