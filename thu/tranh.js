@@ -55,6 +55,9 @@
       bam([125, 800, 410, 108], $('#fight'));
       bam([80, 912, 245, 75], $('#open-rules'));
       bam([335, 912, 245, 75], $('#open-kho'));
+
+      const luu = bam([165, 1000, 327, 48], $('#open-saoluu'));
+      if (luu) { luu.className = 'luu'; luu.textContent = $('#open-saoluu').textContent; }
       const dang = chieu.find(c => c.getAttribute('aria-pressed') === 'true');
       // một dòng dưới tên: nội tại, hoặc công dụng của chiêu đang bấm; dài quá thì tự cuộn qua lại
       const id = $('#roster button[aria-pressed="true"]')?.dataset.id;

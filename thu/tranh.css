@@ -59,3 +59,4 @@
 #tranh .hang.do-kho .nho.on { font-size: 2.75cqh; }
 #tranh .hang .nhan-kho { font-size: 2.4cqh; pointer-events: none; }
 #tranh .hang.duoi .nho { font-size: 2.15cqh; }
+#tranh .luu { padding: 0; border: 0; background: none; font-size: 1.9cqh; font-weight: 700; color: #ffe58a; white-space: nowrap; text-shadow: 0 1px 3px #14043c, 0 0 8px #14043c; }
