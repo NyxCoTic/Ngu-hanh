@@ -60,3 +60,18 @@
 #tranh .hang .nhan-kho { font-size: 2.4cqh; pointer-events: none; }
 #tranh .hang.duoi .nho { font-size: 2.15cqh; }
 #tranh .luu { padding: 0; border: 0; background: none; font-size: 1.9cqh; font-weight: 700; color: #ffe58a; white-space: nowrap; text-shadow: 0 1px 3px #14043c, 0 0 8px #14043c; }
+
+/* màn chính ngang 1672×941: giữ gần đúng tỉ lệ (kéo cao tối đa 7%), phần màn dư lấy mép tranh soi gương cho đầy */
+#tranh[data-ngang] .buc, #tranh[data-ngang]::before, #tranh[data-ngang]::after { --w: min(103cqw, 100cqh * 1672 / 941 * 1.07); --h: min(100cqh, 103cqw * 941 / 1672 * 1.12); --t: calc((100cqh - var(--h)) / 2); }
+#tranh[data-ngang]::before { height: calc(var(--t) + 1px); background-size: 100% max(var(--h), var(--t) / .022); }
+#tranh[data-ngang]::after { top: calc(var(--t) + var(--h) - 1px); height: calc(100cqh - var(--t) - var(--h) + 1px); background-size: 100% max(var(--h), var(--t) / .08); }
+@media (min-aspect-ratio: 1900/941) {
+  #tranh[data-ngang]::before, #tranh[data-ngang]::after { top: 0; height: 100%; width: calc(50cqw - var(--w) / 2 + 1px); transform: scaleX(-1); }
+  #tranh[data-ngang]::before { left: 0; background: var(--buc) left center / max(var(--w), (50cqw - var(--w) / 2) / .03) 100% no-repeat; }
+  #tranh[data-ngang]::after { left: calc(50cqw + var(--w) / 2 - 1px); background: var(--buc) right center / max(var(--w), (50cqw - var(--w) / 2) / .018) 100% no-repeat; }
+}
+#tranh[data-man="chinh-ngang"] .so { font-size: 2.6cqh; }
+#tranh[data-man="chinh-ngang"] .dong { font-size: 2.5cqh; }
+#tranh[data-man="chinh-ngang"] .luu { font-size: 2.6cqh; }
+/* mức độ khó đang chọn: viền sáng quanh viên thuốc vẽ sẵn */
+#tranh .chon { border: .45cqh solid #fffbe0; border-radius: 99px; box-shadow: 0 0 1.6cqh #ffd84d, inset 0 0 1.2cqh #ffd84d; pointer-events: none; }

@@ -1,9 +1,10 @@
 // Màn hình vẽ nguyên bức: tranh là giao diện, nút trong suốt đặt đúng chỗ rồi bấm hộ nút thật bên dưới.
-// Chỉ dùng cho màn dọc, tiếng Việt (chữ đã vẽ sẵn trong tranh).
+// Chỉ dùng cho tiếng Việt (chữ đã vẽ sẵn trong tranh). Màn ngang mới có bức màn chính và màn chọn chế độ.
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   if (document.documentElement.lang !== 'vi') return;
   const W = 657, H = 1078, doc = matchMedia('(orientation: portrait)');
+  const ngang = matchMedia('(orientation: landscape) and (min-aspect-ratio: 4/3) and (min-width: 560px)');
   const root = document.createElement('div'), box = document.createElement('div');
   root.id = 'tranh';
   root.hidden = true;
@@ -33,6 +34,23 @@
   };
   const nho = (vung, that) => { const b = bam(vung, that); if (b) { b.className = 'nho' + (that.classList.contains('on') ? ' on' : ''); b.textContent = that.textContent.trim(); } return b; };
 
+  // nút sao lưu và một dòng chú thích: nội tại, hoặc công dụng của chiêu đang bấm; dài quá thì tự cuộn qua lại
+  const chanTrang = (chieu, vungDong, vungLuu) => {
+    const luu = bam(vungLuu, $('#open-saoluu'));
+    if (luu) { luu.className = 'luu'; luu.textContent = $('#open-saoluu').textContent; }
+    const dang = chieu.find(c => c.getAttribute('aria-pressed') === 'true');
+    const id = $('#roster button[aria-pressed="true"]')?.dataset.id;
+    const dong = them('div', 'dong', vungDong, `<span>${dang ? $('#stats em')?.innerHTML : window.battle?.PASSIVE?.[id] ?? ''}</span>`);
+    const chu = dong.firstChild;
+    requestAnimationFrame(() => {
+      const du = chu.offsetWidth - dong.clientWidth;
+      if (du <= 1) return;
+      dong.classList.add('dai');
+      chu.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(0)', offset: .12 }, { transform: `translateX(${-du}px)`, offset: .88 }, { transform: `translateX(${-du}px)` }],
+        { duration: Math.max(3000, du / 30 * 1000 / .76), iterations: Infinity, direction: 'alternate' });
+    });
+  };
+
   const MAN = {
     chedo() {
       const a = $$('#m-actions > button');
@@ -56,20 +74,35 @@
       bam([80, 912, 245, 75], $('#open-rules'));
       bam([335, 912, 245, 75], $('#open-kho'));
 
-      const luu = bam([165, 1000, 327, 48], $('#open-saoluu'));
-      if (luu) { luu.className = 'luu'; luu.textContent = $('#open-saoluu').textContent; }
-      const dang = chieu.find(c => c.getAttribute('aria-pressed') === 'true');
-      // một dòng dưới tên: nội tại, hoặc công dụng của chiêu đang bấm; dài quá thì tự cuộn qua lại
-      const id = $('#roster button[aria-pressed="true"]')?.dataset.id;
-      const dong = them('div', 'dong', [30, 388, 597, 28], `<span>${dang ? $('#stats em')?.innerHTML : window.battle?.PASSIVE?.[id] ?? ''}</span>`);
-      const chu = dong.firstChild;
-      requestAnimationFrame(() => {
-        const du = chu.offsetWidth - dong.clientWidth;
-        if (du <= 1) return;
-        dong.classList.add('dai');
-        chu.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(0)', offset: .12 }, { transform: `translateX(${-du}px)`, offset: .88 }, { transform: `translateX(${-du}px)` }],
-          { duration: Math.max(3000, du / 30 * 1000 / .76), iterations: Infinity, direction: 'alternate' });
+      chanTrang(chieu, [30, 388, 597, 28], [165, 1000, 327, 48]);
+    },
+    // màn chính ngang: tranh 1672×941, chỉ đắp số, một dòng nội tại và nút trong suốt
+    'chinh-ngang'() {
+      bam([50, 385, 75, 95], $('#prev'));
+      bam([702, 385, 75, 95], $('#next'));
+      ['hp', 'ar', 'mp', 'nu'].forEach((k, i) => them('span', 'so', [[958, 1163, 1355, 1553][i], 118, [70, 60, 80, 80][i], 32], $(`#stats .st-${k} b`)?.textContent ?? ''));
+      const chieu = $$('#stage .moves-side button');
+      chieu.forEach((c, i) => bam([[947, 1145, 1345, 1546][i] - 85, 182, 170, 154], c));
+      $$('#roster button').forEach((r, i) => bam([[901, 1068, 1236, 1399, 1565][i] - 80, 356, 160, 198], r));
+      bam([950, 578, 560, 112], $('#fight'));
+      bam([858, 724, 350, 78], $('#open-rules'));
+      bam([1238, 724, 342, 78], $('#open-kho'));
+      chanTrang(chieu, [80, 726, 710, 44], [1010, 828, 420, 52]);
+    },
+    // chọn chế độ ngang: nút theo thứ tự của battle.js; mức đang chọn được viền sáng
+    'chedo-ngang'() {
+      const a = $$('#m-actions > button');
+      bam([862, 165, 690, 122], a[0]);
+      [1098, 1254, 1412].forEach((x, i) => {
+        const v = [x, 307, 138, 54];
+        if (a[i + 1]?.classList.contains('on')) them('span', 'chon', v);
+        bam(v, a[i + 1]);
       });
+      bam([836, 375, 718, 148], a[4]);
+      bam([836, 556, 718, 145], a[5]);
+      bam([862, 738, 216, 114], a[6]);
+      bam([1108, 738, 250, 114], a[7]);
+      bam([1396, 738, 172, 114], a[8]);
     },
     thang() {
       // nền vẽ sẵn chữ "Thắng màn!" và ba nút; sao, nhân vật, quà, danh hiệu ghép lên đúng chỗ trong mẫu
@@ -137,11 +170,12 @@
 
   // màn nào đang mở; null là giữ giao diện thường
   function man() {
-    if (!doc.matches || document.body.classList.contains('info')) return null;
+    if (!(doc.matches || ngang.matches) || document.body.classList.contains('info')) return null;
     if (!$('#battle').hidden && $('#modal').hidden) return null;
     if ($('#kho') && !$('#kho').hidden) return null;
     const modal = $('#modal');
     if (!modal.hidden) {
+      if (ngang.matches) return modal.classList.contains('modes') && modal.dataset.scene ? ['chedo-ngang', `chedo-ngang-${modal.dataset.scene}`] : null;
       const c = modal.classList, hero = modal.dataset.scene;
       if (c.contains('modes') && hero) return ['chedo', `chedo-${hero}`];
       if (c.contains('brief') && hero) return ['truoc', `truoc-${hero}`];
@@ -151,9 +185,10 @@
       return null;
     }
     const map = $('#leo-map');
-    if (map) return map.querySelector('.isles') ? ['thap', 'thap'] : null;
+    if (map) return !ngang.matches && map.querySelector('.isles') ? ['thap', 'thap'] : null;
     const id = $('#roster button[aria-pressed="true"]')?.dataset.id;
-    return id ? ['chinh', `chinh-${id}`] : null;
+    const ten = ngang.matches ? 'chinh-ngang' : 'chinh';
+    return id ? [ten, `${ten}-${id}`] : null;
   }
 
   let cu = '', hen = 0;
@@ -166,10 +201,11 @@
     root.hidden = !m;
     document.body.classList.toggle('co-tranh', !!m);
     if (!m) return;
-    kho = m[0] === 'thang' ? [929, 1694] : [W, H];
+    kho = m[0] === 'thang' ? [929, 1694] : m[0].endsWith('-ngang') ? [1672, 941] : [W, H];
     const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp?v=4)' : `url(ui/man/${m[1]}.webp?v=6)`;
     root.style.setProperty('--buc', url);
     root.dataset.man = m[0];
+    root.toggleAttribute('data-ngang', m[0].endsWith('-ngang'));
     box.innerHTML = '';
     MAN[m[0]]();
   }
@@ -179,5 +215,6 @@
     doi();
   }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'aria-pressed', 'data-scene'] });
   doc.addEventListener('change', doi);
+  ngang.addEventListener('change', doi);
   doi();
 })();
