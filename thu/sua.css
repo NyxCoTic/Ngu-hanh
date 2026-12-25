@@ -138,3 +138,23 @@
 }
 @media (orientation: portrait) { #battle#battle#battle#battle.casting #chat:not(.open) { opacity: 0 !important; } }
 @media (orientation: portrait) { #battle#battle#battle#battle.casting #chat:not(.open) { transition: none !important; visibility: hidden; } }
+@media (orientation: portrait) {
+  /* "Đang xem", "Đối thủ": chữ nhỏ nằm gọn giữa hai cột, không đè lên tên và thanh máu */
+  #battle#battle#battle#battle .bar-top #intent:not([data-left]) { position: absolute !important; left: 50% !important; top: calc(env(safe-area-inset-top) + 70px) !important; translate: -50% 0 !important; width: 72px !important; min-width: 0 !important; max-width: 72px !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; text-align: center; white-space: normal !important; font: 800 13px/1.25 'Baloo 2', sans-serif !important; color: #ffe27a !important; text-shadow: 0 1px 3px #000, 0 0 8px #000; animation: none !important; pointer-events: none; }
+  #battle#battle#battle#battle .bar-top #intent:not([data-left])::before, #battle#battle#battle#battle .bar-top #intent:not([data-left])::after { content: none !important; }
+  /* vạch của đối thủ chạy cùng chiều với bên mình; có rãnh mờ để thấy đầy vơi */
+  #battle#battle#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu) > i { left: 0 !important; right: auto !important; }
+  #battle#battle#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) { isolation: isolate; }
+  #battle#battle#battle#battle .fighter > :is(.hp, .ar, .mp, .nu) > span { z-index: 2; }
+  #battle#battle#battle#battle #f-me > :is(.hp, .ar, .mp, .nu) { background: linear-gradient(90deg, transparent 18px, #ffffff24 18px) 0 50% / 100% 11px no-repeat !important; }
+  #battle#battle#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu) { background: linear-gradient(270deg, transparent 18px, #ffffff24 18px) 0 50% / 100% 11px no-repeat !important; }
+}
+@media (orientation: portrait) {
+  /* "Đang xem" lên hàng nút trên cùng; đồng hồ nằm giữa chiều cao hai cột chỉ số */
+  #battle#battle#battle#battle .bar-top #intent:not([data-left]) { top: calc(env(safe-area-inset-top) + 16px) !important; width: 110px !important; max-width: 110px !important; white-space: nowrap !important; font-size: 15px !important; }
+  #battle#battle#battle#battle .bar-top #intent[data-left] { top: calc(env(safe-area-inset-top) + 71px) !important; }
+}
+@media (orientation: portrait) {
+  /* lòng vòng lửa lệch trái so với ảnh: dời ảnh cho tâm vòng vào giữa màn, số vào đúng tâm */
+  #battle#battle#battle#battle .bar-top #intent[data-left] { translate: calc(-50% + 2px) 0 !important; padding: 0 4px 0 0 !important; box-sizing: border-box !important; }
+}
