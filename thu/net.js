@@ -2,7 +2,7 @@
 // chủ phòng xếp thứ tự các nước nên hai bên không lệch nhau. Tin đi qua một trạm chuyển tiếp công cộng (MQTT qua
 // WebSocket) nên hai máy khác mạng (4G, wifi công ty) vẫn gặp nhau được. Trạm này ai cũng dùng được: đừng gửi điều riêng tư.
 window.Net = (() => {
-  const PROTO = 109, PREFIX = 'nguhanh-thu/', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const PROTO = 110, PREFIX = 'nguhanh-thu/', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const LIB = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', BROKER = 'wss://broker.emqx.io:8084/mqtt';
   const KNOCK = 2000, GIVE_UP = 90000;
 
@@ -22,6 +22,7 @@ window.Net = (() => {
     const host = !code, room = code || random(5), me = 'nh-' + random(14);
     const inbox = PREFIX + room + (host ? '/h' : '/g'), outbox = PREFIX + room + (host ? '/g' : '/h');
     let rival = null, ready = false, closed = false, seq = 0, last = 0, knock = null;
+    const forget = () => { rival = null; last = 0; };
     // phiên giữ lại (clean: false): rớt mạng chốc lát thì trạm giữ tin chờ mình nối lại
     const client = mqtt.connect(BROKER, { clientId: me, clean: false, reconnectPeriod: 1000, connectTimeout: 10000 });
     const post = m => client.publish(outbox, JSON.stringify({ id: me, ...m }), { qos: 1 });
@@ -57,14 +58,14 @@ window.Net = (() => {
       } else if (!host && !rival && m.full === me) {
         drop('Phòng này đã đủ hai người.');
       } else if (m.id === rival) {
-        if (m.bye) return drop('Đối thủ đã rời phòng.');
+        if (m.bye) { if (host && on.gone?.()) return forget(); return drop('Đối thủ đã rời phòng.'); }
         if (Number.isInteger(m.n) && m.n > last) { last = m.n; on.data(m.d); } // tin gửi lặp thì bỏ
       }
     });
     client.on('error', e => console.warn(e)); // tự nối lại, hết giờ mới báo
 
     return {
-      host,
+      host, forget,
       send: d => { if (rival && !closed) post({ n: ++seq, d }); },
       close() {
         if (closed) return;
@@ -102,6 +103,13 @@ window.Net = (() => {
     const flush = () => { queue = []; if (waiter) { const w = waiter; waiter = null; w(null); } };
     const close = () => { if (over) return; over = true; clearInterval(beat); flush(); link?.close(); };
     const fail = why => { if (over) return; close(); on.lost(why); };
+    const roster = () => ({ k: 'lobby', heroes: [me.hero, rival.hero] });
+    const lobby = () => { if (!over && !playing) on.lobby?.({ host: link.host, mine: me.hero, rival: rival?.hero ?? null }); };
+    const gone = () => { // người khách rời khi chưa đấu
+      if (over || playing) return false;
+      rival = null; connected = false; warned = false; lobby();
+      return true;
+    };
     const begin = game => {
       flush();
       count = 0; mine = []; theirs = []; wants = rivalWants = false; playing = true;
@@ -123,7 +131,15 @@ window.Net = (() => {
         if (m.v !== PROTO) return fail('Hai máy dùng hai bản game khác nhau. Hãy tải lại trang.');
         if (!heroOk(m.hero)) return;
         rival = { hero: m.hero, gear: cleanGear(m.gear) };
-        deal();
+        link.send(roster());
+        lobby();
+      } else if (m.k === 'pick' && link.host && !playing && rival && heroOk(m.hero)) {
+        rival = { hero: m.hero, gear: cleanGear(m.gear) };
+        link.send(roster());
+        lobby();
+      } else if (m.k === 'lobby' && !link.host && !playing && Array.isArray(m.heroes) && m.heroes.every(heroOk)) {
+        rival = { hero: m.heroes[0] };
+        lobby();
       } else if (m.k === 'start' && !link.host && Array.isArray(m.heroes) && m.heroes.every(heroOk) && Number.isInteger(m.seed) && Array.isArray(m.gear)) {
         begin({ seed: m.seed, heroes: m.heroes.slice(0, 2), gear: [cleanGear(m.gear[0]), cleanGear(m.gear[1])] });
       } else if (m.k === 'req' && link.host && playing) {
@@ -153,7 +169,7 @@ window.Net = (() => {
       if (!connected) return;
       link?.send({ k: 'ping' });
       const gap = Date.now() - seen;
-      if (gap > 90000) fail('Đối thủ mất kết nối quá lâu.');
+      if (gap > 90000) { if (link.host && gone()) link.forget?.(); else fail('Đối thủ mất kết nối quá lâu.'); }
       else if (gap > 15000 && !warned) { warned = true; on.quiet(); }
     }, 4000);
 
@@ -161,6 +177,7 @@ window.Net = (() => {
       code: on.code,
       data,
       fail,
+      gone,
       open: () => {
         connected = true; seen = Date.now();
         if (!link.host) link.send({ k: 'hello', v: PROTO, hero: me.hero, gear: me.gear() });
@@ -170,6 +187,14 @@ window.Net = (() => {
     return {
       host: link.host,
       close,
+      pick(hero) { // đổi tướng trong phòng chờ
+        if (over || playing || !heroOk(hero)) return;
+        me.hero = hero;
+        if (!link.host) link.send({ k: 'pick', hero, gear: me.gear() });
+        else if (rival) link.send(roster());
+        lobby();
+      },
+      start() { if (!over && !playing && link.host && rival) deal(); },
       submit(cmd) {
         if (over) return;
         if (!link.host) return link.send({ k: 'req', cmd });

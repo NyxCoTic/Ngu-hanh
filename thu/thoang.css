@@ -180,3 +180,24 @@
   #kho#kho .who button[aria-pressed="true"] { background: radial-gradient(closest-side, #ffd23fdd, transparent) !important; }
   #kho#kho .worn { display: grid; grid-template-columns: repeat(3, 1fr); }
 }
+
+/* phòng chờ: không khung, hai tướng đứng đối mặt, chỗ trống là nút mời */
+#modal#modal#modal.lobby .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 4px; margin: 6px 0 2px; }
+#modal#modal#modal.lobby .pair > em { align-self: center; font: 400 30px/1.4 var(--chu); color: #ffe27a; }
+#modal#modal#modal.lobby .slot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; min-height: calc(min(27dvh, 220px) + 46px); }
+#modal#modal#modal.lobby .slot .cut { height: min(27dvh, 220px); max-width: 100%; }
+#modal#modal#modal.lobby .slot b { font-size: 17px; font-weight: 800; }
+#modal#modal#modal.lobby .slot small { font-size: 12px; color: #ffe9a8; }
+#modal#modal#modal.lobby .invite, #modal#modal#modal.lobby .pick button { border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0; color: #fff; font-family: var(--than); cursor: pointer; }
+#modal#modal#modal.lobby .invite { background: radial-gradient(closest-side, #ffd23f66, transparent) center 30% / 100% 75% no-repeat; text-shadow: 0 1px 3px #1a0050, 0 0 8px #1a0050; }
+#modal#modal#modal.lobby .invite i { font: normal 800 84px/1 var(--than); color: #ffe27a; margin-bottom: min(7dvh, 50px); animation: troi 1.6s ease-in-out infinite alternate; }
+#modal#modal#modal.lobby .invite b { font-size: 22px; color: #ffe27a; }
+#modal#modal#modal.lobby .pick { display: flex; justify-content: center; gap: 6px; }
+#modal#modal#modal.lobby .pick button { width: 56px; height: 56px; background: none; opacity: .65; }
+#modal#modal#modal.lobby .pick button[aria-pressed="true"] { background: radial-gradient(closest-side, #ffd23fdd, transparent); opacity: 1; }
+#modal#modal#modal.lobby .pick .face { display: block; width: 52px; height: 52px; margin: 2px auto; border: 0; background: none; box-shadow: none; }
+#modal#modal#modal.lobby .pick .face::before, #modal#modal#modal.lobby .pick .face::after { display: none; }
+#modal#modal#modal.lobby .pick img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#modal#modal#modal.lobby .code strong { font-size: 22px; letter-spacing: 4px; color: #ffe27a; user-select: all; }
+#modal#modal#modal.lobby .url { font-size: 11px; font-weight: 600; opacity: .8; word-break: break-all; user-select: all; margin: 0; }
+#modal#modal#modal.lobby #m-actions > button.go { background-image: url(ui/moi/dai-vang.webp) !important; color: #4a1d00; text-shadow: 0 1px 0 #fff8; min-height: 60px; font-size: 21px; }

@@ -1626,7 +1626,7 @@
     portrait(side);
   }
   function modal(title, html, buttons) {
-    $('#modal').classList.remove('doc', 'tower', 'brief', 'modes');
+    $('#modal').classList.remove('doc', 'tower', 'brief', 'modes', 'lobby');
     delete $('#modal').dataset.scene;
     $('#m-title').textContent = title;
     $('#m-body').innerHTML = html;
@@ -1726,30 +1726,33 @@
   }
   let room = null, attempt = 0;
   const inviteLink = code => `${window.location?.origin ?? ''}${window.location?.pathname ?? ''}?phong=${code}`;
-  function showCode(code, cancel) {
-    const link = inviteLink(code);
-    modal('Mời bạn vào chơi', `<p>Gửi link này, bạn của bạn bấm vào là chọn nhân vật rồi đấu luôn.</p>
-      <button type="button" id="share">📨 Gửi link mời</button><p id="link">${link}</p>
-      <p>Hoặc đọc mã phòng:</p><div class="room-code">${code}</div><p>Đang chờ người vào… Giữ trang này mở nhé.</p>`, cancel);
-    const b = $('#share');
-    b.onclick = async () => {
-      try {
-        if (navigator.share) return await navigator.share({ title: 'Ngũ Hành Chibi', text: 'Vào đấu với mình một trận!', url: link });
-        await navigator.clipboard.writeText(link);
-        b.textContent = '✅ Đã chép link, dán vào tin nhắn';
-      } catch (err) {
-        if (err?.name !== 'AbortError') b.textContent = 'Nhấn giữ link bên dưới để chép';
-      }
-    };
+  async function share(button, link) {
+    const label = button.querySelector('b');
+    try {
+      if (navigator.share) return await navigator.share({ title: 'Ngũ Hành Chibi', text: 'Vào đấu với mình một trận!', url: link });
+      await navigator.clipboard.writeText(link);
+      label.textContent = 'Đã chép link, dán vào tin nhắn';
+    } catch (err) {
+      if (err?.name !== 'AbortError') label.textContent = 'Nhấn giữ link bên dưới để chép';
+    }
   }
-  // mở game từ link mời: chọn nhân vật xong là vào phòng
-  function invited(code) {
-    modal('Bạn được mời đấu', '<p>Chọn nhân vật, trận đấu bắt đầu ngay.</p>', [
-      ...HEROES.map(h => [`<span class="face">${face(h.id)}</span><span><b>${h.name}</b><small>Hệ ${h.element} · ${PASSIVE[h.id]}</small></span>`, () => connect(h.id, code), 'foe-pick']),
-      ['📜 Chưa biết chơi? Xem luật', () => rules(() => invited(code))],
-      ['Để sau', null],
-    ]);
+  // phòng chờ: mình bên trái, bạn bên phải (chưa có ai thì là chỗ bấm mời), chủ phòng bấm Bắt đầu
+  function waitingRoom({ code, host, mine, rival }, myId) {
+    const leaveRoom = () => { closeRoom(); roomMenu(myId); };
+    const slot = (id, who) => `<div class="slot"><img class="cut" src="ui/moi/nv-${id}.webp" alt=""><b>${byId(id).name}</b><small>${who} · Hệ ${byId(id).element}</small></div>`;
+    const empty = `<button type="button" class="slot invite"><i>+</i><b>Mời bạn</b><small>Gửi link qua Zalo, Messenger</small></button>`;
+    modal('Phòng chờ', `<div class="pair">${slot(mine, 'Bạn')}<em>VS</em>${rival ? slot(rival, 'Đối thủ') : empty}</div>
+      <p>Chọn tướng của bạn</p><div class="pick">${HEROES.map(h => `<button type="button" data-hero="${h.id}" aria-pressed="${h.id === mine}" aria-label="${h.name}"><span class="face">${face(h.id)}</span></button>`).join('')}</div>
+      ${host && !rival ? `<p class="code">Mã phòng <strong>${code}</strong></p><p class="url">${inviteLink(code)}</p>` : ''}
+      <p>${rival ? (host ? 'Đủ hai người rồi!' : 'Chờ chủ phòng bấm Bắt đầu…') : 'Đang chờ bạn vào… Giữ trang này mở nhé.'}</p>`,
+    [...(host && rival ? [['⚔️ Bắt đầu', () => room?.start(), 'go']] : []), ['Rời phòng', leaveRoom]]);
+    $('#modal').classList.add('lobby');
+    const invite = $('#m-body .invite');
+    if (invite) invite.onclick = () => share(invite, inviteLink(code));
+    for (const b of $('#m-body').querySelectorAll('[data-hero]')) b.onclick = () => room?.pick(b.dataset.hero);
   }
+  // mở game từ link mời: vào thẳng phòng chờ, đổi tướng trong đó
+  function invited(code) { connect(HEROES[0].id, code); }
   function closeRoom() {
     attempt++;
     room?.close();
@@ -1774,10 +1777,12 @@
     const turn = attempt, live = () => turn === attempt;
     const cancel = [['Huỷ', () => { closeRoom(); roomMenu(myId); }]];
     modal(code ? 'Đang vào phòng…' : 'Đang tạo phòng…', '<p>Chờ một chút.</p>', cancel);
-    const gear = () => Kho.equipped(myId).map(g => ({ kind: g.kind, level: g.level }));
+    const player = { hero: myId, gear: () => Kho.equipped(player.hero).map(g => ({ kind: g.kind, level: g.level })) };
+    let roomCode = code;
     try {
-      const made = await Net.join(code, { hero: myId, gear }, {
-        code: text => { if (live() && view.hidden) showCode(text, cancel); },
+      const made = await Net.join(code, player, {
+        code: text => { roomCode = text; if (live() && view.hidden) waitingRoom({ code: text, host: true, mine: player.hero, rival: null }, myId); },
+        lobby: state => { if (live() && view.hidden) waitingRoom({ ...state, code: roomCode }, myId); },
         start: game => {
           if (!live()) return;
           $('#modal').hidden = true;
