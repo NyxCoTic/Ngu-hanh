@@ -43,3 +43,16 @@
 #tranh .kem { justify-content: start; font-size: 1.9cqh; }
 #tranh .ten { display: grid; place-items: center; font-size: 1.35cqh; font-weight: 800; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px #14043c, 0 0 6px #14043c; }
 #tranh .qua { filter: drop-shadow(0 0 1.2cqh #ffd27a); }
+
+/* màn chọn chế độ: không khung, chữ viền tím như chữ vẽ trong tranh; mức đang chọn hoá vàng, có vệt sáng bên dưới */
+#tranh .nho, #tranh .nho.on { background: none; border: 0; box-shadow: none; overflow: visible; font: italic 700 2.5cqh/1 'Lora', Georgia, serif; color: #fff; -webkit-text-stroke: .7cqh #2a0a5c; paint-order: stroke fill; text-shadow: 0 .3cqh .8cqh #14043c; }
+#tranh .nho.kho { font-size: 3cqh; }
+#tranh .nho.on { color: #ffe24a; font-size: 3.3cqh; }
+#tranh .nho.on::after { content: ''; position: absolute; left: 4%; right: 4%; bottom: 0; height: .7cqh; border-radius: 50%; background: radial-gradient(closest-side, #fffbe0, #ffc933 55%, transparent); box-shadow: 0 0 1.6cqh #ffc933; }
+#tranh .nhan-kho { display: grid; place-items: center; font: italic 700 2.9cqh/1 'Lora', Georgia, serif; color: #ffe9a8; -webkit-text-stroke: .7cqh #2a0a5c; paint-order: stroke fill; white-space: nowrap; pointer-events: none; }
+#tranh .hang { display: flex; justify-content: center; align-items: center; gap: 3.2cqh; pointer-events: none; }
+#tranh .hang > * { position: relative; flex: none; height: 100%; padding: 0 .3cqh; pointer-events: auto; }
+#tranh .hang.do-kho .nho { font-size: 2.5cqh; }
+#tranh .hang.do-kho .nho.on { font-size: 2.75cqh; }
+#tranh .hang .nhan-kho { font-size: 2.4cqh; pointer-events: none; }
+#tranh .hang.duoi .nho { font-size: 2.15cqh; }

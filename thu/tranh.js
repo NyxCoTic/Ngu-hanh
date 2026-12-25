@@ -31,14 +31,19 @@
     b.onclick = () => { that.click(); doi(); };
     return b;
   };
-  const nho = (vung, that) => { const b = bam(vung, that); if (b) { b.className = 'nho' + (that.classList.contains('on') ? ' on' : ''); b.textContent = that.textContent.trim(); } };
+  const nho = (vung, that) => { const b = bam(vung, that); if (b) { b.className = 'nho' + (that.classList.contains('on') ? ' on' : ''); b.textContent = that.textContent.trim(); } return b; };
 
   const MAN = {
     chedo() {
       const a = $$('#m-actions > button');
-      [[60, 585, 540, 100], [60, 702, 540, 108], [60, 826, 540, 108]].forEach((v, k) => bam(v, a[[0, 4, 5][k]]));
-      [1, 2, 3].forEach((i, k) => nho([120 + k * 145, 948, 128, 44], a[i]));
-      [6, 7, 8].forEach((i, k) => nho([[60, 248, 448][k], 1006, [180, 192, 150][k], 44], a[i]));
+      [[60, 631, 540, 100], [60, 748, 540, 108], [60, 872, 540, 108]].forEach((v, k) => bam(v, a[[0, 4, 5][k]]));
+      // hai hàng chữ tự căn giữa theo bề ngang chữ, không đặt cột cứng
+      const hang = (y, cls, list) => {
+        const h = them('div', `hang ${cls}`, [0, y, W, 56]);
+        list.forEach(e => { if (e) { e.removeAttribute('style'); h.appendChild(e); } });
+      };
+      hang(562, 'do-kho', [them('span', 'nhan-kho', [0, 0, 0, 0], 'Độ khó:'), ...[1, 2, 3].map(i => nho([0, 0, 0, 0], a[i]))]);
+      hang(1012, 'duoi', [6, 7, 8].map(i => nho([0, 0, 0, 0], a[i])));
     },
     chinh() {
       bam([22, 222, 75, 85], $('#prev'));
@@ -149,7 +154,7 @@
     document.body.classList.toggle('co-tranh', !!m);
     if (!m) return;
     kho = m[0] === 'thang' ? [929, 1694] : [W, H];
-    const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp?v=4)' : `url(ui/man/${m[1]}.webp?v=4)`;
+    const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp?v=4)' : `url(ui/man/${m[1]}.webp?v=5)`;
     root.style.setProperty('--buc', url);
     root.dataset.man = m[0];
     box.innerHTML = '';
