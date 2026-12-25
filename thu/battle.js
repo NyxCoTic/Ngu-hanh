@@ -17,6 +17,7 @@
     ultScale: {},  // hệ số đòn gốc riêng từng hệ; bỏ trống là 100%
     // vùng phá đá [bản non, bản đầy nộ]: Hỏa/Kim là số cụm 2x2, Mộc là số ô lẻ, Thổ là bán kính² hình tròn, Thủy là số đường quét
     area: { kim: [2, 3], moc: [7, 12], thuy: [1, 2], hoa: [2, 4], tho: [2, 4] }, aimMs: 6000,
+    vineSwords: [1, 2], // Mộc chọn được cả loại đá, nên kiếm bị rễ quấn chỉ tính bấy nhiêu viên [bản non, đầy nộ]
     guardCost: 5, guardCut: 0.4, // khiên: chỉ giảm, còn chịu 40% (dội đòn là việc của ngọc khảm)
     escalate: 26,
     momFull: 60, momHurt: 80, rageGap: 0.2, rageHit: 2.5, haulPart: 0.5, haulCap: 24, duelHit: 1, duelCap: 0.2, // Khí thế và tranh đoạt
@@ -44,7 +45,7 @@
   };
   const HERO = {
     kim: { ult: 'Thiên Lôi Phạt', icon: '⚡', extra: 'đánh xuyên giáp', zone: 'sét đánh các cụm 4 ô ở những chỗ bạn chạm', aim: true },
-    moc: { ult: 'Vạn Mộc Giảo Sát', icon: '🌳', extra: 'trói đối thủ mất lượt', zone: 'rễ cây quấn từng viên cùng loại với viên bạn chạm', aim: true },
+    moc: { ult: 'Vạn Mộc Giảo Sát', icon: '🌳', extra: 'trói đối thủ mất lượt', zone: 'rễ cây quấn từng viên cùng loại với viên bạn chạm (quấn kiếm thì chỉ tính sát thương tối đa 2 viên)', aim: true },
     thuy: { ult: 'Cuồng Phong Trận', icon: '🌪️', extra: 'cuốn sạch mana đối thủ', zone: 'gió lốc quét ngang, dọc hoặc chéo theo hướng bạn kéo', aim: true },
     hoa: { ult: 'Mưa Thiên Thạch', icon: '☄️', extra: 'thiêu cháy thêm 3 lượt', zone: 'thiên thạch rơi vào những chỗ bạn chạm, mỗi viên 4 ô', aim: true },
     tho: { ult: 'Thái Sơn Áp Đỉnh', icon: '⛰️', extra: 'làm đối thủ choáng', zone: 'núi đá đè một vùng tròn ở vị trí bạn chọn', aim: true },
@@ -117,6 +118,7 @@
     const img = document.createElement('img');
     img.className = 'art';
     img.src = artOf(u, idleMood(u));
+    spot.dataset.mood = idleMood(u);
     img.alt = u.name;
     spot.appendChild(img);
   }
@@ -125,10 +127,12 @@
     if (!img || !ART[u.id]) return;
     clearTimeout(moodTimer[key]);
     img.setAttribute('src', artOf(u, mood));
+    faceBox(side).dataset.mood = mood;
     if (!ms) { moodTimer[key] = 'giu'; return; } // hết trận: giữ nguyên mặt
     moodTimer[key] = setTimeout(() => {
       delete moodTimer[key];
       img.setAttribute('src', artOf(u, idleMood(u)));
+      faceBox(side).dataset.mood = idleMood(u);
     }, ms);
   }
   const ART_MOOD = { hurt: 'dau', ko: 'dau', angry: 'gian', happy: 'cuoi' };
@@ -275,6 +279,7 @@
   const colorOf = t => t === 'kiem' ? '#dfe8ff' : t === 'ruong' ? '#ffd23f' : byId(t).color;
   function paint(x) {
     x.el.className = 'tile';
+    x.el.dataset.t = x.t;
     x.el.innerHTML = x.t === 'ruong'
       ? `<b class="box">🎁</b><i>${PRIZE[x.prize].icon}</i><u>${x.left > TUNE.chestTurns ? '🔒' : x.left}</u>`
       : art('gem-' + STONE[x.t]);
@@ -607,7 +612,10 @@
   function bestAim(side) {
     const u = G[side], full = u.nu >= TUNE.nuFull, dirs = u.id === 'thuy' ? [0, 1, 2, 3] : [0];
     const value = ([r, c]) => G.grid[r][c].t === u.el ? 0 : weight(G.grid[r][c].t, side) + (G.grid[r][c].t === 'kiem' ? 2 : 0);
-    const total = at => zone(u.id, full, at, false).reduce((sum, cell) => sum + value(cell), 0);
+    const total = at => {
+      let swords = 0; // rễ quấn kiếm chỉ ăn sát thương của vài viên đầu
+      return zone(u.id, full, at, false).reduce((sum, cell) => sum + (u.id === 'moc' && G.grid[cell[0]][cell[1]].t === 'kiem' && ++swords > TUNE.vineSwords[full ? 1 : 0] ? 0 : value(cell)), 0);
+    };
     if (multiAim(u.id)) { // chọn lần lượt cụm đáng nhất, không đè lên cụm trước
       const picks = [];
       while (picks.length < TUNE.area[u.id][full ? 1 : 0]) {
@@ -1234,7 +1242,7 @@
     SFX.boom();
     if (G.speed) FX.quake(wrap, full ? 9 : 5);
     const blasted = drop(cells, 'gone');
-    let amount = Math.round(v.max * (full ? TUNE.ultFull : TUNE.ultHalf) * (TUNE.ultScale[u.id] ?? 1)) + TUNE.sword * (count.kiem || 0);
+    let amount = Math.round(v.max * (full ? TUNE.ultFull : TUNE.ultHalf) * (TUNE.ultScale[u.id] ?? 1)) + TUNE.sword * Math.min(count.kiem || 0, u.id === 'moc' ? TUNE.vineSwords[full ? 1 : 0] : Infinity);
     amount = Math.round(amount * (1 - power(v, 'immune', 0.6)));
     const caught = v.guard;
     if (caught) {
@@ -1534,7 +1542,7 @@
         box.querySelector('.hp').after(ar);
       }
       level('.ar', u.armor / TUNE.armorCap);
-      ar.querySelector('span').textContent = `${u.armor}/${TUNE.armorCap}`;
+      ar.querySelector('span').innerHTML = `${u.armor}<em>/${TUNE.armorCap}</em>`;
       level('.mp', u.mana / manaCap(u));
       const mp = box.querySelector('.mp');
       (mp.querySelector('span') || mp.appendChild(document.createElement('span'))).textContent = `${u.mana}/${manaCap(u)}`;
@@ -1552,10 +1560,10 @@
       const full = u.mom >= TUNE.momFull;
       mo.querySelector('span').textContent = full ? '⚡ BÙNG NỔ!' : '⚡ Khí thế';
       level('.mo', u.mom / TUNE.momFull);
-      mo.querySelector('b').textContent = full ? 'BÙNG NỔ!' : `${u.mom}/${TUNE.momFull}`;
+      mo.querySelector('b').innerHTML = full ? 'BÙNG NỔ!' : `${u.mom}<em>/${TUNE.momFull}</em>`;
       mo.classList.toggle('full', full);
       const art = box.querySelector('.face .art');
-      if (art && ART[u.id] && !moodTimer[seat(side)]) art.setAttribute('src', artOf(u, idleMood(u)));
+      if (art && ART[u.id] && !moodTimer[seat(side)]) { art.setAttribute('src', artOf(u, idleMood(u))); faceBox(side).dataset.mood = idleMood(u); }
       const mad = !G.over && angry(side);
       if (mad && !box.classList.contains('rage')) {
         banner('😡 NỔI GIẬN!', '#ff6a4a');

@@ -1,9 +1,14 @@
 /* Màn vẽ nguyên bức (tranh.js) */
 #tranh { position: fixed; inset: 0; z-index: 11; overflow: hidden; background: #1a0848; container-type: size; font-family: 'Baloo 2', system-ui, sans-serif; color: #fff; }
 #tranh[hidden] { display: none; }
-#tranh::before { content: ''; position: absolute; inset: -30px; background: var(--buc) center / cover; filter: blur(18px) saturate(1.1); }
-/* vừa bề ngang, được rộng hơn màn 6% và cao thêm 8% để đỡ chừa khoảng trên dưới */
-#tranh .buc { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(106cqw, 100cqh * 657 / 1078); height: min(100cqh, 106cqw * 1078 / 657 * 1.08); background: var(--buc) center / 100% 100% no-repeat; container-type: size; -webkit-mask-image: linear-gradient(transparent, #000 2%, #000 98%, transparent); mask-image: linear-gradient(transparent, #000 2%, #000 98%, transparent); }
+/* Tranh giữ nét: phủ hết bề ngang (xén mỗi bên ~3%), được kéo cao thêm tối đa 7%.
+   Màn còn dài hơn thì lấy dải trời sát mép trên (1,4%) và dải nước sát mép dưới (7%)
+   của chính bức tranh, soi gương cho đầy. Không làm mờ, không lộ chữ hay nút. */
+#tranh .buc, #tranh::before, #tranh::after { --w: min(107cqw, 100cqh * 657 / 1078); --h: min(100cqh, 107cqw * 1078 / 657 * 1.07); --t: calc((100cqh - var(--h)) * .2); position: absolute; left: calc(50cqw - var(--w) / 2); width: var(--w); }
+#tranh .buc { top: var(--t); height: var(--h); background: var(--buc) center / 100% 100% no-repeat; container-type: size; }
+#tranh::before, #tranh::after { content: ''; transform: scaleY(-1); }
+#tranh::before { top: 0; height: calc(var(--t) + 1px); background: var(--buc) center top / 100% max(var(--h), var(--t) / .014) no-repeat; }
+#tranh::after { top: calc(var(--t) + var(--h) - 1px); height: calc(100cqh - var(--t) - var(--h) + 1px); background: var(--buc) center bottom / 100% max(var(--h), (100cqh - var(--t) - var(--h)) / .07) no-repeat; }
 #tranh .buc > * { position: absolute; box-sizing: border-box; margin: 0; }
 #tranh button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #tranh .cham { padding: 0; border: 0; background: none; border-radius: 40px; }
@@ -23,3 +28,17 @@
 #tranh .khung .gear > div > :first-child { width: 4cqh; height: 4cqh; }
 #tranh .khung .leo-title b { display: block; font-size: 2.2cqh; color: #ffe27a; }
 #tranh .de { display: grid; place-items: center; border-radius: 99px; background: #ffd433; color: #4a1760; font: 3cqh 'Pacifico', cursive; white-space: nowrap; pointer-events: none; }
+/* màn thắng: khổ riêng 929×1694, chữ nghiêng như trong tranh */
+#tranh[data-man="thang"] .buc, #tranh[data-man="thang"]::before, #tranh[data-man="thang"]::after { --w: min(107cqw, 100cqh * 929 / 1694); --h: min(100cqh, 107cqw * 1694 / 929 * 1.07); }
+#tranh .buc img { object-fit: contain; pointer-events: none; }
+#tranh .buc img.huy { object-fit: fill; }
+#tranh .ngoi { filter: drop-shadow(0 0 1.4cqh #ffb32e); }
+#tranh .ngoi.tat { filter: grayscale(1) brightness(.55); opacity: .7; }
+#tranh .vui { filter: drop-shadow(0 0 2.4cqh #ffe9a0); }
+#tranh .muc, #tranh .hieu2, #tranh .dem, #tranh .kem { display: grid; place-items: center; font: italic 700 3cqh/1 'Lora', Georgia, serif; color: #fff3c4; white-space: nowrap; pointer-events: none; text-shadow: 0 .2cqh .4cqh #2a0a5c, 0 0 1cqh #2a0a5c; }
+#tranh .muc.nho2 { font-size: 2.5cqh; }
+#tranh .hieu2 { font-size: 2.9cqh; }
+#tranh .dem { font-size: 2.7cqh; color: #fff; }
+#tranh .kem { justify-content: start; font-size: 1.9cqh; }
+#tranh .ten { display: grid; place-items: center; font-size: 1.35cqh; font-weight: 800; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px #14043c, 0 0 6px #14043c; }
+#tranh .qua { filter: drop-shadow(0 0 1.2cqh #ffd27a); }

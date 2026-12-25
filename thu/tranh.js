@@ -11,7 +11,9 @@
   root.appendChild(box);
   document.body.appendChild(root);
 
-  const dat = (el, [x, y, w, h]) => Object.assign(el.style, { left: `${x / W * 100}%`, top: `${y / H * 100}%`, width: `${w / W * 100}%`, height: `${h / H * 100}%` });
+  let kho = [W, H]; // khổ toạ độ của bức đang vẽ
+  const dat = (el, [x, y, w, h]) => Object.assign(el.style, { left: `${x / kho[0] * 100}%`, top: `${y / kho[1] * 100}%`, width: `${w / kho[0] * 100}%`, height: `${h / kho[1] * 100}%` });
+  const anh = (cls, vung, ten) => { const i = them('img', cls, vung); i.alt = ''; i.src = `ui/moi/${ten}.webp`; return i; };
   const them = (tag, cls, vung, html) => {
     const el = document.createElement(tag);
     el.className = cls;
@@ -52,22 +54,43 @@
       if (dang) them('button', 'giai', [30, 630, 597, 165], $('#stats em')?.innerHTML).onclick = () => { dang.click(); doi(); };
     },
     thang() {
+      // nền vẽ sẵn chữ "Thắng màn!" và ba nút; sao, nhân vật, quà, danh hiệu ghép lên đúng chỗ trong mẫu
       const a = $$('#m-actions > button'), body = $('#m-body');
-      them('div', 'dau', [0, 8, W, 62], $('#m-title').textContent);
-      them('div', 'sao', [0, 68, W, 55], body.querySelector('.leo-stars')?.innerHTML ?? '');
-      const than = body.cloneNode(true);
-      than.querySelectorAll('.leo-stars, img.cut').forEach(e => e.remove());
-      them('div', 'khung', [32, 537, 593, 132], than.innerHTML);
-      // nút vàng vẽ sẵn "Màn tiếp theo": màn cuối tháp đổi nhãn thì đè chữ mới lên
-      const dau = a[0];
-      if (dau && !dau.textContent.includes('Lên màn')) them('span', 'de', [140, 718, 380, 68], dau.textContent.trim());
-      [[100, 695, 460, 110], [95, 808, 470, 78], [95, 900, 470, 80]].forEach((v, k) => bam(v, a[k]));
+      const hero = body.querySelector('img.mung')?.getAttribute('src').match(/nv-(\w+)/)?.[1];
+      const so = [...(body.querySelector('.leo-stars')?.textContent ?? '')].filter(c => c === '★').length;
+      [[319, 211, 132, 132], [447, 173, 160, 160], [607, 223, 118, 118]].forEach((v, k) => anh(`ngoi${k < so ? '' : ' tat'}`, v, 'sao-vang'));
+      anh('vui', [219, 318, 550, 432], `vui-${hero}`);
+      const qua = new Map();
+      body.querySelectorAll('.leo-loot > div').forEach(d => {
+        const o = d.querySelector('.orb'), khoa = `${o.dataset.k}:${o.querySelector('em').textContent}`;
+        qua.set(khoa, (qua.get(khoa) ?? 0) + 1);
+      });
+      if (qua.size) {
+        const ruong = [...body.querySelectorAll('p')].some(p => p.textContent.includes('rương'));
+        them('div', 'muc', [0, 738, 929, 62], ruong ? '🎁 Phần thưởng rương sao' : 'Phần thưởng');
+        const to = Math.min(150, 760 / qua.size), buoc = Math.min(272, 850 / qua.size), x0 = 508 - buoc * (qua.size - 1) / 2;
+        [...qua].forEach(([khoa, n], k) => {
+          const [loai, cap] = khoa.split(':'), x = x0 + buoc * k;
+          anh('qua', [x - to / 2 - 18, 886 - to / 2, to, to], `ngoc-${loai}`);
+          them('span', 'dem', [x + to / 2 - 40, 908, 80, 50], `×${n}`);
+          them('span', 'ten', [x - buoc / 2 - 12, 962, buoc, 30], `${Kho.GEMS[loai].name} ${cap}`);
+        });
+      }
+      const hieu = body.querySelector('.hieu')?.textContent;
+      if (hieu) {
+        them('div', 'muc nho2', [0, 992, 929, 54], 'Danh hiệu mới');
+        anh('huy', [119, 1044, 690, 170], 'huy-hieu');
+        them('div', 'hieu2', [220, 1108, 490, 70], hieu);
+      }
+      const nhan = a[0]?.textContent ?? '';
+      them('span', 'kem', [628, 1286, 190, 46], nhan.includes('Lên màn') ? `(màn ${nhan.match(/\d+/)?.[0]})` : '(tháp khác)');
+      [[175, 1258, 660, 100], [175, 1366, 650, 104], [175, 1478, 640, 102]].forEach((v, k) => bam(v, a[k]));
     },
     truoc() {
       const a = $$('#m-actions > button'), body = $('#m-body');
       them('div', 'dau', [0, 8, W, 70], $('#m-title').textContent);
       const p = [...body.querySelectorAll('p')].slice(0, -1);
-      them('div', 'khung', [34, 446, 590, 136], p.map(e => e.outerHTML).join(''));
+      them('div', 'khung', [34, 420, 590, 176], p.map(e => e.outerHTML).join(''));
       a.slice(0, 5).forEach((n, i) => {
         const x = [12, 141, 269, 397, 522][i];
         bam([x, 692, 126, 162], n, n.textContent.trim());
@@ -125,7 +148,8 @@
     root.hidden = !m;
     document.body.classList.toggle('co-tranh', !!m);
     if (!m) return;
-    const url = `url(ui/man/${m[1]}.webp)`;
+    kho = m[0] === 'thang' ? [929, 1694] : [W, H];
+    const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp)' : `url(ui/man/${m[1]}.webp?v=3)`;
     root.style.setProperty('--buc', url);
     root.dataset.man = m[0];
     box.innerHTML = '';

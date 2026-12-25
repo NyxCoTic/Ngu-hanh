@@ -283,7 +283,7 @@ window.LEO = (() => {
       if (title(p) !== had) body += `<p class="leo-title">Danh hiệu mới<b class="hieu">${title(p)}</b></p>`;
     } else body += `<p>${G.outOfTurns ? 'Hết lượt mà địch vẫn còn đứng. ' : ''}Chưa qua được. Thử đổi nhân vật khắc hệ địch và tính kỹ từng nước.</p>`;
     const again = () => after(() => conquer(heroId, f.i));
-    const next = () => after(() => brief(heroId, f.i + 1));
+    const next = () => after(() => conquer(heroId, f.i + 1));
     const ic = (n, text) => `<img src="ui/moi/ic-${n}.webp" alt=""><span>${text}</span>`;
     const buttons = [
       win && f.k < PER - 1 ? [ic('kiem', `Lên màn ${n + 1} ›`), next, 'go'] : win ? [ic('thap', 'Sang tháp khác ›'), () => after(() => towers(heroId)), 'go'] : [ic('kiem', 'Đánh lại'), again, 'go'],
@@ -338,30 +338,19 @@ window.LEO = (() => {
     if (chest) map.querySelector('header').insertAdjacentHTML('afterend', `<p class="chest">🎁 Còn ${chest - got} ★ nữa để mở rương</p>`);
     map.querySelector('.sky').onclick = e => {
       const node = e.target.closest('.node');
-      if (node && !node.classList.contains('shut')) brief(heroId, +node.dataset.i);
+      if (node && !node.classList.contains('shut')) conquer(heroId, +node.dataset.i);
     };
     const scroller = map.querySelector('.scroll');
     scroller.scrollTop = yOf(top) - scroller.clientHeight * 0.6;
-  }
-  // bảng trước trận: xem luật của màn rồi chọn người ra trận
-  function brief(heroId, i) {
-    const b = B(), f = stageAt(i), foe = byId(f.el), t = TOWERS[f.c];
-    if (!$('#leo-map')) tower(heroId, f.c);
-    const note = h => h.beats === f.el ? 'khắc địch' : foe.beats === h.id ? 'bị địch khắc' : 'cân sức';
-    b.modal(`Màn ${f.k + 1}${f.boss ? ' · Trùm' : ''}`, `<img class="cut" src="ui/moi/nv-${f.el}.webp" alt=""><p><b>${t.name}</b></p><p>Địch: <b>${foe.name}</b>, hệ ${foe.element}. Hạ trong <b>${f.limit} lượt</b>.</p><p class="leo-rules">${[...f.rules.map(r => RULES[r]), 'Ngọc khảm không có tác dụng: thắng bằng đầu óc'].join('<br>')}</p><p><b>Chọn người ra trận:</b></p>`, [
-      ...HEROES.map(h => [`${b.face(h.id)}<b>${h.name}</b><small>${note(h)}</small>`, () => conquer(h.id, i), `pick f-${h.id}${h.id === heroId ? ' on' : ''}`]),
-      ['‹ Quay lại', () => {}],
-    ]);
-    $('#modal').classList.add('tower', 'brief');
-    $('#modal').dataset.scene = f.el;
   }
   function conquer(heroId, i) {
     const b = B(), f = stageAt(i), t = TOWERS[f.c];
     unworld();
     Object.assign(b.LEVELS.tower, { name: `Màn ${f.k + 1}`, icon: '🗼', note: t.name }, f.lv);
     b.start(heroId, f.el, { floor: f });
-    show(`🗼 <b>${t.name} · Màn ${f.k + 1}</b>. Hạ địch trong <b>${f.limit} lượt</b>.${f.rules.length ? ' ' + f.rules.map(r => RULES[r].split(' ')[0]).join(' ') : ''}`, [], 5000);
+    // không còn bảng trước trận: luật của màn hiện ngay trên bàn
+    show(`🗼 <b>${t.name} · Màn ${f.k + 1}${f.boss ? ' · Trùm' : ''}</b>. Hạ địch trong <b>${f.limit} lượt</b>.${f.rules.map(r => `<br>${RULES[r]}`).join('')}`, [], 5000);
   }
 
-  return { first, teach, tip, towers, tower, brief, conquer, stageAt, title, setup, turn, result, hide };
+  return { first, teach, tip, towers, tower, conquer, stageAt, title, setup, turn, result, hide };
 })();

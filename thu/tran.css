@@ -1,0 +1,232 @@
+/* Màn trận dựng đúng theo mẫu (màn dọc). Mọi thứ đặt theo toạ độ của bức nền 942×1669:
+   --s là số px màn hình cho một đơn vị tranh, --ox/--oy là góc trên trái của tranh (thoang.js tính). Nạp sau cùng. */
+@media (orientation: portrait) {
+  body #battle#battle#battle.arena:not([hidden]) { position: fixed; inset: 0; display: block; max-width: none; width: auto; height: auto; margin: 0; padding: 0; overflow: hidden; font-family: 'Baloo 2', system-ui, sans-serif;
+    background: url(ui/moi/nen-dau2.webp) var(--ox) calc(var(--oy) - var(--s) * 170) / calc(var(--s) * 942) calc(var(--s) * 2009) no-repeat #1d0f5c !important; }
+
+  body #battle#battle#battle .fighters { position: static; display: contents; }
+  body #battle#battle#battle .fighters::before, body #battle#battle#battle .fighters::after { display: none; }
+  body #battle#battle#battle .fighter { position: absolute; display: block; left: max(2px, var(--ox)); top: calc(var(--oy) + var(--s) * 14); width: calc(var(--s) * 385); height: calc(var(--s) * 250); margin: 0; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; z-index: 4; pointer-events: none; }
+  body #battle#battle#battle #f-foe { left: auto; right: max(2px, var(--ox)); }
+  body #battle#battle#battle .fighter > * { position: absolute; margin: 0; pointer-events: auto; }
+  body #battle#battle#battle .fighter > .face { left: 0; top: calc(var(--s) * 4); width: calc(var(--s) * 140); height: calc(var(--s) * 188); border: 0; border-radius: 0; box-shadow: none; background: 72% 0 / auto 100% no-repeat; -webkit-mask-image: radial-gradient(58% 62% at 52% 44%, #000 72%, #0000); mask-image: radial-gradient(58% 62% at 52% 44%, #000 72%, #0000); }
+  body #battle#battle#battle #f-foe > .face { left: auto; right: 0; scale: -1 1; }
+  body #battle#battle#battle .fighter > .face > * { opacity: 0; }
+  body #battle#battle#battle .fighter > .face::before, body #battle#battle#battle .fighter > .face::after { display: none; }
+  body #battle#battle#battle .fighter[data-el="kim"] > .face { background-image: url(ui/moi/chan-kim.webp); }
+  body #battle#battle#battle .fighter[data-el="moc"] > .face { background-image: url(ui/moi/chan-moc.webp); }
+  body #battle#battle#battle .fighter[data-el="thuy"] > .face { background-image: url(ui/moi/chan-thuy.webp); }
+  body #battle#battle#battle .fighter[data-el="hoa"] > .face { background-image: url(ui/moi/chan-hoa.webp); }
+  body #battle#battle#battle .fighter[data-el="tho"] > .face { background-image: url(ui/moi/chan-tho.webp); }
+  body #battle#battle#battle .fighter.turn > .face { filter: drop-shadow(0 0 6px #ffd84d); }
+
+  body #battle#battle#battle .fighter > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) { display: flex; justify-content: flex-start !important; align-items: center; left: calc(var(--s) * 140); top: 0; width: calc(var(--s) * 244); height: calc(var(--s) * 56); }
+  body #battle#battle#battle #f-foe > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) { left: calc(var(--s) * 1); justify-content: flex-end !important; }
+  body #battle#battle#battle .fighter > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) b { font: 400 calc(var(--s) * 38)/1.4 'Pacifico', cursive; white-space: nowrap; color: #fff; text-shadow: 0 1px 3px #12043a, 0 0 8px #12043a; }
+  body #battle#battle#battle .fighter > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) :is(small, .armor) { display: none; }
+
+  body #battle#battle#battle .fighter > :is(.hp, .ar, .mp, .nu, .mo) { left: calc(var(--s) * 142); width: calc(var(--s) * 232); height: calc(var(--s) * 34); display: flex; align-items: center; justify-content: flex-start; gap: calc(var(--s) * 8); padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+  body #battle#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu, .mo) { left: calc(var(--s) * 9); flex-direction: row-reverse; }
+  body #battle#battle#battle .fighter > .hp { top: calc(var(--s) * 62); }
+  body #battle#battle#battle .fighter > .ar { top: calc(var(--s) * 102); }
+  body #battle#battle#battle .fighter > .mp { top: calc(var(--s) * 136); }
+  body #battle#battle#battle .fighter > .nu { top: calc(var(--s) * 170); }
+  body #battle#battle#battle .fighter > .mo { top: calc(var(--s) * 204); }
+  body #battle#battle#battle .fighter > :is(.hp, .ar, .mp, .nu)::before { content: ""; display: block; flex: none; position: static; width: calc(var(--s) * 36); height: calc(var(--s) * 36); inset: auto; translate: none; rotate: none; border: 0; box-shadow: none; background: center / contain no-repeat; }
+  body #battle#battle#battle .fighter > :is(.hp, .ar, .mp, .nu, .mo)::after, body #battle#battle#battle .fighter > .mo::before { display: none; }
+  body #battle#battle#battle .fighter > .hp::before { background-image: url(ui/moi/hud-tim.webp); }
+  body #battle#battle#battle .fighter > .ar::before { background-image: url(ui/moi/hud-khien.webp); }
+  body #battle#battle#battle .fighter > .mp::before { background-image: url(ui/moi/hud-nuoc.webp); }
+  body #battle#battle#battle .fighter > .nu::before { background-image: url(ui/moi/hud-lua.webp); }
+
+  body #battle#battle#battle .fighter > .hp > i { position: absolute; inset: auto; left: calc(var(--s) * 44); top: 0; width: calc(var(--s) * 188) !important; height: 100%; margin: 0; border-radius: 99px; background: linear-gradient(#7dee5c, #1f9e1b 55%, #157010); clip-path: inset(0 calc((1 - var(--v, 0)) * 100%) 0 0 round 99px); box-shadow: none; }
+  body #battle#battle#battle #f-foe > .hp > i { left: 0; background: linear-gradient(#ff7a7a, #d0202c 55%, #8f0f1e); }
+  body #battle#battle#battle .fighter > .hp > span { position: relative; inset: auto; display: block; width: calc(var(--s) * 188); text-align: center; font-size: calc(var(--s) * 30); font-weight: 800; line-height: calc(var(--s) * 34); white-space: nowrap; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+  body #battle#battle#battle .fighter > .hp > span::before { content: none; }
+
+  body #battle#battle#battle .fighter > :is(.ar, .mp, .nu) > span, body #battle#battle#battle .fighter > .mo b { position: static; flex: none; display: block; order: 0; font-size: calc(var(--s) * 29); font-weight: 800; line-height: calc(var(--s) * 34); white-space: nowrap; color: #fff; text-shadow: 0 1px 2px #12043a, 0 0 6px #12043a; }
+  body #battle#battle#battle .fighter > :is(.ar, .mp, .nu) > span::before { content: none; }
+  body #battle#battle#battle .fighter > :is(.ar, .mp, .nu) > i, body #battle#battle#battle .fighter > .mo div { display: block; position: absolute; inset: auto; left: calc(var(--s) * 44); bottom: 0; width: calc(var(--s) * 170) !important; height: calc(var(--s) * 4); margin: 0; border: 0; border-radius: 99px; clip-path: none; overflow: hidden; }
+  body #battle#battle#battle #f-foe > :is(.ar, .mp, .nu) > i, body #battle#battle#battle #f-foe > .mo div { left: auto; right: calc(var(--s) * 44); }
+  body #battle#battle#battle .fighter > .ar > i { background: linear-gradient(90deg, #cfe4f5 calc(var(--v, 0) * 100%), #ffffff30 0); }
+  body #battle#battle#battle .fighter > .mp > i { background: linear-gradient(90deg, #38c6ff calc(var(--v, 0) * 100%), #ffffff30 0); }
+  body #battle#battle#battle .fighter > .nu > i { background: linear-gradient(90deg, #ffb02e calc(var(--v, 0) * 100%), #ffffff30 0); }
+  body #battle#battle#battle .fighter > .mo div { background: #ffffff30; }
+  body #battle#battle#battle .fighter > .mo b { margin-left: calc(var(--s) * 44); }
+  body #battle#battle#battle #f-foe > .mo b { margin: 0 calc(var(--s) * 44) 0 0; }
+  body #battle#battle#battle .fighter > .mo b::before { content: "Thế: "; }
+  body #battle#battle#battle .fighter > :is(.nu.full, .mo.full) :is(span, b) { color: #ffd23f; text-shadow: 0 0 8px #ff5a2f, 0 1px 2px #000; }
+  body #battle#battle#battle .fighter > .sockets { left: 0; top: calc(var(--s) * 202); width: calc(var(--s) * 140); height: auto; display: flex; justify-content: center; gap: 2px; padding: 0; }
+  body #battle#battle#battle #f-foe > .sockets { left: auto; right: 0; }
+
+  body #battle#battle#battle .bar-top { position: static; display: contents; }
+  body #battle#battle#battle #intent { position: absolute; left: calc(var(--ox) + var(--s) * 471); top: calc(var(--oy) + var(--s) * 140); translate: -50% -50%; z-index: 5; margin: 0; min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; font: 800 calc(var(--s) * 28)/1.3 'Baloo 2', system-ui, sans-serif; white-space: nowrap; color: #fff; text-shadow: 0 1px 3px #12043a, 0 0 8px #12043a; }
+  body #battle#battle#battle #intent::before { display: none; }
+  body #battle#battle#battle #intent[data-left] { display: grid; place-items: center; width: calc(var(--s) * 164); height: calc(var(--s) * 168); padding: 0; font-size: 0; background: url(ui/moi/hud-dongho.webp) center / contain no-repeat !important; }
+  body #battle#battle#battle #intent[data-left]::after { content: attr(data-left); position: static; translate: none; width: auto; height: auto; background: none; box-shadow: none; border: 0; font: 800 calc(var(--s) * 68)/1 'Baloo 2', system-ui, sans-serif; color: #ffe9a8; text-shadow: 0 2px 4px #000; }
+  body #battle#battle#battle #intent.late[data-left]::after { color: #ff8a7a; animation: soon .6s ease-in-out infinite alternate; }
+
+  /* mẫu không có nút phụ: chỉ để ⏸ và 💬 nhỏ dưới đồng hồ, còn lại nằm trong bảng tạm dừng */
+  body #battle#battle#battle .bar-top .tools { display: contents; }
+  body #battle#battle#battle :is(#quit, #mute, #full, #help) { display: none !important; }
+  body #battle#battle#battle :is(#stop, #fast, #chat-toggle) { position: absolute !important; z-index: 6; inset: auto !important; top: calc(var(--oy) + var(--s) * 236) !important; width: 24px !important; height: 24px !important; min-width: 0; min-height: 0; margin: 0 !important; padding: 0 !important; display: grid; place-items: center; border: 0 !important; border-radius: 50% !important; box-shadow: none !important; background: #14063a80 !important; color: #fff; font-size: 11px; line-height: 1; translate: none !important; }
+  body #battle#battle#battle [hidden] { display: none !important; }
+  body #battle#battle#battle #stop { left: calc(50% - 27px) !important; }
+  body #battle#battle#battle #chat-toggle { left: calc(50% + 3px) !important; }
+  body #battle#battle#battle #fast { left: calc(50% - 12px) !important; top: calc(var(--oy) + var(--s) * 236 + 28px) !important; width: 34px !important; }
+  body #battle#battle#battle #pause > div { display: flex; flex-direction: column; gap: 6px; }
+
+  body #battle#battle#battle #duel { position: absolute; display: flex; justify-content: space-between; align-items: flex-end; left: calc(var(--ox) + var(--s) * 8); top: calc(var(--oy) + var(--s) * 262); width: calc(var(--s) * 926); height: calc(var(--s) * 354); margin: 0; z-index: 2; pointer-events: none; }
+  body #battle#battle#battle #duel img { width: 52%; height: 100%; object-fit: contain; object-position: bottom; }
+  body #battle#battle#battle #duel img:first-child { scale: 1 1; margin-right: -2%; }
+  body #battle#battle#battle #duel img:last-child { scale: -1 1; margin-left: -2%; }
+
+  body #battle#battle#battle .board-wrap { position: absolute; left: calc(var(--ox) + var(--s) * 71); top: calc(var(--oy) + var(--s) * 646); width: calc(var(--s) * 803); height: calc(var(--s) * 726); min-height: 0; aspect-ratio: auto; max-width: none; margin: 0; padding: 0; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; z-index: 3; }
+  body #battle#battle#battle #board { position: absolute !important; inset: 0 !important; translate: none !important; width: 100% !important; height: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: none; border-radius: 0; box-shadow: none; }
+  body #battle#battle#battle .tile::before { background: none; box-shadow: none; }
+  body #battle#battle#battle .tile.sel::before, body #battle#battle#battle .tile.hint::before { box-shadow: inset 0 0 0 2px #ffe58a, 0 0 12px #ffe58a; }
+  body #battle#battle#battle.duel .board-wrap { border-radius: 12px; box-shadow: 0 0 0 2px #ff5a3c, 0 0 22px #ff5a3c !important; }
+
+  body #battle#battle#battle .casts { position: absolute; display: block; left: var(--ox); top: calc(var(--oy) + var(--s) * 1408); width: calc(var(--s) * 942); height: calc(var(--s) * 232); margin: 0; padding: 0; background: none; border: 0; translate: none; z-index: 4; }
+  body #battle#battle#battle .casts::before, body #battle#battle#battle .casts::after { display: none; }
+  body #battle#battle#battle .casts > .cast { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; width: calc(var(--s) * 270); height: auto; margin: 0; padding: 0; translate: -50% 0; transform: none; background: none; border: 0; border-radius: 0; box-shadow: none; opacity: 1; filter: none; }
+  body #battle#battle#battle .casts > #skill { left: calc(var(--s) * 210); }
+  body #battle#battle#battle .casts > #ult { left: calc(var(--s) * 471); }
+  body #battle#battle#battle .casts > #guard { left: calc(var(--s) * 732); }
+  body #battle#battle#battle .casts > .cast::before, body #battle#battle#battle .casts > .cast::after, body #battle#battle#battle .casts > .cast > i { display: none; }
+  body #battle#battle#battle .casts > .cast > span { position: static; display: flex; flex-direction: column; align-items: center; width: auto; height: auto; background: none; font: 400 calc(var(--s) * 33)/1.45 'Pacifico', cursive; white-space: nowrap; color: #fff; text-shadow: 0 1px 3px #12043a, 0 0 8px #12043a; }
+  body #battle#battle#battle .casts > .cast em { display: block; width: calc(var(--s) * 164); height: calc(var(--s) * 164); margin: 0; border: 0; border-radius: 50%; background: center / contain no-repeat; box-shadow: none; }
+  body #battle#battle#battle .casts > .cast em::before, body #battle#battle#battle .casts > .cast em::after, body #battle#battle#battle .casts > .cast em img { display: none; }
+  body #battle#battle#battle .casts > .cast > small { position: static; translate: none; min-width: 0; margin: calc(var(--s) * -6) 0 0; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; font: 800 calc(var(--s) * 24)/1.2 'Baloo 2', system-ui, sans-serif; white-space: nowrap; color: #ffe9a8; text-shadow: 0 1px 2px #12043a, 0 0 5px #12043a; }
+  body #battle#battle#battle .casts > .cast:disabled em { filter: saturate(.75) brightness(.82); }
+  body #battle#battle#battle .casts > .cast:not(:disabled) em { filter: drop-shadow(0 0 12px #ffc93c); animation: san-sang 1s ease-in-out infinite alternate; }
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) #skill em { background-image: url(ui/moi/orb-kim-s.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) #ult em { background-image: url(ui/moi/orb-kim-u.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) #guard em { background-image: url(ui/moi/orb-kim-g.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="moc"]) #skill em { background-image: url(ui/moi/orb-moc-s.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="moc"]) #ult em { background-image: url(ui/moi/orb-moc-u.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="moc"]) #guard em { background-image: url(ui/moi/orb-moc-g.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="thuy"]) #skill em { background-image: url(ui/moi/orb-thuy-s.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="thuy"]) #ult em { background-image: url(ui/moi/orb-thuy-u.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="thuy"]) #guard em { background-image: url(ui/moi/orb-thuy-g.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="hoa"]) #skill em { background-image: url(ui/moi/orb-hoa-s.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="hoa"]) #ult em { background-image: url(ui/moi/orb-hoa-u.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="hoa"]) #guard em { background-image: url(ui/moi/orb-hoa-g.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="tho"]) #skill em { background-image: url(ui/moi/orb-tho-s.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="tho"]) #ult em { background-image: url(ui/moi/orb-tho-u.webp); }
+  body #battle#battle#battle:has(#f-me[data-el="tho"]) #guard em { background-image: url(ui/moi/orb-tho-g.webp); }
+  body #battle#battle#battle.duel .casts > .cast { visibility: hidden; }
+  body #battle#battle#battle.duel .casts > #timer { position: absolute; inset: 0; height: auto; margin: 0; display: grid; place-content: center; background: #1c0c52cc; border: 0; box-shadow: none; }
+
+  /* chat không có trong mẫu: chỉ còn nút 💬, chạm mới mở */
+  body #battle#battle#battle #chat { position: static; display: contents; }
+  body #battle#battle#battle #chat:not(.open) > :not(#chat-toggle) { display: none; }
+  body #battle#battle#battle #chat.open { position: absolute; display: flex; flex-direction: column; left: 8px; right: 40px; bottom: calc(8px + env(safe-area-inset-bottom)); max-height: 40%; padding: 8px; border-radius: 14px; background: #14063af2; z-index: 7; }
+  body #battle#battle#battle #chat.open #chat-log { flex: 1; min-height: 0; overflow-y: auto; }
+  body #battle#battle#battle #leo-skip { position: absolute; top: calc(var(--oy) + var(--s) * 570); bottom: auto; left: 50%; right: auto; translate: -50% 0; z-index: 8; font-size: 11px; padding: 4px 10px; min-height: 0; }
+}
+@keyframes san-sang { to { scale: 1.07; } }
+/* theo mẫu: không hiện chấm ngọc khảm, mỗi nút chiêu có vệt sáng vàng quấn quanh */
+@media (orientation: portrait) {
+  body #battle#battle#battle .fighter > .sockets { display: none; }
+  body #battle#battle#battle .casts > .cast::before { content: ""; display: block; position: absolute; z-index: 2; inset: auto; left: 4%; top: calc(var(--s) * 72); width: 92%; height: calc(var(--s) * 92); translate: none; rotate: -7deg; border: 0; border-bottom: 3px solid #fff0b0; border-radius: 50%; background: none; box-shadow: 0 7px 12px -3px #ffb02e, inset 0 -7px 10px -7px #ffd45c; animation: none; pointer-events: none; }
+}
+
+/* khớp chữ, số, nút với ảnh mẫu */
+@media (orientation: portrait) {
+  body #battle#battle#battle .fighter > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) b { font: italic 700 calc(var(--s) * 40)/1.35 'Lora', serif; }
+  body #battle#battle#battle .fighter > .face { top: 0; width: calc(var(--s) * 150); height: calc(var(--s) * 210); }
+  body #battle#battle#battle .fighter > :is(.ar, .mo) em { display: none; }
+  body #battle#battle#battle .casts > .cast > span { font: italic 700 calc(var(--s) * 37)/1.3 'Lora', serif; margin-top: 0; }
+  body #battle#battle#battle .casts > .cast em { width: calc(var(--s) * 170); height: calc(var(--s) * 170); margin-bottom: calc(var(--s) * 4); }
+  body #battle#battle#battle .casts > .cast > small { display: none; }
+  body #battle#battle#battle .casts > .cast::before { display: none; }
+  body #battle#battle#battle .casts > .cast:disabled em { filter: none; }
+  body #battle#battle#battle #intent[data-left] { background: none !important; }
+  body #battle#battle#battle .tile img { object-fit: contain; }
+  body #battle#battle#battle .tile::before { content: none; }
+  body #battle#battle#battle .tile.sel img, body #battle#battle#battle .tile.hint img { outline: 2px solid #ffe58a; outline-offset: -1px; border-radius: 9px; }
+  /* hai nút phụ nằm trên mép, ngoài phần tranh của mẫu */
+  body #battle#battle#battle :is(#stop, #chat-toggle) { top: max(2px, calc(var(--oy) - 28px)) !important; }
+  body #battle#battle#battle #fast { top: max(28px, calc(var(--oy) - 2px)) !important; }
+}
+
+/* ===== đè đúng lên ảnh mẫu: toạ độ tính theo bức mẫu (942×1669), phần tĩnh là chính điểm ảnh của mẫu ===== */
+@media (orientation: portrait) {
+  body #battle#battle#battle.arena:not([hidden]) { --lm: linear-gradient(#0000, #0000); --ld: linear-gradient(#0000, #0000);
+    background-image: var(--lm), var(--ld), url(ui/moi/mau-nen.webp?v=3) !important; background-position: var(--ox) calc(var(--oy) - var(--s) * 170) !important; background-size: calc(var(--s) * 942) calc(var(--s) * 2009) !important; background-repeat: no-repeat !important; }
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) { --lm: url(ui/moi/mau-kim.webp?v=2) !important; }
+  body #battle#battle#battle:has(#f-foe[data-el="tho"]) { --ld: url(ui/moi/mau-tho.webp?v=2) !important; }
+
+  body #battle#battle#battle #f-me { left: var(--ox); }
+  body #battle#battle#battle #f-foe { left: calc(var(--ox) + var(--s) * 557); right: auto; }
+  body #battle#battle#battle .fighter > :is(.hp, .ar, .mp, .nu, .mo)::before, body #battle#battle#battle .fighter > :is(.ar, .mp, .nu) > i, body #battle#battle#battle .fighter > .mo div { display: none; }
+  body #battle#battle#battle #f-me > :is(.hp, .ar, .mp, .nu, .mo), body #battle#battle#battle #f-foe > :is(.hp, .ar, .mp, .nu, .mo) { flex-direction: row; gap: 0; }
+  body #battle#battle#battle #f-me > .hp { left: calc(var(--s) * 180); top: calc(var(--s) * 67); width: calc(var(--s) * 186); }
+  body #battle#battle#battle #f-me > .ar { left: calc(var(--s) * 198); top: calc(var(--s) * 103); }
+  body #battle#battle#battle #f-me > .mp { left: calc(var(--s) * 211); top: calc(var(--s) * 136); }
+  body #battle#battle#battle #f-me > .nu { left: calc(var(--s) * 216); top: calc(var(--s) * 169); }
+  body #battle#battle#battle #f-me > .mo { left: calc(var(--s) * 232); top: calc(var(--s) * 205); }
+  body #battle#battle#battle #f-foe > .hp { left: calc(var(--s) * 59); top: calc(var(--s) * 66); width: calc(var(--s) * 189); }
+  body #battle#battle#battle #f-foe > .ar { left: calc(var(--s) * 100); top: calc(var(--s) * 103); }
+  body #battle#battle#battle #f-foe > .mp { left: calc(var(--s) * 115); top: calc(var(--s) * 135); }
+  body #battle#battle#battle #f-foe > .nu { left: calc(var(--s) * 118); top: calc(var(--s) * 168); }
+  body #battle#battle#battle #f-foe > .mo { left: calc(var(--s) * 95); top: calc(var(--s) * 204); }
+  body #battle#battle#battle #f-me > .hp > i, body #battle#battle#battle #f-foe > .hp > i { left: 0; width: 100% !important; }
+  body #battle#battle#battle .fighter > .hp > span { width: 100%; }
+  body #battle#battle#battle .fighter > .mo b { margin: 0; }
+  body #battle#battle#battle #f-me > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) { left: calc(var(--s) * 128); top: calc(var(--s) * 7); }
+  body #battle#battle#battle #f-foe > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) { left: calc(var(--s) * 0); top: calc(var(--s) * 3); width: calc(var(--s) * 254); }
+
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) #f-me > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) b, body #battle#battle#battle:has(#f-foe[data-el="tho"]) #f-foe > :not(.face, .hp, .ar, .mp, .nu, .mo, .sockets) b { color: transparent; text-shadow: none; }
+
+  body #battle#battle#battle #intent { left: calc(var(--ox) + var(--s) * 473); top: calc(var(--oy) + var(--s) * 152); }
+  body #battle#battle#battle #intent[data-left]::after { font-size: calc(var(--s) * 74); }
+
+  body #battle#battle#battle .board-wrap { left: calc(var(--ox) + var(--s) * 68.5); top: calc(var(--oy) + var(--s) * 646); width: calc(var(--s) * 813.5); height: calc(var(--s) * 733); }
+  body #battle#battle#battle .casts > #skill { left: calc(var(--s) * 189); }
+  body #battle#battle#battle .casts > #ult { left: calc(var(--s) * 473); }
+  body #battle#battle#battle .casts > #guard { left: calc(var(--s) * 743); }
+  /* đúng tướng thì nút và tên chiêu đã có sẵn trong tranh: nút thật trong suốt, chỉ sáng viền khi dùng được */
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) .casts > .cast em { background-image: none; width: calc(var(--s) * 160); height: calc(var(--s) * 160); margin: calc(var(--s) * 5) 0 calc(var(--s) * 9); filter: none; }
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) .casts > .cast > span { color: transparent; text-shadow: none; }
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) .casts > .cast:not(:disabled) em { box-shadow: 0 0 calc(var(--s) * 34) calc(var(--s) * 12) #ffe27acc; }
+}
+
+@media (orientation: portrait) {
+  body #battle#battle#battle .tile { padding: 0; }
+  body #battle#battle#battle .tile > img { inset: 0; width: 100%; height: 100%; object-fit: fill; border-radius: 0; }
+  body #battle#battle#battle .tile[data-t="moc"] > img { content: url(ui/moi/da-moc.webp); }
+  body #battle#battle#battle .tile[data-t="kim"] > img { content: url(ui/moi/da-kim.webp); }
+  body #battle#battle#battle .tile[data-t="kiem"] > img { content: url(ui/moi/da-kiem.webp); }
+  body #battle#battle#battle .tile[data-t="tho"] > img { content: url(ui/moi/da-tho.webp); }
+  body #battle#battle#battle .tile[data-t="hoa"] > img { content: url(ui/moi/da-hoa.webp); }
+  body #battle#battle#battle .tile[data-t="thuy"] > img { content: url(ui/moi/da-thuy.webp); }
+  body #battle#battle#battle .fighter > .mo b { font-size: calc(var(--s) * 29) !important; }
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) #skill em { background-image: none !important; }
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) #ult em { background-image: none !important; }
+  body #battle#battle#battle:has(#f-me[data-el="kim"]) #guard em { background-image: none !important; }
+}
+
+/* ===== nhân vật: nguyên bản mẫu khi đứng yên, đổi biểu cảm khi bị đánh ===== */
+@media (orientation: portrait) {
+  body #battle#battle#battle #duel { display: block; left: var(--ox); top: var(--oy); width: calc(var(--s) * 942); height: calc(var(--s) * 700); }
+  body #battle#battle#battle #duel img { position: absolute; margin: 0; max-width: none; object-position: bottom; }
+  body #battle#battle#battle #duel img.nghi { top: calc(var(--s) * 262); width: calc(var(--s) * 481); height: calc(var(--s) * 354); object-fit: contain; }
+  body #battle#battle#battle #duel img.me.nghi { left: calc(var(--s) * 8); scale: 1 1; }
+  body #battle#battle#battle #duel img.foe.nghi { left: calc(var(--s) * 453); scale: -1 1; }
+  body #battle#battle#battle #duel img.mau { top: calc(var(--s) * 227.3); height: calc(var(--s) * 412); object-fit: fill; scale: 1 1; animation: none; filter: none; -webkit-mask: none; mask: none; }
+  body #battle#battle#battle #duel img.me.mau { left: 0; width: calc(var(--s) * 522.2); }
+  body #battle#battle#battle #duel img.foe.mau { left: calc(var(--s) * 506.6); width: calc(var(--s) * 435.4); }
+  body #battle#battle#battle #duel img.mood { top: calc(var(--s) * 268); width: calc(var(--s) * 430); height: calc(var(--s) * 345); object-fit: contain; }
+  body #battle#battle#battle #duel img.me.mood { left: calc(var(--s) * 40); scale: 1 1; }
+  body #battle#battle#battle #duel img.foe.mood { left: calc(var(--s) * 472); scale: -1 1; }
+  body #battle#battle#battle #duel img.me.mood.dau { animation: trung-don-trai .45s ease-out; }
+  body #battle#battle#battle #duel img.foe.mood.dau { animation: trung-don-phai .45s ease-out; }
+  body #battle#battle#battle #f-me > .face.mau, body #battle#battle#battle #f-foe > .face.mau { top: calc(var(--s) * -14); height: calc(var(--s) * 262); background-size: 100% 100%; background-position: 0 0; -webkit-mask: none; mask: none; scale: 1 1; }
+  body #battle#battle#battle #f-me > .face.mau { left: 0; width: calc(var(--s) * 177); }
+  body #battle#battle#battle #f-foe > .face.mau { left: auto; right: 0; width: calc(var(--s) * 177); }
+  body #battle#battle#battle .fighter > .face.mood { background-size: auto 128%; background-position: 50% 0; }
+}
+@keyframes trung-don-trai { 15% { translate: -14px 0; filter: brightness(2.6); } 45% { translate: 7px 0; filter: saturate(2) hue-rotate(-20deg); } 70% { translate: -4px 0; } }
+@keyframes trung-don-phai { 15% { translate: 14px 0; filter: brightness(2.6); } 45% { translate: -7px 0; filter: saturate(2) hue-rotate(-20deg); } 70% { translate: 4px 0; } }
