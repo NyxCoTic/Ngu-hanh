@@ -2055,12 +2055,48 @@
     muteLabel();
   };
   muteLabel();
+  // bấm avatar (hoặc viên đá bên dưới): xem thông số đá khảm cỡ lớn
+  let gemCard = null, gemTimer = 0;
+  function closeGems() {
+    clearTimeout(gemTimer);
+    gemCard?.remove();
+    gemCard = null;
+  }
+  function openGems(box) {
+    const side = box.id.slice(2), again = gemCard?.dataset.side === side;
+    closeGems();
+    if (again) return;
+    const u = G[seat(side)];
+    const rows = u.sockets.map((g, i) => {
+      const slot = box.querySelector(`[data-slot="${i}"]`);
+      const img = slot ? getComputedStyle(slot).backgroundImage : 'none';
+      const icon = img.startsWith('url') ? `<i style='background-image:${img.replace(/'/g, '%27')}'></i>` : `<i>${RELICS[g.kind].icon}</i>`;
+      return `<li>${icon}<span><b style="color:${RELICS[g.kind].color}">${RELICS[g.kind].name} ${g.level}</b><small><em>${Kho.info(g.kind, g.level)}${g.sealed ? ' — đang bị phong ấn' : ''}</em></small></span></li>`;
+    }).join('');
+    gemCard = document.createElement('div');
+    gemCard.id = 'gemcard';
+    gemCard.dataset.side = side;
+    gemCard.innerHTML = `<p>Đá khảm của ${u.name}</p>${rows ? `<ul>${rows}</ul>` : '<small>Chưa khảm đá nào.</small>'}`;
+    gemCard.onclick = closeGems;
+    view.appendChild(gemCard);
+    gemCard.style.top = $('.fighters').getBoundingClientRect().bottom + 'px';
+    // chú thích dài quá bề ngang thì tự chạy sang cuối rồi chạy ngược về
+    let longest = 0;
+    gemCard.querySelectorAll('li small').forEach(line => {
+      const text = line.firstElementChild, over = text.offsetWidth - line.clientWidth;
+      if (over <= 0) return;
+      const ms = over / 30 * 1000 + 1600; // 30px mỗi giây, nghỉ một nhịp ở hai đầu
+      longest = Math.max(longest, ms);
+      const move = [['0px', 0], ['0px', 800 / ms], [`${-over}px`, 1 - 800 / ms], [`${-over}px`, 1]];
+      text.animate?.(move.map(([x, offset]) => ({ transform: `translateX(${x})`, offset })), { duration: ms, iterations: Infinity, direction: 'alternate' });
+    });
+    gemTimer = setTimeout(closeGems, Math.max(8000, longest * 2 + 2000)); // đủ giờ chạy đi và về
+  }
   $('.fighters').onclick = e => {
-    const b = e.target.closest('[data-slot]');
-    if (!b) return;
-    const u = G[seat(b.closest('.fighter').id.slice(2))], g = u.sockets[b.dataset.slot];
-    if (g) say(`${RELICS[g.kind].name} cấp ${g.level} (${u.name}): ${Kho.info(g.kind, g.level)}.`);
+    const hit = e.target.closest('.face, .sockets');
+    if (hit) openGems(hit.closest('.fighter'));
   };
+  view.addEventListener('pointerdown', e => { if (gemCard && !e.target.closest('#gemcard, .face, .sockets')) closeGems(); });
   $('#quit').onclick = () => modal('Rời trận?', `<p>Trận đang đánh sẽ bị huỷ${G.net ? ' và bạn thoát khỏi phòng' : ''}.</p>`, [['Đánh tiếp'], ['Rời trận', leave]]);
 
   const invite = (window.location?.search?.match(/[?&]phong=([A-Za-z0-9]{5})(?![A-Za-z0-9])/) || [])[1];
