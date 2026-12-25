@@ -57,7 +57,7 @@
     kim: 'Kiếm Sắc: kiếm bỏ qua một nửa giáp địch',
     moc: 'Sinh Sôi: đầu mỗi lượt tự hồi máu',
     thuy: 'Biển Mana: chứa được nhiều mana hơn hẳn',
-    hoa: 'Lửa Lan: kiếm trúng là đối thủ bén lửa',
+    hoa: 'Lửa Lan: kiếm trúng máu là đối thủ cháy 1 lượt, mất 8 máu (xuyên giáp)',
     tho: 'Địa Giáp: vào trận có sẵn giáp, giáp mòn chậm một nửa',
   };
   const SKILLS = {

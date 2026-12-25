@@ -56,7 +56,17 @@
       bam([80, 912, 245, 75], $('#open-rules'));
       bam([335, 912, 245, 75], $('#open-kho'));
       const dang = chieu.find(c => c.getAttribute('aria-pressed') === 'true');
-      if (dang) them('button', 'giai', [30, 630, 597, 165], $('#stats em')?.innerHTML).onclick = () => { dang.click(); doi(); };
+      // một dòng dưới tên: nội tại, hoặc công dụng của chiêu đang bấm; dài quá thì tự cuộn qua lại
+      const id = $('#roster button[aria-pressed="true"]')?.dataset.id;
+      const dong = them('div', 'dong', [30, 388, 597, 28], `<span>${dang ? $('#stats em')?.innerHTML : window.battle?.PASSIVE?.[id] ?? ''}</span>`);
+      const chu = dong.firstChild;
+      requestAnimationFrame(() => {
+        const du = chu.offsetWidth - dong.clientWidth;
+        if (du <= 1) return;
+        dong.classList.add('dai');
+        chu.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(0)', offset: .12 }, { transform: `translateX(${-du}px)`, offset: .88 }, { transform: `translateX(${-du}px)` }],
+          { duration: Math.max(3000, du / 30 * 1000 / .76), iterations: Infinity, direction: 'alternate' });
+      });
     },
     thang() {
       // nền vẽ sẵn chữ "Thắng màn!" và ba nút; sao, nhân vật, quà, danh hiệu ghép lên đúng chỗ trong mẫu
@@ -154,7 +164,7 @@
     document.body.classList.toggle('co-tranh', !!m);
     if (!m) return;
     kho = m[0] === 'thang' ? [929, 1694] : [W, H];
-    const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp?v=4)' : `url(ui/man/${m[1]}.webp?v=5)`;
+    const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp?v=4)' : `url(ui/man/${m[1]}.webp?v=6)`;
     root.style.setProperty('--buc', url);
     root.dataset.man = m[0];
     box.innerHTML = '';
