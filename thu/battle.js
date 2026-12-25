@@ -687,6 +687,9 @@
       note.textContent = `${more}${Math.ceil(a.left / 1000)}s · hết giờ rơi ngẫu nhiên`;
     };
     a.show();
+    // đứng ngay trên bàn đá, cùng chỗ với lời hướng dẫn
+    const top = wrap.getBoundingClientRect().top;
+    bar.style.top = Math.max(4, top - bar.offsetHeight - 4) + 'px';
     a.timer = setInterval(() => {
       if (G.aiming !== a) return;
       if (a.round !== G.round || G.over || G.duel || G.turn !== G.my) return closeAim();
