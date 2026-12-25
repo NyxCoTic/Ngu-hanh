@@ -51,6 +51,94 @@
     });
   };
 
+  // cắt một mảnh của mẫu đã chốt đắp vào phần tử
+  const manh = (el, [x, y, w, h], ten) => Object.assign(el.style, {
+    backgroundImage: `url(ui/man/${ten}.webp?v=6)`,
+    backgroundSize: `${1672 / w * 100}% ${941 / h * 100}%`,
+    backgroundPosition: `${x / (1672 - w) * 100}% ${y / (941 - h) * 100}%`,
+  });
+  // ô thứ k trên mẫu kho đồ, theo đúng thứ tự loại ngọc trong Kho.GEMS
+  const oNgoc = loai => { const k = Object.keys(Kho.GEMS).indexOf(loai); return [902 + 255 * (k % 3), 240 + 293 * Math.floor(k / 3)]; };
+  let cuon = 0;
+  function khoDo(ep) {
+    const q = s => $(`#kho ${s}`), qq = s => $$(`#kho ${s}`);
+    const loaiCua = el => el.querySelector('.orb').dataset.k, capCua = el => el.querySelector('em').textContent;
+    const ngoc = (loai, [cx, cy], to, cls = '') => {
+      them('img', `ngoc-ve ${cls}`, [cx - to / 2, cy - to * .44, to, to * .88]).src = `ui/man/ngoc-${loai}.webp?v=7`;
+    };
+    bam([22, 26, 198, 80], q('[data-close]'), 'Về');
+    if (ep) {
+      them('div', 'the-nghi', [408, 118, 416, 82], '◆ Khảm ngọc');
+      them('div', 'the-chon', [849, 119, 406, 80], '⚒ Ép ngọc');
+    }
+    bam([408, 118, 416, 82], q('[data-tab="socket"]'), 'Khảm ngọc');
+    bam([849, 119, 406, 80], q('[data-tab="forge"]'), 'Ép ngọc');
+    const lo = [[213, 517], [461, 663], [728, 517]];
+    const nutVang = (chu, that, mo) => {
+      them('div', `nut-chinh${mo ? ' mo' : ''}`, [150, 755, 622, 86], `${ep ? '' : '<span class="kc"></span>'}<b>${chu}</b>`);
+      if (!ep) manh($('#tranh .kc'), [205, 758, 80, 80], 'kho-ngang-mau');
+      if (!mo) bam([150, 755, 622, 86], that);
+    };
+    if (!ep) {
+      const chon = qq('.who [data-hero]');
+      chon.forEach((b, k) => {
+        const x = [180, 323, 465, 609, 757][k];
+        if (b.getAttribute('aria-pressed') === 'true') {
+          them('div', 'vong', [x - 72, 202, 144, 144]);
+          anh('tuong', [286, 338, 356, 350], `nv-${b.dataset.hero}`);
+        }
+        bam([x - 70, 204, 140, 140], b, b.dataset.hero);
+      });
+      qq('.worn > *').forEach((o, i) => {
+        const [x, y] = lo[i];
+        if (!o.dataset.off) { them('div', 'o-trong', [x - 80, y - 24, 160, 48], 'Ô trống'); return; }
+        ngoc(loaiCua(o), [x, y], 128);
+        them('div', 'cap', [x - 46, y + 38, 92, 32], `Cấp ${capCua(o)}`);
+        them('div', 'cong', i === 1 ? [542, 646, 300, 74] : [x - 125, y + 80, 250, 74], o.querySelector('small').textContent);
+        bam([x - 75, y - 75, 150, 150], o, `Gỡ ${Kho.GEMS[loaiCua(o)].name}`);
+      });
+      nutVang('Tự khảm ngọc tốt nhất', q('[data-autosocket]'));
+      them('div', 'goi-y', [80, 848, 772, 44], q('.hint').textContent);
+    } else {
+      const ban = q('.bench'), quay = ban?.classList.contains('spin') ? 'quay' : '';
+      let loai, cap;
+      [...(ban?.children ?? [])].forEach((o, i) => {
+        if (!o.querySelector('.orb')) return;
+        loai = loaiCua(o); cap = Number(capCua(o));
+        ngoc(loai, lo[i], 118, quay);
+      });
+      if (loai) {
+        ngoc(loai, [461, 455], 190, quay);
+        them('div', 'cap', [400, 540, 122, 36], `Cấp ${cap} → ${Math.min(9, cap + 1)}`);
+      }
+      const tat = q('[data-autoforge]');
+      them('div', `nut-phu${tat.disabled ? ' mo' : ''}`, [190, 232, 540, 76], tat.textContent);
+      if (!tat.disabled) bam([190, 232, 540, 76], tat);
+      const kq = q('.result').textContent;
+      if (kq) them('div', 'bao-phong ket-qua', [50, 310, 840, 58], kq);
+      const nut = q('[data-forge]');
+      nutVang(nut?.textContent ?? 'Chọn ngọc bên phải', nut, !nut || nut.disabled);
+      them('div', 'goi-y nho-chu', [30, 844, 860, 96], q('#anvil .hint')?.innerHTML ?? '');
+    }
+    const nut = qq(ep ? '.bag [data-pick]' : '.bag [data-on]');
+    const cot = nut.length <= 6 ? 3 : nut.length <= 12 ? 4 : 5;
+    const tui = them('div', 'tui', [882, 232, 766, 660]);
+    tui.style.setProperty('--w', `${[14, 10.4, 8.4][cot - 3]}cqw`);
+    nut.forEach(b => {
+      const [x, y] = oNgoc(loaiCua(b)), el = document.createElement('button');
+      el.type = 'button';
+      el.className = `the${b.getAttribute('aria-pressed') === 'true' ? ' dang' : ''}`;
+      el.setAttribute('aria-label', `${Kho.GEMS[loaiCua(b)].name} cấp ${capCua(b)}`);
+      el.innerHTML = `<i class="manh"></i><span class="cap">Cấp ${capCua(b)}</span><span class="dem">${b.querySelector('small').textContent}</span>`;
+      manh(el.firstChild, [x, y, 240, 266], 'kho-ngang-mau');
+      el.onclick = () => { b.click(); doi(); };
+      tui.appendChild(el);
+    });
+    if (!nut.length) tui.innerHTML = `<p>${q('.empty')?.textContent ?? ''}</p>`;
+    tui.scrollTop = cuon;
+    tui.onscroll = () => { cuon = tui.scrollTop; };
+  }
+
   const MAN = {
     chedo() {
       const a = $$('#m-actions > button');
@@ -103,6 +191,173 @@
       bam([862, 738, 216, 114], a[6]);
       bam([1108, 738, 250, 114], a[7]);
       bam([1396, 738, 172, 114], a[8]);
+    },
+    // ô nhập của tranh chép chữ sang ô thật bên dưới, vì bức tranh được vẽ lại lúc trạng thái đổi
+    'luat-ngang'() {
+      const o = [[65, 180, 745, 160], [836, 180, 770, 160], [65, 355, 745, 165], [836, 355, 770, 165], [65, 550, 745, 180], [836, 550, 770, 180]];
+      $$('#m-body [data-tab]').slice(0, 6).forEach((t, i) => bam(o[i], t));
+      bam([560, 780, 550, 120], $('#m-actions > button'));
+    },
+    'saoluu-ngang'() {
+      const that = s => $(`#saoluu ${s}`);
+      bam([33, 33, 190, 65], that('.ve'), 'Về');
+      bam([731, 307, 745, 124], that('.lay'));
+      nhap('textarea', [805, 545, 660, 100], that('.vao'), 'Dán mã sao lưu');
+      bam([797, 696, 615, 120], that('.phuc'));
+      const chu = [that('.phuc').textContent === 'Khôi phục' ? '' : 'Bấm Khôi phục lần nữa để ghi đè.', that('.bao').textContent].find(Boolean);
+      if (chu) them('div', 'bao', [640, 830, 900, 48], chu);
+      const ra = that('.ra');
+      if (!ra.hidden) them('textarea', 'ra', [640, 880, 900, 50]).value = ra.value;
+    },
+    'choiban-ngang'() {
+      const a = $$('#m-actions > button'), that = $('#room-code');
+      bam([718, 310, 705, 128], a[0]);
+      nhap('input', [800, 490, 590, 100], that, 'Mã phòng').maxLength = 5;
+      bam([777, 640, 582, 118], a[1]);
+      bam([901, 794, 353, 84], a[2]);
+      const note = [...$$('#m-body p')].slice(1).map(p => p.textContent).join(' ');
+      if (note) them('div', 'bao', [640, 885, 900, 48], note);
+    },
+    // tháp ngang: tranh nền là 4 đảo còn khoá; tháp đã mở thì cắt đúng đảo đó ở bản đủ màu đắp lên
+    'thap-ngang'() {
+      const dao = { kim: [40, 372, 193], thuy: [372, 690, 537], moc: [690, 1006, 856], hoa: [1006, 1325, 1179], tho: [1325, 1660, 1509] };
+      $$('#leo-map .isle').forEach(d => {
+        const el = [...d.classList].find(c => c.startsWith('i-'))?.slice(2), v = dao[el];
+        if (!v) return;
+        const [x1, x2, giua] = v, w = x2 - x1, y = 240, h = 385;
+        if (el !== 'kim' && !d.classList.contains('shut')) {
+          const mo = them('div', 'mo-dao', [x1, y, w, h]);
+          mo.style.backgroundSize = `${1672 / w * 100}% ${941 / h * 100}%`;
+          mo.style.backgroundPosition = `${x1 / (1672 - w) * 100}% ${y / (941 - h) * 100}%`;
+        }
+        bam([x1, y, w, 440], d, d.querySelector('b')?.textContent);
+        them('span', 'chu-thap', [giua - 160, 630, 320, 38], saoVang(d.querySelector('small')?.textContent));
+      });
+      them('span', 'chu-thap to', [1415, 36, 236, 52], `⭐ ${$('#leo-map header span')?.textContent.replace('★', '') ?? ''}⭐`);
+      const hieu = $('#leo-map .leo-title b')?.textContent;
+      if (hieu) them('span', 'chu-thap hieu-thap', [436, 690, 800, 46], `Danh hiệu của bạn: <b>${hieu}</b>`);
+      bam([33, 33, 190, 70], $('#leo-map .back'), 'Về');
+    },
+    // leo tháp ngang: nền có sẵn 8 đảo trống, mỗi trang đặt 8 màn (20 màn chia 3 trang)
+    'leo-ngang'() {
+      const nodes = $$('#leo-map .node'), dau = Math.max(0, nodes.findIndex(n => n.classList.contains('next')));
+      const trang = leo.trang ?? Math.floor(dau / 8);
+      // [giữa, đáy, bề ngang] của huy hiệu trên từng đảo
+      const cho = [[450, 838, 166], [810, 765, 152], [1180, 708, 140], [1335, 537, 132], [930, 548, 150], [522, 462, 122], [803, 347, 108], [1120, 320, 112]];
+      let tuong = null;
+      nodes.slice(trang * 8, trang * 8 + 8).forEach((n, k) => {
+        const c = n.classList, trum = c.contains('boss'), khoa = c.contains('shut');
+        const [giua, day, rong] = cho[k], w = trum ? rong * 1.55 : rong;
+        const loai = trum ? (khoa ? 'trum' : 'trum-mo') : khoa ? 'khoa' : 'vang';
+        const h = w / { vang: .955, khoa: 1.03, trum: 1.1, 'trum-mo': 1.06 }[loai], v = [giua - w / 2, day - h, w, h];
+        const o = them('span', `nut-man ${loai}${c.contains('next') ? ' toi' : ''}`, v, `<b>${n.querySelector('b').textContent}</b>`);
+        o.style.backgroundImage = `url(ui/man/leo-${loai}.webp?v=1)`;
+        o.style.fontSize = `${rong * .42 / 941 * 100}cqh`;
+        const sao = khoa ? '' : n.querySelector('small').textContent;
+        if (c.contains('done')) them('span', 'sao-man', [giua - 70, day - 6, 140, 34], sao);
+        bam(v, n, n.getAttribute('aria-label'));
+        if (c.contains('next')) tuong = [giua, day, rong, k];
+      });
+      const id = $('#roster button[aria-pressed="true"]')?.dataset.id;
+      if (tuong && id) {
+        const [giua, day, rong, k] = tuong, t = rong / 166 * (k ? .85 : 1);
+        anh('tuong-leo', [giua - 165 * t - 150 * t, day - 350 * t, 270 * t, 350 * t], `nv-${id}`);
+      }
+      const got = $('#leo-map header span')?.textContent.replace(' ★', '') ?? '';
+      them('span', 'chu-thap to', [1445, 40, 205, 52], `${got} ⭐`);
+      const ruong = $('#leo-map .chest')?.textContent.match(/\d+/)?.[0];
+      if (ruong) {
+        them('div', 'ruong-leo', [445, 122, 145, 112]);
+        them('span', 'chu-thap chu-ruong', [600, 148, 540, 46], `Còn <b>${ruong}</b><i>⭐</i>nữa để mở rương`);
+      }
+      bam([33, 33, 190, 70], $('#leo-map .back'), 'Về');
+      const so = Math.ceil(nodes.length / 8);
+      [[-1, 30], [1, 1432]].forEach(([d, x]) => {
+        const toi = trang + d;
+        if (toi < 0 || toi >= so) return;
+        const b = them('button', 'lat', [x, 850, 210, 62], `${d < 0 ? '‹ ' : ''}Màn ${toi * 8 + 1}–${Math.min(nodes.length, toi * 8 + 8)}${d > 0 ? ' ›' : ''}`);
+        b.type = 'button';
+        b.onclick = () => { leo.trang = toi; cu = ''; doi(); };
+      });
+    },
+    // thắng ngang: tranh trống chữ, hai nút dưới đã vẽ sẵn; sao, quà và nút chính đắp lên đúng chỗ trong mẫu
+    'thang-ngang'() {
+      const a = $$('#m-actions > button'), body = $('#m-body');
+      // cắt một mảnh của mẫu đã chốt
+      const cat = (cls, [x, y, w, h]) => {
+        const el = them('div', `cat ${cls}`, [x, y, w, h]);
+        el.style.backgroundSize = `${1672 / w * 100}% ${941 / h * 100}%`;
+        el.style.backgroundPosition = `${x / (1672 - w) * 100}% ${y / (941 - h) * 100}%`;
+      };
+      cat('net', [898, 112, 140, 28]);
+      cat('net', [1172, 112, 186, 30]);
+      them('div', 'tua', [640, 28, 920, 108], $('#m-title').textContent);
+      const so = [...(body.querySelector('.leo-stars')?.textContent ?? '')].filter(c => c === '★').length;
+      [[858, 128, 160, 144], [1018, 108, 172, 158], [1188, 127, 160, 144]].forEach((v, k) => cat(`ngoi-n${k < so ? '' : ' tat'}`, v));
+      them('div', 'tieu-chi', [720, 262, 780, 40], saoVang(body.querySelector('small')?.textContent).replace(/★ /g, '<i>⭐</i> ').replace(/·/g, '•'));
+      const qua = new Map();
+      body.querySelectorAll('.leo-loot > div').forEach(d => {
+        const o = d.querySelector('.orb'), khoa = `${o.dataset.k}:${o.querySelector('em').textContent}`;
+        qua.set(khoa, (qua.get(khoa) ?? 0) + 1);
+      });
+      if (qua.size) {
+        if ([...body.querySelectorAll('p')].some(p => p.textContent.includes('rương'))) them('div', 'muc-n', [700, 315, 810, 56], '🎁 Phần thưởng rương sao');
+        else cat('muc-anh', [784, 311, 640, 65]);
+        const buoc = Math.min(285, 760 / Math.max(1, qua.size - 1)), to = Math.min(140, buoc * .76), x0 = 1105 - buoc * (qua.size - 1) / 2;
+        [...qua].forEach(([khoa, n], k) => {
+          const [loai, cap] = khoa.split(':'), x = x0 + buoc * k, c = Number(cap.match(/\d+/)?.[0]);
+          anh('qua', [x - to / 2, 447 - to / 2, to, to], `ngoc-${loai}`);
+          them('span', 'nhan-qua', [x - Math.min(206, buoc - 8) / 2, 500, Math.min(206, buoc - 8), 44], `${Kho.GEMS[loai].name}${c > 1 ? ` ${c}` : ''}${n > 1 ? ` ×${n}` : ''}`);
+        });
+      }
+      const hieu = body.querySelector('.hieu')?.textContent;
+      if (hieu) them('div', 'tieu-chi hieu-moi', [700, 862, 810, 46], `Danh hiệu mới: <b>${hieu}</b>`);
+      const chu = (a[0]?.textContent ?? '').replace('›', '').trim();
+      them('div', 'nut-chinh', [745, 592, 718, 106], `<span class="kiem"></span><b>${chu}</b>`);
+      bam([745, 586, 718, 118], a[0]);
+      bam([718, 738, 368, 92], a[1]);
+      bam([1120, 738, 410, 92], a[2]);
+    },
+    // phòng chờ: nền trống, đắp tướng, tên, mã phòng và chữ theo phòng thật
+    'phong-ngang'() {
+      const a = $$('#m-actions > button'), o = $$('#m-body .pair .slot'), khach = o[1];
+      const tuong = (s, x) => {
+        const he = s.querySelector('img').getAttribute('src').match(/nv-(\w+)/)[1];
+        anh('tuong', [x + 30, 48, 440, 330], `nv-${he}`);
+        them('div', 'nhan-tuong', [x, 372, 500, 68], `<b>${s.querySelector('b').textContent}</b> · ${s.querySelector('small').textContent.replace(/^(Bạn|Đối thủ)/, '<em>$1</em>')}`);
+      };
+      tuong(o[0], 148);
+      if (khach.classList.contains('invite')) {
+        manh(them('div', 'manh net', [1030, 60, 520, 390]), [1030, 60, 520, 390], 'phong-ngang-mau');
+        bam([1040, 80, 500, 360], khach, 'Mời bạn');
+      } else tuong(khach, 1018);
+      const chon = $$('#m-body .pick [data-hero]');
+      [[460, 573], [661, 569], [862, 571], [1049, 567], [1250, 569]].forEach(([x, y], k) => {
+        if (chon[k]?.getAttribute('aria-pressed') === 'true') them('div', 'vong', [x - 86, y - 86, 172, 172]);
+        bam([x - 86, y - 86, 172, 172], chon[k]);
+      });
+      const ma = $('#m-body .code strong')?.textContent;
+      if (ma) {
+        them('div', 'ma-phong', [480, 668, 712, 92], `<span class="chia"></span>Mã phòng <strong>${ma}</strong>`);
+        manh($('#tranh .chia'), [478, 668, 84, 86], 'phong-ngang-mau');
+      } else if (a.length > 1) {
+        them('div', 'nut-chinh vang', [590, 670, 492, 86], '<b>⚔️ Bắt đầu</b>');
+        bam([590, 670, 492, 86], a[0]);
+      }
+      const loi = khach.classList.contains('invite') ? khach.querySelector('b').textContent : 'Mời bạn';
+      them('div', 'bao-phong', [380, 770, 912, 44], loi === 'Mời bạn' ? [...$$('#m-body > p')].at(-1).textContent : loi);
+      if (loi.startsWith('Nhấn giữ')) them('div', 'link', [330, 910, 1012, 28], $('#m-body .url')?.textContent);
+      bam([655, 826, 364, 80], a.at(-1));
+    },
+    // kho đồ: khảm ngọc và ép ngọc chung một bức nền
+    'kho-ngang'() { khoDo(false); },
+    'kho-ep-ngang'() { khoDo(true); },
+    // thua ngang: cả bức là mẫu đã chốt, chỉ đặt nút trong suốt
+    'thua-ngang'() {
+      const a = $$('#m-actions > button');
+      bam([692, 529, 810, 137], a[0]);
+      bam([679, 701, 377, 92], a[1]);
+      bam([1088, 701, 414, 92], a[2]);
     },
     thang() {
       // nền vẽ sẵn chữ "Thắng màn!" và ba nút; sao, nhân vật, quà, danh hiệu ghép lên đúng chỗ trong mẫu
@@ -168,14 +423,50 @@
     },
   };
 
+  const leo = { thap: '', trang: null }; // trang đang xem của bản đồ leo tháp
+  // hệ nào đã có tranh nền leo tháp
+  const CO_LEO = ['kim', 'moc', 'thuy', 'hoa', 'tho'];
+  const saoVang = t => (t ?? '').replace('★', '<i>⭐</i>');
+  const nhap = (tag, vung, that, ten) => {
+    const o = them(tag, 'nhap', vung);
+    o.value = that.value;
+    // chữ mờ đã vẽ trong tranh; lớp .co che nó đi khi ô có chữ
+    const co = () => o.classList.toggle('co', !!o.value);
+    o.placeholder = ' ';
+    o.addEventListener('input', co);
+    co();
+    o.setAttribute('aria-label', ten);
+    o.spellcheck = false;
+    o.oninput = () => { that.value = o.value; that.dispatchEvent(new Event('input', { bubbles: true })); };
+    return o;
+  };
+  // tướng nào đã có tranh "Chơi với bạn"
+  const CO_CHOIBAN = ['kim', 'moc', 'thuy', 'hoa', 'tho'];
+
   // màn nào đang mở; null là giữ giao diện thường
   function man() {
     if (!(doc.matches || ngang.matches) || document.body.classList.contains('info')) return null;
     if (!$('#battle').hidden && $('#modal').hidden) return null;
-    if ($('#kho') && !$('#kho').hidden) return null;
+    if ($('#kho') && !$('#kho').hidden) {
+      if (!ngang.matches) return null;
+      const ten = $('#kho [data-tab="forge"]').getAttribute('aria-pressed') === 'true' ? 'kho-ep-ngang' : 'kho-ngang';
+      return [ten, ten];
+    }
+    if (ngang.matches && $('#saoluu') && !$('#saoluu').hidden) return ['saoluu-ngang', 'saoluu-ngang'];
     const modal = $('#modal');
     if (!modal.hidden) {
-      if (ngang.matches) return modal.classList.contains('modes') && modal.dataset.scene ? ['chedo-ngang', `chedo-ngang-${modal.dataset.scene}`] : null;
+      if (ngang.matches) {
+        if (modal.classList.contains('modes') && modal.dataset.scene) return ['chedo-ngang', `chedo-ngang-${modal.dataset.scene}`];
+        if ($('#m-body .guide.list')) return ['luat-ngang', 'luat-ngang'];
+        if (modal.classList.contains('lobby')) return ['phong-ngang', 'phong-ngang'];
+        const toi = $('#roster button[aria-pressed="true"]')?.dataset.id;
+        if ($('#room-code') && CO_CHOIBAN.includes(toi)) return ['choiban-ngang', `choiban-ngang-${toi}`];
+        const thang = $('#m-body img.mung')?.getAttribute('src')?.match(/nv-(\w+)/)?.[1];
+        if (thang) return ['thang-ngang', `thang-ngang-${thang}`];
+        // thua khi leo tháp (đấu thường không có nút Về tháp)
+        if (toi && $('#m-title').textContent === 'Thất bại' && $('#m-actions').textContent.includes('Về tháp')) return ['thua-ngang', `thua-ngang-${toi}`];
+        return null;
+      }
       const c = modal.classList, hero = modal.dataset.scene;
       if (c.contains('modes') && hero) return ['chedo', `chedo-${hero}`];
       if (c.contains('brief') && hero) return ['truoc', `truoc-${hero}`];
@@ -185,7 +476,13 @@
       return null;
     }
     const map = $('#leo-map');
-    if (map) return !ngang.matches && map.querySelector('.isles') ? ['thap', 'thap'] : null;
+    if (map) {
+      if (map.querySelector('.isles')) { leo.thap = ''; return ngang.matches ? ['thap-ngang', 'thap-ngang-khoa'] : ['thap', 'thap']; }
+      const he = map.style.backgroundImage.match(/nen-(\w+)\.webp/)?.[1];
+      if (!ngang.matches || !CO_LEO.includes(he)) return null;
+      if (leo.thap !== he) Object.assign(leo, { thap: he, trang: null });
+      return ['leo-ngang', `leo-nen-${he}`];
+    }
     const id = $('#roster button[aria-pressed="true"]')?.dataset.id;
     const ten = ngang.matches ? 'chinh-ngang' : 'chinh';
     return id ? [ten, `${ten}-${id}`] : null;
@@ -195,14 +492,14 @@
   function ve() {
     hen = 0;
     const m = man();
-    const dau = m ? [m[1], $('#m-title').textContent, $('#modal').hidden ? '' : $('#m-actions').textContent + $('#m-body').textContent.length, $('#stats em')?.textContent, $('#leo-map header span')?.textContent, $$('#stage .moves-side button').map(b => b.getAttribute('aria-pressed')).join(), $('#m-actions .on')?.textContent].join('|') : '';
+    const dau = m ? [m[1], $('#m-title').textContent, $('#modal').hidden ? '' : $('#m-actions').textContent + $('#m-body').textContent.length, $('#stats em')?.textContent, $('#leo-map header span')?.textContent, $$('#stage .moves-side button').map(b => b.getAttribute('aria-pressed')).join(), $('#m-actions .on')?.textContent, $('#saoluu .bao')?.textContent, $('#saoluu .phuc')?.textContent, $('#saoluu .ra')?.hidden, $('#modal.lobby #m-body')?.innerHTML, $('#kho')?.hidden ? '' : $('#kho-body')?.innerHTML].join('|') : '';
     if (dau === cu) return;
     cu = dau;
     root.hidden = !m;
     document.body.classList.toggle('co-tranh', !!m);
     if (!m) return;
     kho = m[0] === 'thang' ? [929, 1694] : m[0].endsWith('-ngang') ? [1672, 941] : [W, H];
-    const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp?v=4)' : `url(ui/man/${m[1]}.webp?v=6)`;
+    const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp?v=4)' : `url(ui/man/${m[1]}.webp?v=7)`;
     root.style.setProperty('--buc', url);
     root.dataset.man = m[0];
     root.toggleAttribute('data-ngang', m[0].endsWith('-ngang'));

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ngũ Hành">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Ngũ Hành Chibi · Bản thử</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="battle.css?v=5">
+<link rel="stylesheet" href="../kho.css">
+<link rel="stylesheet" href="phale.css?v=31">
+<link rel="stylesheet" href="menu.css?v=37">
+<link rel="stylesheet" href="art.css?v=94">
+<link rel="stylesheet" href="ngang.css?v=17">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.3.3/lib/three-vrm.module.min.js"
+} }
+</script>
+<link rel="stylesheet" href="leo.css?v=21">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Pacifico&family=Lora:ital,wght@1,700&display=swap">
+<link rel="stylesheet" href="tranh.css?v=33">
+<link rel="stylesheet" href="bang.css?v=2">
+<link rel="stylesheet" href="sua.css?v=53">
+<link rel="stylesheet" href="tran-ngang.css?v=8">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Ngũ Hành Chibi</h1>
+    <p>Bản thử luật mới · Chọn chiến binh</p>
+  </header>
+
+  <section id="stage" aria-live="polite">
+    <div id="halo"></div>
+    <div id="motes"></div>
+    <button class="nav" id="prev" aria-label="Nhân vật trước">‹</button>
+    <div id="hero"></div>
+    <button class="nav" id="next" aria-label="Nhân vật sau">›</button>
+    <div id="orbit"></div>
+    <p id="hint">↻ Kéo để xoay</p>
+    <div id="pedestal"></div>
+  </section>
+
+  <aside id="panel">
+    <div class="namecard">
+      <div id="gem"></div>
+      <div>
+        <h2 id="name"></h2>
+        <p id="title"></p>
+        <p class="tags"><span id="tag-element"></span><span id="tag-role"></span></p>
+      </div>
+    </div>
+    <p id="bio"></p>
+
+    <div id="vrm-bar" hidden>
+      <button id="vrm-pick">Nạp mô hình VRM cho bé này</button>
+      <input id="vrm-file" type="file" accept=".vrm" hidden>
+      <p id="vrm-note" role="status"></p>
+    </div>
+
+    <h3>Tương khắc</h3>
+    <div class="counter">
+      <div id="beats"></div>
+      <div id="wheel"></div>
+      <div id="weak"></div>
+    </div>
+
+    <h3>Kỹ năng <em>thiết kế sau</em></h3>
+    <div class="slots">
+      <div><b>🔒</b>Đòn thường</div>
+      <div><b>🔒</b>Kỹ năng</div>
+      <div><b>🔒</b>Tuyệt chiêu</div>
+    </div>
+  </aside>
+
+  <nav id="roster" aria-label="Danh sách nhân vật"></nav>
+
+  <button id="fight">⚔ Vào trận</button>
+  <button id="open-kho">🎒 Kho đồ · Khảm và ép ngọc</button>
+</main>
+
+<section id="battle" hidden aria-label="Trận đấu">
+  <div class="bar-top"><button id="quit">❮ Rời trận</button><span id="intent"></span><span class="tools"><button id="fast" aria-label="Tua nhanh" hidden>▶x1</button><button id="full" aria-label="Toàn màn hình">⛶</button><button id="mute" aria-label="Âm thanh">🔊</button><button id="stop" aria-label="Tạm dừng">⏸</button><button id="help" aria-label="Luật chơi">?</button></span></div>
+  <div class="fighters">
+    <div class="fighter" id="f-me"><div class="face"></div><div><b></b><small></small><span class="armor"></span></div><div class="hp"><i></i><span></span></div><div class="mp" aria-label="Mana"><i></i></div><div class="sockets"></div></div>
+    <div class="fighter" id="f-foe"><div class="face"></div><div><b></b><small></small><span class="armor"></span></div><div class="hp"><i></i><span></span></div><div class="mp" aria-label="Mana"><i></i></div><div class="sockets"></div></div>
+  </div>
+  <div class="board-wrap"><div id="board"></div></div>
+  <div class="casts">
+    <button class="cast" id="skill"><i></i><span></span><small></small></button>
+    <button class="cast" id="ult"><i></i><span></span><small></small></button>
+    <button class="cast" id="guard"><i></i><span></span><small></small></button>
+    <div id="timer"><i></i><span></span></div>
+  </div>
+  <div id="chat">
+    <button id="chat-toggle" type="button" aria-label="Mở hoặc đóng khung chat">💬</button>
+    <p id="matchup"></p>
+    <div id="chat-log" role="log" aria-label="Trò chuyện và diễn biến"></div>
+    <div id="chat-quick"><button type="button">Chào 👋</button><button type="button">Hay đấy 👏</button><button type="button">Gà quá 😝</button><button type="button">😤</button><button type="button">😭</button></div>
+    <form id="chat-form" autocomplete="off"><input id="chat-input" maxlength="80" placeholder="Nhập tin nhắn..." aria-label="Tin nhắn" enterkeyhint="send"><button>Gửi</button></form>
+  </div>
+  <div id="fx"></div>
+</section>
+
+<section id="kho" hidden aria-label="Kho đồ">
+  <div class="kho-top"><button data-close>‹ Về</button><h2>Kho đồ</h2></div>
+  <div class="kho-tabs"><button data-tab="socket">💠 Khảm ngọc</button><button data-tab="forge">⚒ Ép ngọc</button></div>
+  <div id="kho-body"></div>
+</section>
+
+<div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="sheet"><h2 id="m-title"></h2><div id="m-body"></div><div id="m-actions"></div></div>
+</div>
+<script src="../chibi.js"></script>
+<script src="../ui.js"></script>
+<script src="../kit3d.js"></script>
+<script src="../heroes3d.js"></script>
+<script src="../vrm.js"></script>
+<script src="kho.js?v=39"></script>
+<script src="fx.js?v=62"></script><script src="fx-pixi.js?v=62"></script>
+<script src="../chat.js"></script>
+<script src="net.js?v=55"></script>
+<script src="nvdata.js?v=5"></script>
+<script src="uidata.js?v=17"></script>
+<script src="fxdata.js?v=24"></script>
+<script src="bgdata.js?v=23"></script>
+<script src="menudata.js?v=31"></script>
+<script src="skilldata.js?v=29"></script>
+<script src="artdata.js?v=42"></script>
+<script src="ultfx.js?v=62"></script>
+<script src="leo.js?v=24"></script>
+<script src="battle.js?v=37"></script>
+<script src="nhanvat.js?v=61"></script>
+<script src="info.js?v=68"></script>
+<script src="sua.js?v=14"></script>
+<script src="tranh.js?v=32"></script>
+<script src="saoluu.js?v=2"></script>
+</body>
+</html>
