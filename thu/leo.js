@@ -232,7 +232,7 @@ window.LEO = (() => {
   // sau khi bày bàn
   function setup(f) {
     const G = B().G, v = G.foe;
-    if (f.armor) v.armor = Math.min(B().TUNE.armorCap, f.armor);
+    if (f.armor) { v.armorCap += f.armor; v.armor = v.armorCap; } // trùm giáp dày: thêm ngoài mức của hệ
     if (f.fire) sow('fire', f.fire);
     G.floorTurns = 0;
     left(f);
@@ -253,7 +253,7 @@ window.LEO = (() => {
   function turn(side, f) {
     const G = B().G, v = G.foe;
     if (side === 'foe') {
-      if (f.armorUp) v.armor = Math.min(B().TUNE.armorCap, v.armor + f.armorUp);
+      if (f.armorUp) v.armor = Math.min(v.armorCap, v.armor + f.armorUp);
       if (f.regen && !v.noheal) v.hp = Math.min(v.max, v.hp + f.regen);
       return;
     }

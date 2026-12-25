@@ -12,13 +12,14 @@
 #tranh .buc > * { position: absolute; box-sizing: border-box; margin: 0; }
 #tranh button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #tranh .cham { padding: 0; border: 0; background: none; border-radius: 40px; }
-#tranh .cham:active { background: rgb(255 255 255 / .22); }
+/* bấm chỉ viền sáng, không phủ lớp mờ lên tranh */
+#tranh .cham:active { box-shadow: 0 0 0 .35cqh #ffe27a, 0 0 1.6cqh #ffd84d; }
 #tranh .nho { padding: 0; border: 0; border-radius: 99px; background: rgb(30 10 80 / .55); font-size: 1.9cqh; font-weight: 700; white-space: nowrap; }
 #tranh .nho.on { background: #ffd84d; color: #4a1760; }
 #tranh .so, #tranh .hop { display: grid; place-items: center; font-weight: 800; font-size: 1.75cqh; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 3px #14043c, 0 0 6px #14043c; }
 #tranh .hop.on { color: #ffe27a; }
 #tranh .hop.khoa { color: #d9d2f5; }
-#tranh .giai { padding: 1.2cqh 2cqh; border: 0; border-radius: 3cqh; background: rgb(28 8 76 / .96); font-size: 1.9cqh; line-height: 1.35; overflow: auto; }
+#tranh .giai { padding: 1.2cqh 2cqh; border: .3cqh solid #ffd76a; border-radius: 3cqh; background: linear-gradient(#3d1f94, #24106a); font-size: 1.9cqh; line-height: 1.35; overflow: auto; }
 #tranh .dau { display: grid; place-items: center; font: 4.4cqh/1.2 'Pacifico', cursive; color: #ffe58a; text-shadow: 0 2px 0 #7a2b8f, 0 0 14px #ffb347; white-space: nowrap; }
 #tranh .sao { display: flex; justify-content: center; align-items: center; font-size: 4.6cqh; color: #ffd84d; text-shadow: 0 0 10px #ff9d2e; }
 #tranh .khung { overflow: auto; display: flex; flex-direction: column; justify-content: safe center; text-align: center; font-size: 1.65cqh; line-height: 1.3; text-shadow: 0 1px 2px #14043c; }

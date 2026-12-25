@@ -6,12 +6,12 @@
 
   // Mọi con số cân bằng nằm ở đây để dò bằng cách cho máy tự đấu.
   const TUNE = {
-    hp: { kim: 340, moc: 405, thuy: 335, hoa: 370, tho: 232 },
+    hp: { kim: 325, moc: 405, thuy: 365, hoa: 374, tho: 217 },
     swordShare: 0.22,           // tỉ lệ đá kiếm
     sword: 8,                   // sát thương mỗi viên kiếm
     armor: 3, heal: 3, mana: 1, fury: 3, grow: 3, // lợi ích mỗi viên màu (đúng hệ mình thì gấp đôi)
     melt: 4, wither: 4, block: 1,                 // khoá sở trường đối thủ, mỗi viên
-    armorCap: 60, manaCap: 12, furyCap: 30, growCap: 90,
+    furyCap: 30, growCap: 90,
     nuHalf: 9, nuFull: 16,      // nộ cần để tung chiêu yếu / mạnh
     ultHalf: 0.14, ultFull: 0.34,// phần máu tối đa mà chiêu lấy đi (chưa kể đá kiếm trong vùng phá)
     ultScale: {},  // hệ số đòn gốc riêng từng hệ; bỏ trống là 100%
@@ -21,18 +21,20 @@
     guardCost: 5, guardCut: 0.4, // khiên: chỉ giảm, còn chịu 40% (dội đòn là việc của ngọc khảm)
     escalate: 26,
     momFull: 60, momHurt: 80, rageGap: 0.2, rageHit: 2.5, haulPart: 0.5, haulCap: 24, duelHit: 1, duelCap: 0.2, // Khí thế và tranh đoạt
-    secondHp: 0.04, secondMana: 2,
+    secondHp: 0.04,
     turnCap: 150,                   // một lượt (kể cả chuỗi nổ, lượt thêm) lấy tối đa chừng này máu
     armorMax: 60, wear: 3,          // giáp giảm tối đa 60% sát thương, mỗi đòn mòn 1/wear
     counter: 0.16,                  // kiếm mạnh thêm khi khắc hệ đối thủ
     gemRest: 4, leech: 15,          // ngọc nổ xong nghỉ; giáp địch từ mức này mới đáng hút
-    edge: 0.3, regen: 5, deepMana: 18, deepStart: 3, ember: 1, earthWear: 6, earthStart: 15, // nội tại
+    edge: 0.3, regen: 5, ember: 1, earthWear: 6, // nội tại
     arrow: 2.5, arrowMax: 12,         // Thủy Tiễn: sát thương mỗi mana đốt
   };
 
   // Lợi ích của từng màu và thế mạnh mà nó khoá được khi khắc hệ đối thủ.
   // chiêu phụ biến đổi bàn đá (không nổ): số viên mỗi hệ, máu mất khi giẫm lửa
   Object.assign(TUNE, { forge: 3, grove: 4, wash: 1, mines: 4, mineHit: 8, rocks: 4 });
+  // giáp (ar) và mana (mp) tối đa của từng hệ; vào trận giáp đầy, mana một nửa; bên khắc hệ đối thủ được thêm mức tối đa
+  Object.assign(TUNE, { start: { kim: { ar: 60, mp: 12 }, moc: { ar: 50, mp: 14 }, thuy: { ar: 45, mp: 18 }, hoa: { ar: 40, mp: 16 }, tho: { ar: 80, mp: 10 } }, khac: { ar: 10, mp: 2 } });
   // rương báu: hiện từ lượt `chestFirst`, khoá 1 lượt rồi mở được trong `chestTurns` lượt
   Object.assign(TUNE, { chestFirst: 4, chestEvery: 5, chestTurns: 3, chestHeal: 0.15, chestRage: 8, chestHit: 0.1 });
   const PRIZE = { mau: { icon: '❤️', name: 'hồi máu' }, no: { icon: '⚡', name: 'đầy mana và thêm nộ' }, don: { icon: '💥', name: 'giáng một đòn' } };
@@ -888,7 +890,7 @@
         amount *= 1 + power(u, 'crit', 0.6);
         const got = Math.round(v.armor * power(u, 'power', 0.6));
         v.armor -= got;
-        u.armor = Math.min(TUNE.armorCap, u.armor + got);
+        u.armor = Math.min(u.armorCap, u.armor + got);
         v.mana = Math.max(0, v.mana - Math.round(10 * power(u, 'absorb', 0.6)));
       }
       const lost = attack(side, Math.round(amount), { tag, edge: u.el === 'kim' });
@@ -902,7 +904,7 @@
     const u = G[side], v = G[foeOf(side)];
     const mine = t === u.el, k = n * (mine ? 2 : 1), x = xOf(side);
     if (mine && !noRage && !G.noRage) u.nu = Math.min(TUNE.nuFull, u.nu + n);
-    if (t === 'kim') u.armor = Math.min(TUNE.armorCap, u.armor + TUNE.armor * k);
+    if (t === 'kim') u.armor = Math.min(u.armorCap, u.armor + TUNE.armor * k);
     if (t === 'moc') heal(u, TUNE.heal * k, x);
     if (t === 'thuy') u.mana = Math.min(manaCap(u), u.mana + TUNE.mana * k);
     if (t === 'hoa') u.fury = Math.min(TUNE.furyCap, u.fury + TUNE.fury * k);
@@ -927,7 +929,7 @@
     const dot = card(sideOf(u)).querySelector(`[data-kind="${kind}"]`);
     if (dot) { dot.classList.remove('proc'); void dot.offsetWidth; dot.classList.add('proc'); }
   }
-  const manaCap = u => u.el === 'thuy' ? TUNE.deepMana : TUNE.manaCap;
+  const manaCap = u => u.manaCap;
   // Trả về số máu đối thủ thật sự mất.
   function attack(side, amount, { tag = '', pierce = false, edge = false } = {}) {
     const u = G[side], v = G[foeOf(side)];
@@ -1307,7 +1309,7 @@
     await sleep(600);
     if (round !== G.round) return false;
     if (u.id === 'kim') u.double = true;
-    else if (u.id === 'tho') { u.armor = Math.min(TUNE.armorCap, u.armor + 25); u.wall = 3; }
+    else if (u.id === 'tho') { u.armor = Math.min(u.armorCap, u.armor + 25); u.wall = 3; }
     else if (u.id === 'moc') bind(v);
     else if (u.id === 'thuy') {
       const spent = Math.min(TUNE.arrowMax, u.mana + s.cost); // phần giá gốc đã trừ ở trên
@@ -1541,8 +1543,8 @@
         ar.innerHTML = '<i></i><span></span>';
         box.querySelector('.hp').after(ar);
       }
-      level('.ar', u.armor / TUNE.armorCap);
-      ar.querySelector('span').innerHTML = `${u.armor}<em>/${TUNE.armorCap}</em>`;
+      level('.ar', u.armor / u.armorCap);
+      ar.querySelector('span').innerHTML = `${u.armor}<em>/${u.armorCap}</em>`;
       level('.mp', u.mana / manaCap(u));
       const mp = box.querySelector('.mp');
       (mp.querySelector('span') || mp.appendChild(document.createElement('span'))).textContent = `${u.mana}/${manaCap(u)}`;
@@ -1665,6 +1667,7 @@
         <h3>Tranh đoạt</h3>
         <p>Thanh <b>Khí thế</b> (${TUNE.momFull}) đầy, bị đánh càng đau nạp càng nhanh, thì hai bên cùng ghép 10 giây. Ai nhiều kiếm hơn chém phần chênh (tối đa ${TUNE.duelCap * 100}% máu). Đá màu được hưởng ${TUNE.haulPart * 100}%. Lúc này không dùng được chiêu.</p>`],
       ['Khắc hệ', `<h3>Khắc hệ</h3>
+        <p>Vào trận, giáp đầy sẵn còn mana có một nửa. Mức tối đa mỗi hệ: ${HEROES.map(h => `${h.element} ${TUNE.start[h.id].ar} giáp, ${TUNE.start[h.id].mp} mana`).join(' · ')}. Bên khắc hệ được thêm ${TUNE.khac.ar} giáp và ${TUNE.khac.mp} mana vào mức tối đa.</p>
         <p>Khắc hệ đối thủ thì kiếm mạnh thêm ${Math.round(TUNE.counter * 100)}%, và ghép màu khắc hệ sẽ khoá một thứ của họ:</p>
         <ul>${IDS.map(id => `<li><b>${byId(id).element}</b> khắc ${byId(byId(id).beats).element}: ${COLOR[id].lock}.</li>`).join('')}</ul>
         <h3>Giáp</h3>
@@ -1883,12 +1886,13 @@
     if (watch) G.foe.sockets.forEach(g => { g.level = 1; });
     if (online) [G.me.sockets, G.foe.sockets] = online.gear.map(list => list.map(g => ({ ...g, sealed: 0 })));
     for (const u of [G.me, G.foe]) {
-      if (u.el === 'thuy') u.mana += TUNE.deepStart;
-      if (u.el === 'tho') u.armor = TUNE.earthStart;
+      const s = TUNE.start[u.el], bonus = beats(u.el, (u === G.me ? G.foe : G.me).el) ? TUNE.khac : { ar: 0, mp: 0 };
+      u.armor = u.armorCap = s.ar + bonus.ar;
+      u.manaCap = s.mp + bonus.mp;
+      u.mana = Math.ceil(u.manaCap / 2);
     }
-    // người đi sau được bù máu và mana
+    // người đi sau được bù máu
     G.foe.base = G.foe.max = G.foe.hp = Math.round(G.foe.max * (1 + TUNE.secondHp));
-    G.foe.mana += TUNE.secondMana;
     if (floor) { // địch mạnh theo tầng; không được bù lượt đi sau
       G.foe.base = G.foe.max = G.foe.hp = Math.round(TUNE.hp[foeId] * floor.hp);
       G.foe.sockets = G.foe.sockets.slice(0, floor.sockets).map(g => ({ ...g, level: Math.min(9, floor.gem) }));
@@ -1918,6 +1922,16 @@
     window.ULTFX?.stop();
     Chat.reset(watch ? 'Khán giả' : G[G.my].name, G[foeOf(G.my)].name);
     Chat.online(online ? text => online.net.chat(text) : null);
+    // báo bên nào khắc hệ, được thêm bao nhiêu
+    view.querySelectorAll('.khac').forEach(e => e.remove());
+    for (const side of ['me', 'foe']) {
+      if (!beats(G[side].el, G[foeOf(side)].el)) continue;
+      const tag = document.createElement('div');
+      tag.className = 'khac';
+      tag.innerHTML = `<b>KHẮC HỆ!</b>+${TUNE.khac.ar} giáp · +${TUNE.khac.mp} mana`;
+      card(side).appendChild(tag);
+      say(`${G[side].name} khắc hệ đối thủ: thêm ${TUNE.khac.ar} giáp và ${TUNE.khac.mp} mana tối đa.`);
+    }
     hud();
     fillBoard();
     if (floor) window.LEO.setup(floor);

@@ -106,16 +106,16 @@
     const id = roster.querySelector('button[aria-pressed="true"]')?.dataset.id;
     const h = HEROES.find(x => x.id === id);
     if (!h) return;
-    // giáp và mana khởi đầu theo nội tại của từng hệ, giống lúc dựng trận trong battle.js
-    const armor = id === 'tho' ? t.earthStart : 0;
-    const cap = id === 'thuy' ? t.deepMana : t.manaCap, mana = id === 'thuy' ? t.deepStart : 0;
+    // giáp và mana của từng hệ, vào trận là đầy (chưa kể phần thêm khi khắc hệ), giống battle.js
+    const armor = t.start[id].ar;
+    const mana = t.start[id].mp;
     box.style.setProperty('--e', h.color);
     const prey = HEROES.find(x => x.id === h.beats), foe = HEROES.find(x => x.beats === id);
     box.innerHTML = `<h4>${h.name}<small>${h.title} · ${h.role}</small></h4>`
       + `<h5>Hệ ${h.element} · khắc <b style="color:${prey.color}">${prey.element}</b> · sợ <b style="color:${foe.color}">${foe.element}</b></h5>`
       + row('st-hp', '<u>❤ </u>Máu', t.hp[id], t.hp[id] / top)
-      + row('st-ar', '<u>🛡 </u>Giáp', `${armor}/${t.armorMax}`, armor / t.armorMax)
-      + row('st-mp', '<u>💧 </u>Mana', `${mana}/${cap}`, mana / cap)
+      + row('st-ar', '<u>🛡 </u>Giáp', `${armor}`, armor / 90)
+      + row('st-mp', '<u>💧 </u>Mana', `${Math.ceil(mana / 2)}/${mana}`, mana / 18)
       + row('st-nu', '<u>⚡ </u>Nộ', `0/${t.nuFull}`, 0)
       + `<em></em>`;
     const sk = B.SKILLS[id], ult = B.HERO[id], passive = B.PASSIVE[id].split(': ');
