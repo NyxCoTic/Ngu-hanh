@@ -76,3 +76,17 @@
 .leo-foe { height: 84px; width: 272px; max-width: 100%; margin: -2px auto 6px; border-radius: 14px; border: 2px solid #e8b94a; background: var(--art) left center / auto 100% no-repeat; }
 #leo-map .cards { width: 100%; max-width: 480px; box-sizing: border-box; margin: 0 auto; padding: 0 12px 16px; display: flex; flex-direction: column; align-items: stretch; gap: 9px; }
 #leo-map .cards > p.leo-title { text-shadow: 0 1px 3px #000, 0 0 8px #000; font-weight: 700; }
+
+/* dạng bàn khoét ô, hộp quà, ô băng, bom */
+#board .khoet { display: none; }
+.board-wrap > img.dang { position: absolute; max-width: none; max-height: none; pointer-events: none; user-select: none; z-index: 0; }
+#battle#battle#battle#battle .board-wrap[data-dang] { background: none !important; box-shadow: none !important; border-color: transparent !important; }
+#battle#battle#battle#battle .board-wrap[data-dang]::before, #battle#battle#battle#battle .board-wrap[data-dang]::after { content: none !important; }
+#battle#battle#battle#battle .board-wrap[data-dang] #board { background: none !important; box-shadow: none !important; z-index: 1; }
+@media (orientation: landscape) { #battle#battle#battle#battle .board-wrap[data-dang] { scale: .87; } }
+#battle#battle#battle .tile .box.qua { border: 0; background: none; box-shadow: none; }
+#battle#battle#battle .tile img[src*="o-qua"] { filter: drop-shadow(0 0 6px #ff8fd0); }
+#battle#battle#battle .tile.ice::after { content: ""; position: absolute; inset: -2px; border-radius: 0; border: 0; background: url(ui/o-bang.webp) center / 100% 100% no-repeat, radial-gradient(circle, #bfeeff66, #5ab8ff55) center / 72% 72% no-repeat; pointer-events: none; }
+#battle#battle#battle .tile.bomb::after { content: attr(data-bomb); position: absolute; right: -4px; bottom: -4px; width: 70%; aspect-ratio: 1; display: grid; place-items: center; padding: 18% 0 0; box-sizing: border-box; border: 0; border-radius: 0; background: url(ui/o-bom.webp) center / contain no-repeat; color: #fff; font: 900 clamp(11px, 4cqw, 18px)/1 system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; pointer-events: none; animation: aimglow .6s ease-in-out infinite alternate; }
+/* bản ngang: số lượt đứng bên trái bàn đá, khỏi đè lên chữ và đá */
+@media (orientation: landscape) { #battle#battle#battle #leo-left { left: auto; right: calc(100% + 8px); top: 0; translate: none; width: 62px; white-space: normal; text-align: center; line-height: 1.25; } }

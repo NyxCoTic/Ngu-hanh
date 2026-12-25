@@ -280,23 +280,26 @@
   const STONE = { kiem: 'sword', kim: 'light', moc: 'leaf', thuy: 'water', hoa: 'heart', tho: 'earth' };
   const uiSrc = name => window.UI?.[name] ?? `ui/${name}.${name.startsWith('ic-') ? 'svg' : 'webp'}`;
   const art = name => `<img src="${uiSrc(name)}" alt="" draggable="false">`;
-  const nameOf = t => t === 'kiem' ? 'Kiếm' : t === 'ruong' ? 'Rương báu' : byId(t).stone;
-  const colorOf = t => t === 'kiem' ? '#dfe8ff' : t === 'ruong' ? '#ffd23f' : byId(t).color;
+  const nameOf = t => t === 'kiem' ? 'Kiếm' : t === 'ruong' ? 'Rương báu' : t === 'qua' ? 'Hộp quà' : byId(t).stone;
+  const colorOf = t => t === 'kiem' ? '#dfe8ff' : t === 'ruong' ? '#ffd23f' : t === 'qua' ? '#ff6fb5' : byId(t).color;
   function paint(x) {
     x.el.className = 'tile';
     x.el.dataset.t = x.t;
     x.el.innerHTML = x.t === 'ruong'
       ? `<b class="box">🎁</b><i>${PRIZE[x.prize].icon}</i><u>${x.left > TUNE.chestTurns ? '🔒' : x.left}</u>`
-      : art('gem-' + STONE[x.t]);
+      : x.t === 'qua' ? art('o-qua') : art('gem-' + STONE[x.t]);
     x.el.setAttribute('aria-label', nameOf(x.t));
     mark(x);
   }
   function mark(x) {
     x.el.classList.toggle('fire', !!x.fire);
     x.el.classList.toggle('rock', !!x.rock);
+    x.el.classList.toggle('ice', !!x.ice);
+    x.el.classList.toggle('bomb', !!x.bomb);
+    if (x.bomb) x.el.dataset.bomb = x.bomb; else delete x.el.dataset.bomb;
   }
   // viên đã hoá đá thì người đang đi không đổi chỗ được (chỉ người gài mới đụng được)
-  const locked = x => !G.duel && (x.t === 'ruong' || !!x.rock && x.rock !== G.turn);
+  const locked = x => !G.duel && (x.t === 'ruong' || x.t === 'qua' || !!x.ice || !!x.rock && x.rock !== G.turn);
 
   /* ---------- rương báu ---------- */
   const chest = () => tiles().find(x => x.t === 'ruong');
@@ -316,7 +319,7 @@
     }
     if (G.chestAt === Infinity) G.chestAt = G.clock + TUNE.chestEvery; // rương mất vì bày lại đá
     if (G.clock < G.chestAt) return;
-    const pool = tiles().filter(x => x.r >= 1 && x.r <= 4 && !x.fire && !x.rock);
+    const pool = tiles().filter(x => x.r >= 1 && x.r <= 4 && !x.fire && !x.rock && !x.ice && !x.bomb && x.t !== 'qua');
     if (!pool.length) return;
     const x = pool[rand(pool.length)];
     x.t = 'ruong';
@@ -347,6 +350,21 @@
       hud();
     };
   }
+  const hole = (r, c) => !!G.holes?.has(r * N + c);
+  // bàn khoét ô: thay khung vuông bằng tranh vẽ đúng hình, lưới 7x7 của tranh trùng với #board
+  const dang = Object.assign(document.createElement('img'), { className: 'dang', alt: '', draggable: false });
+  const fitDang = () => { const b = $('#board'), over = 162 / 1050; if (!dang.isConnected) return;
+    Object.assign(dang.style, { left: b.offsetLeft + b.clientLeft - b.clientWidth * over + 'px', top: b.offsetTop + b.clientTop - b.clientHeight * over + 'px',
+      width: b.clientWidth * (1 + 2 * over) + 'px', height: b.clientHeight * (1 + 2 * over) + 'px' }); };
+  const dangWatch = new ResizeObserver(fitDang);
+  function dressBoard(shape) {
+    const wrap = $('.board-wrap');
+    dangWatch.disconnect();
+    if (!shape) { dang.remove(); delete wrap.dataset.dang; return; }
+    wrap.dataset.dang = shape; dang.src = `ui/ban-${shape}.webp`; wrap.prepend(dang);
+    dangWatch.observe($('#board')); dangWatch.observe(wrap); fitDang();
+  }
+  addEventListener('resize', () => requestAnimationFrame(fitDang));
   function place(x, r, c) {
     x.r = r; x.c = c; G.grid[r][c] = x;
     x.el.style.left = c * 100 / N + '%';
@@ -370,6 +388,7 @@
       G.grid = Array.from({ length: N }, () => Array(N).fill(null));
       for (let r = 0; r < N; r++) {
         for (let c = 0; c < N; c++) {
+          if (hole(r, c)) { const gap = document.createElement('div'); gap.className = 'khoet'; gap.style.left = c * 100 / N + '%'; gap.style.top = r * 100 / N + '%'; board.appendChild(gap); continue; }
           let t;
           do { t = drawStone(); }
           while ((at(r, c - 1)?.t === t && at(r, c - 2)?.t === t) || (at(r - 1, c)?.t === t && at(r - 2, c)?.t === t));
@@ -377,6 +396,44 @@
         }
       }
     } while (!findMove());
+  }
+
+  /* ---------- hộp quà, ô băng, bom (leo tháp) ---------- */
+  const GIFTS = { mau: 'hồi máu', no: 'đầy nộ', luot: 'thêm 3 lượt', ngoc: 'một viên ngọc khảm', bay: 'BẪY, mất giáp và máu' };
+  // hộp nằm sát hàng ghép (hoặc dính vùng nổ) thì mở; trả về việc trao quà
+  function takeGifts(side, cells, runs) {
+    const opened = tiles().filter(x => x.t === 'qua' && (cells.has(x) || runs.some(run => run.some(y => Math.abs(x.r - y.r) + Math.abs(x.c - y.c) === 1))));
+    if (!opened.length) return null;
+    opened.forEach(x => cells.add(x));
+    return () => opened.forEach(() => {
+      const u = G[side];
+      let prize = Object.keys(GIFTS)[rand(5)];
+      if (side !== 'me' && (prize === 'luot' || prize === 'ngoc')) prize = 'mau'; // địch không có lượt leo tháp hay kho đồ
+      let text = GIFTS[prize];
+      if (prize === 'mau') heal(u, Math.round(u.max * 0.15), xOf(side));
+      if (prize === 'no') u.nu = TUNE.nuFull;
+      if (prize === 'luot') { G.floorTurns = Math.max(0, G.floorTurns - 3); window.LEO?.count(); }
+      if (prize === 'ngoc') { const got = Kho.reward(false); text = `ngọc ${Kho.GEMS[got[0].kind].name}`; }
+      if (prize === 'bay') { u.armor = 0; G.origin = null; hurt(u, Math.round(u.max * 0.08), ' 🎁', true); }
+      banner(prize === 'bay' ? '💥 HỘP BẪY!' : `🎁 ${text.toUpperCase()}!`, prize === 'bay' ? '#ff6a4a' : '#ff9ad2');
+      say(`${u.name} mở hộp quà: ${text}.`);
+      SFX.gem();
+      hud();
+    });
+  }
+  // ghép trúng ô băng thì chỉ vỡ băng, viên đá còn lại
+  function breakIce(cells) {
+    cells.forEach(x => { if (x.ice) { x.ice = false; mark(x); cells.delete(x); } });
+  }
+  // đầu lượt của bạn: bom đếm lùi, hết giờ thì nổ
+  function tickBombs() {
+    let boom = 0;
+    tiles().forEach(x => { if (x.bomb) { x.bomb--; if (!x.bomb) boom++; mark(x); } });
+    if (!boom) return;
+    banner('💣 BOM NỔ!', '#ff6a4a');
+    say(`${boom} quả bom phát nổ!`);
+    G.origin = null;
+    hurt(G.me, Math.round(G.me.max * 0.12) * boom, ' 💣', true);
   }
 
   /* ---------- tìm hàng ghép ---------- */
@@ -387,9 +444,10 @@
         let run = [];
         for (let j = 0; j <= N; j++) {
           const x = j < N ? (row ? G.grid[i][j] : G.grid[j][i]) : null;
-          if (x && run.length && run[0].t === x.t) { run.push(x); continue; }
+          const stone = x && x.t !== 'qua' ? x : null;
+          if (stone && run.length && run[0].t === stone.t) { run.push(stone); continue; }
           if (run.length >= 3) runs.push(run);
-          run = x ? [x] : [];
+          run = stone ? [stone] : [];
         }
       }
     }
@@ -428,6 +486,7 @@
   // Máy có hai lối chơi: bào bằng kiếm ('kiem') hoặc dồn nộ ('no'). Người xem không biết trước.
   function weight(t, side) {
     if (t === 'ruong') return openable(chest()) ? 6 : 0;
+    if (t === 'qua') return 6;
     const u = G[side], v = G[foeOf(side)];
     if (t === 'kiem') return 3.2;
     let w = 1;
@@ -475,6 +534,8 @@
     if (G.gate && !G.gate('move', a, b)) return false;
     if (G.duel) return duelMove(a, b);
     if (a.t === 'ruong' || b.t === 'ruong') { float('🎁 Ghép đá cạnh rương để mở!', '#ffd23f', 50, 46); return false; }
+    if (a.t === 'qua' || b.t === 'qua') { float('🎁 Ghép đá cạnh hộp để mở!', '#ff9ad2', 50, 46); return false; }
+    if (a.ice || b.ice) { float('🧊 Đóng băng! Ghép trúng nó để phá', '#aee7ff', 50, 46); return false; }
     if (locked(a) || locked(b)) { float('🪨 Đá bị hoá cứng!', '#e8d2a8', 50, 46); return false; }
     if (G.net) return submit({ c: 'move', a: [a.r, a.c], b: [b.r, b.c] });
     return playMove(G.my, a, b);
@@ -565,6 +626,7 @@
     }
     if (u.el === 'moc') heal(u, TUNE.regen, xOf(side));
     tickChest();
+    if (G.floor && side === 'me') tickBombs();
     if (G.floor) window.LEO.turn(side, G.floor);
   }
 
@@ -575,20 +637,20 @@
   // `fill` = false khi chỉ xem trước: không được dùng số ngẫu nhiên chung, kẻo hai máy lệch nhau.
   function zone(id, full, at, fill = true) {
     const size = TUNE.area[id][full ? 1 : 0], out = new Map();
-    const add = (r, c) => { if (r >= 0 && r < N && c >= 0 && c < N) out.set(r * N + c, [r, c]); };
+    const add = (r, c) => { if (r >= 0 && r < N && c >= 0 && c < N && G.grid[r][c]) out.set(r * N + c, [r, c]); };
     if (id === 'hoa' || id === 'kim') { // cụm 2x2
       const four = (r, c) => [[r, c], [r, c + 1], [r + 1, c], [r + 1, c + 1]];
       let made = 0;
       for (const [r, c] of (at || []).slice(0, size)) { four(clampTo(r, 0, N - 2), clampTo(c, 0, N - 2)).forEach(([y, x]) => add(y, x)); made++; }
       for (let tries = 0; fill && made < size && tries < 200; tries++) {
         const next = four(rand(N - 1), rand(N - 1));
-        if (next.some(([y, x]) => out.has(y * N + x))) continue;
+        if (next.some(([y, x]) => out.has(y * N + x)) || !next.some(([y, x]) => G.grid[y]?.[x])) continue;
         next.forEach(([y, x]) => add(y, x));
         made++;
       }
     } else if (id === 'moc') {
       if (at) { // rễ cây lan từ viên được chạm sang các viên cùng loại, gần trước xa sau
-        const [r, c] = at, t = G.grid[r][c].t, far = x => (x.r - r) ** 2 + (x.c - c) ** 2;
+        const [r, c] = at, t = G.grid[r][c]?.t, far = x => (x.r - r) ** 2 + (x.c - c) ** 2;
         tiles().filter(x => x.t === t).sort((a, b) => far(a) - far(b) || a.r - b.r || a.c - b.c).slice(0, size).forEach(x => add(x.r, x.c));
       }
       while (fill && out.size < size) add(rand(N), rand(N));
@@ -801,6 +863,8 @@
       const origin = [...clear].map(x => x.el);
       specials(runs, clear, !G.speed);
       const prize = takeChest(side, clear, runs);
+      const gifts = takeGifts(side, clear, runs);
+      breakIce(clear);
       if (G.speed) {
         G.origin = origin.map(FX.mid); G.originSide = side;
         FX.pieces([...clear].map(x => x.el), el => colorOf(el.tile.t));
@@ -812,6 +876,7 @@
       }
       strike(side, clear, combo, runs.some(run => run.length >= 5 && run[0].t === 'kiem'), runs.some(run => run.length >= 4 && run[0].t === 'kiem'));
       prize?.();
+      gifts?.();
       await drop(clear, 'gone');
       if (round !== G.round || G.me.hp <= 0 || G.foe.hp <= 0) break;
     }
@@ -844,15 +909,18 @@
     if (round !== G.round) return;
     cells.forEach(x => { x.el.remove(); G.grid[x.r][x.c] = null; });
     for (let c = 0; c < N; c++) {
-      let write = N - 1;
+      // đá rơi xuống các ô chơi được của cột, đi xuyên qua ô khoét
+      const slots = [];
+      for (let r = N - 1; r >= 0; r--) if (!hole(r, c)) slots.push(r);
+      let write = 0;
       for (let r = N - 1; r >= 0; r--) {
         const x = G.grid[r][c];
         if (!x) continue;
         G.grid[r][c] = null;
-        place(x, write--, c);
+        place(x, slots[write++], c);
       }
-      const missing = write + 1;
-      for (let r = write; r >= 0; r--) makeTile(drawStone(), r, c, r - missing);
+      const rest = slots.slice(write), missing = rest.length ? rest[0] + 1 : 0;
+      for (const r of rest) makeTile(drawStone(), r, c, r - missing);
     }
     await sleep(230);
   }
@@ -1235,7 +1303,7 @@
     G.origin = null;
     await sleep(200); // chờ ảnh tung chiêu tắt hẳn rồi mới đập đá
     if (round !== G.round) return;
-    const inZone = new Set(cells), prize = takeChest(side, inZone, []);
+    const inZone = new Set(cells), prize = takeChest(side, inZone, []), gifts = takeGifts(side, inZone, []);
     cells.length = 0;
     cells.push(...inZone);
     // nổ vùng đá: kiếm cộng thẳng vào đòn, đá màu cho người tung nhưng không nạp lại nộ
@@ -1273,7 +1341,7 @@
     hud();
     await blasted;
     if (round !== G.round) return;
-    if (v.hp > 0 && u.hp > 0) prize?.();
+    if (v.hp > 0 && u.hp > 0) { prize?.(); gifts?.(); }
     await sleep(200);
     // đá rơi xuống thành hàng thì tính như ghép bình thường
     if (round === G.round && v.hp > 0 && u.hp > 0) {
@@ -1290,7 +1358,7 @@
   }
   // hoá đá màu khác thành `t`, không để tự thành hàng ngay (chiêu là dọn đường, không phải nổ)
   function transform(t, n, from) {
-    const pool = tiles().filter(x => x.t !== t && x.t !== 'ruong' && (!from || x.t === from));
+    const pool = tiles().filter(x => x.t !== t && x.t !== 'ruong' && x.t !== 'qua' && (!from || x.t === from));
     for (let made = 0; made < n && pool.length;) {
       const [x] = takeSome(pool, 1), old = x.t;
       x.t = t;
@@ -1303,8 +1371,8 @@
     if (u.id === 'kim') transform('kiem', TUNE.forge);
     if (u.id === 'moc') transform('moc', TUNE.grove);
     if (u.id === 'thuy') transform('thuy', TUNE.wash, v.el === 'thuy' ? null : v.el);
-    if (u.id === 'hoa') takeSome(tiles().filter(x => !x.fire && x.t !== 'ruong'), TUNE.mines).forEach(x => { x.fire = side; mark(x); });
-    if (u.id === 'tho') takeSome(tiles().filter(x => !x.rock && x.t !== 'ruong'), TUNE.rocks).forEach(x => { x.rock = side; mark(x); });
+    if (u.id === 'hoa') takeSome(tiles().filter(x => !x.fire && !x.ice && !x.bomb && x.t !== 'ruong' && x.t !== 'qua'), TUNE.mines).forEach(x => { x.fire = side; mark(x); });
+    if (u.id === 'tho') takeSome(tiles().filter(x => !x.rock && !x.ice && !x.bomb && x.t !== 'ruong' && x.t !== 'qua'), TUNE.rocks).forEach(x => { x.rock = side; mark(x); });
   }
   async function castSkill(side) {
     const u = G[side], v = G[foeOf(side)], s = SKILLS[u.id], round = G.round;
@@ -1480,7 +1548,7 @@
     for (const side of ['me', 'foe']) {
       HAUL.filter(t => G.haul[side][t]).forEach((t, i) => {
         const to = card(t === 'kiem' ? foeOf(side) : side).querySelector(goal[t])?.getBoundingClientRect();
-        const art = G.grid.flat().find(x => x.t === t)?.el.querySelector('img')?.src;
+        const art = G.grid.flat().find(x => x?.t === t)?.el.querySelector('img')?.src;
         if (!to || !art) return;
         const el = document.createElement('div'), mine = side === G.my;
         el.className = 'harvest';
@@ -1858,6 +1926,8 @@
     if (!online) closeRoom();
     window.LEO?.hide();
     G.floor = floor;
+    G.holes = new Set(floor?.holes || []);
+    dressBoard(floor?.holes?.length ? floor.dang : '');
     G.outOfTurns = false;
     $('#leo-left')?.remove?.();
     G.tut = false;
@@ -2108,5 +2178,5 @@
     window.history?.replaceState(null, '', location.pathname); // tải lại trang thì không tự vào phòng cũ
     invited(invite.toUpperCase());
   }
-  window.battle = { modal, chooseFoe, paint, mark, hud, findRuns, rules, zone, SKILLS, HERO, PASSIVE, TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave, face, roomMenu };
+  window.battle = { ensureMove, N, modal, chooseFoe, paint, mark, hud, findRuns, rules, zone, SKILLS, HERO, PASSIVE, TUNE, LEVELS, G, connect, stamp, findMove, aiMove, tryMove, ultimate, guard, skill, openDuel, ready, botTurn, start, leave, face, roomMenu };
 })();

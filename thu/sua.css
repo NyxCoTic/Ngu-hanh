@@ -255,3 +255,33 @@ body #open-saoluu { grid-column: 1 / -1; justify-self: center; margin: 4px auto 
 #saoluu .nut { padding: 8px 30px; color: #ffd23f; font-size: 19px; text-decoration: underline; text-underline-offset: 6px; text-shadow: 0 0 10px #ffb02e80, 0 1px 3px #000; }
 #saoluu textarea { width: 100%; max-width: 420px; flex: none; box-sizing: border-box; padding: 8px; border: 0; border-bottom: 2px solid #ffd76a; border-radius: 0; background: #ffffff14; color: #fff; font: 16px/1.35 monospace; resize: none; word-break: break-all; }
 #saoluu .bao { min-height: 3em; color: #ffe27a; }
+
+/* leo tháp, bản dọc: số lượt còn lại và câu thông báo nằm hẳn trên khung bàn đá */
+@media (orientation: portrait) {
+  #battle#battle#battle#battle #leo-left { top: -31px; line-height: 18px; }
+  #battle#battle#battle#battle:has(#leo-left) #chat { margin-bottom: 30px; }
+}
+/* màn hình thấp (iPhone SE): gom sát lại để không tràn */
+@media (orientation: portrait) and (max-height: 600px) {
+  #battle#battle#battle#battle:has(#leo-left) .fighters { margin-top: 0; }
+  #battle#battle#battle#battle:has(#leo-left) .casts { margin-top: 0; }
+  #battle#battle#battle#battle #leo-left { top: -25px; font-size: 12px; }
+  #battle#battle#battle#battle:has(#leo-left) #chat { margin-bottom: 18px; min-height: 30px; font-size: 11px; line-height: 1.25; }
+}
+
+/* bản dọc: bàn đá nằm giữa thanh máu và hàng chiêu, rộng sát mép máy */
+@media (orientation: portrait) {
+  #battle#battle#battle#battle .casts { margin-top: auto; }
+  #battle#battle#battle#battle .board-wrap { align-self: center; width: min(100vw, 106.8dvh - 363px); margin-left: 0; margin-right: 0; }
+  #battle#battle#battle#battle .board-wrap[data-dang] #board { left: 7.8%; right: 7.8%; top: 4.4%; bottom: 4.6%; }
+}
+
+/* máy màn cao: thanh máu và nút chiêu to hơn một chút cho đỡ trống */
+@media (orientation: portrait) and (min-height: 601px) {
+  #battle#battle#battle#battle .board-wrap[data-dang] #leo-left { top: -38px; }
+  #battle#battle#battle#battle:has(.board-wrap[data-dang]) #chat:not(.open) { margin-bottom: 40px; }
+}
+@media (orientation: portrait) and (min-height: 800px) {
+  #battle#battle#battle#battle[data-el] .casts { --orb: 84px; --big: 112px; }
+}
+@media (orientation: portrait) and (min-height: 800px) and (min-width: 410px) { #battle#battle#battle#battle .fighters { zoom: 1.08; } }
