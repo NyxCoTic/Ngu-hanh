@@ -109,11 +109,12 @@
   // hệ nào có tranh thì mặt là tranh; có nhiều biểu cảm thì đổi theo diễn biến trận
   const idleMood = u => u.nu >= TUNE.nuHalf || angry(sideOf(u)) ? 'gian' : 'thuong';
   const artOf = (u, mood) => ART[u.id][mood] || ART[u.id].thuong;
-  const moodTimer = {};
+  const moodTimer = {}, hurtUntil = {}; // đang đau thì không cười/giận đè lên
   function portrait(side) {
     const spot = faceBox(side), u = G[side];
     clearTimeout(moodTimer[seat(side)]);
     delete moodTimer[seat(side)];
+    delete hurtUntil[seat(side)];
     spot.querySelector('.art')?.remove();
     if (!ART[u.id]) return;
     if (typeof Image === 'function') Object.values(ART[u.id]).forEach(src => { new Image().src = src; });
@@ -127,6 +128,8 @@
   function artMood(side, mood, ms) {
     const u = G[side], img = faceBox(side).querySelector('.art'), key = seat(side);
     if (!img || !ART[u.id]) return;
+    if (mood === 'dau') hurtUntil[key] = Date.now() + (ms || 0);
+    else if (ms && hurtUntil[key] > Date.now()) return;
     clearTimeout(moodTimer[key]);
     img.setAttribute('src', artOf(u, mood));
     faceBox(side).dataset.mood = mood;
@@ -1327,7 +1330,7 @@
       const changed = tiles().filter(x => before.get(x) !== look(x));
       const card_ = badge?.getBoundingClientRect();
       const at = el => { const p = FX.mid(el); return { x: p.x, y: p.y }; };
-      if (card_) window.ULTFX?.skill(u.id, wrap, changed.map(x => at(x.el)), board.clientWidth / N, { from: { x: card_.left + card_.width / 2, y: card_.top + card_.height / 3 }, own: window.CHO_CHIEU?.(onLeft(side)) ?? at(faceBox(side)), foe: window.CHO_CHIEU?.(!onLeft(side)) ?? at(faceBox(foeOf(side))) });
+      if (card_) window.ULTFX?.skill(u.id, wrap, changed.map(x => at(x.el)), board.clientWidth / N, { from: { x: card_.left + card_.width / 2, y: card_.top + card_.height / 3 }, own: at(faceBox(side)), foe: at(faceBox(foeOf(side))) });
       changed.forEach(x => x.el.animate?.([{ scale: 1 }, { scale: 1.28, filter: 'brightness(2)' }, { scale: 1 }], { duration: 520, iterations: 2, delay: 300, easing: 'ease-in-out' }));
     }
     hud();

@@ -9,7 +9,7 @@
       const face = view.querySelector(`#f-${side} .face`);
       let img = face.querySelector('.tranh');
       if (!img) { img = new Image(); img.className = 'tranh'; img.alt = G[side].name; face.append(img); }
-      const src = `ui/cd-${G[side].id}-${MOOD[face.dataset.mood] || 'thuong'}.webp?v=4`;
+      const src = `ui/cd-${G[side].id}-${MOOD[face.dataset.mood] || 'thuong'}.webp?v=7`;
       if (img.getAttribute('src') !== src) img.setAttribute('src', src);
     }
   }, 120);
@@ -35,9 +35,3 @@
   }).observe(view, { childList: true });
 })();
 
-// chỗ đứng cho phép màu của chiêu nhỏ: hai khoảng trống ngay trên bàn đá
-window.CHO_CHIEU = left => {
-  if (!matchMedia('(orientation: portrait)').matches) return null;
-  const b = document.querySelector('#battle .board-wrap').getBoundingClientRect();
-  return { x: left ? b.left + 58 : b.right - 58, y: b.top - 46 };
-};
