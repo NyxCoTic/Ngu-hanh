@@ -1325,7 +1325,7 @@
       const changed = tiles().filter(x => before.get(x) !== look(x));
       const card_ = badge?.getBoundingClientRect();
       const at = el => { const p = FX.mid(el); return { x: p.x, y: p.y }; };
-      if (card_) window.ULTFX?.skill(u.id, wrap, changed.map(x => at(x.el)), board.clientWidth / N, { from: { x: card_.left + card_.width / 2, y: card_.top + card_.height / 3 }, own: at(faceBox(side)), foe: at(faceBox(foeOf(side))) });
+      if (card_) window.ULTFX?.skill(u.id, wrap, changed.map(x => at(x.el)), board.clientWidth / N, { from: { x: card_.left + card_.width / 2, y: card_.top + card_.height / 3 }, own: window.CHO_CHIEU?.(onLeft(side)) ?? at(faceBox(side)), foe: window.CHO_CHIEU?.(!onLeft(side)) ?? at(faceBox(foeOf(side))) });
       changed.forEach(x => x.el.animate?.([{ scale: 1 }, { scale: 1.28, filter: 'brightness(2)' }, { scale: 1 }], { duration: 520, iterations: 2, delay: 300, easing: 'ease-in-out' }));
     }
     hud();

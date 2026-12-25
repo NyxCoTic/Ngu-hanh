@@ -1,0 +1,127 @@
+/* bảng chọn, phòng chờ, bản đồ tháp (trích từ thoang.css) */
+:root { --chu: 'Pacifico', 'Segoe Script', cursive; --than: 'Baloo 2', system-ui, sans-serif; --nen: url(ui/moi/nen-chinh.webp); }
+.vang, #modal#modal#modal #m-title, #leo-map header h3 { font-family: var(--chu); font-style: normal; font-weight: 400; color: #ffe27a; -webkit-text-stroke: 0; text-shadow: 0 2px 0 #9a4a00, 0 3px 6px #2a0060, 0 0 18px #ffb43ecc; }
+@keyframes troi { from { translate: 0 0; } to { translate: 0 -9px; } }
+#modal#modal { padding: 0; background: linear-gradient(#14063a55, #14063a22 35%, #1a0848bb), var(--nen) center / cover no-repeat #2a1466; }
+#modal#modal#modal .sheet { border: 0 !important; border-image: none !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; box-sizing: border-box; width: 100%; max-width: 440px; color: #fff; font-family: var(--than); }
+#modal#modal#modal .sheet::before, #modal#modal#modal .sheet::after { display: none; }
+#modal#modal#modal #m-title { font-size: 34px; line-height: 1.45; margin: 0; flex: none; text-align: center; }
+#modal#modal#modal #m-body { flex: none; font-weight: 700; text-shadow: 0 1px 3px #1a0050, 0 0 8px #1a0050; }
+#modal#modal#modal.doc #m-body { flex: 1 1 auto; }
+#modal#modal#modal #m-actions > button { border: 0 !important; border-radius: 0 !important; border-image: none !important; box-shadow: none !important; background: url(ui/moi/dai-tim.webp) center / 100% 100% no-repeat !important; min-height: 48px; color: #fff; font: 800 17px/1.2 var(--than); text-shadow: 0 1px 3px #1a0050; }
+#modal#modal#modal #m-actions > button::before, #modal#modal#modal #m-actions > button::after { display: none; }
+#modal#modal#modal #m-actions > button:active { scale: .97; }
+.cut { display: block; margin: 0 auto; object-fit: contain; filter: drop-shadow(0 8px 14px #1a005099); animation: troi 2.6s ease-in-out infinite alternate; }
+.ico img { display: block; width: 44px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 3px #1a0050); }
+#modal#modal#modal.modes .cut { height: min(30dvh, 260px); max-width: 80%; }
+#modal#modal#modal.modes #m-body p { margin: 4px 0 6px; font-size: 13px; line-height: 1.35; }
+#modal#modal#modal.modes #m-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#modal#modal#modal.modes #m-actions > button { grid-column: auto; min-width: 0; margin: 0; }
+#modal#modal#modal.modes #m-actions > button.mode { grid-column: 1 / -1; display: flex; justify-content: center; align-items: center; gap: 14px; min-height: 66px; text-align: left; }
+#modal#modal#modal.modes .mode > span:last-child { width: 196px; }
+#modal#modal#modal.modes .mode b { display: block; font-size: 20px; font-weight: 800; }
+#modal#modal#modal.modes .mode small { display: block; font-size: 12.5px; color: #ffe9a8; }
+#modal#modal#modal.modes #m-actions > button.level { background: none !important; min-height: 32px; font-size: 14px; opacity: .75; }
+#modal#modal#modal.modes #m-actions > button.level.on { opacity: 1; color: #ffe36b; background: url(ui/moi/dai-manh.webp) center bottom / 100% 10px no-repeat !important; }
+#modal#modal#modal.modes #m-actions > button.mini { background: none !important; min-height: 34px; font-size: 13px; }
+#modal#modal#modal.brief .cut { height: min(27dvh, 240px); max-width: 80%; }
+#modal#modal#modal.brief #m-body p { margin: 2px 0; font-size: 15px; }
+#modal#modal#modal.brief #m-body p.leo-rules { font-size: 12px; line-height: 1.35; opacity: .92; }
+#modal#modal#modal.brief #m-body b { color: #ffe27a; font-size: 1.15em; }
+#modal#modal#modal.brief #m-actions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+#modal#modal#modal.brief #m-actions > button { grid-column: 1 / -1; }
+#modal#modal#modal.brief #m-actions > button.pick { grid-column: auto; padding: 2px 0; background: none !important; font-size: 11px; }
+#modal#modal#modal.brief .pick img { width: 62px; height: 62px; max-width: 100%; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto; filter: drop-shadow(0 0 8px var(--e)); }
+#modal#modal#modal .pick.f-kim { --e: #ffe27a; }
+#modal#modal#modal .pick.f-moc { --e: #6fdc6f; }
+#modal#modal#modal .pick.f-thuy { --e: #5ab8ff; }
+#modal#modal#modal .pick.f-hoa { --e: #ff7a4a; }
+#modal#modal#modal .pick.f-tho { --e: #e8b25a; }
+#modal#modal#modal.brief .pick b { display: block; font-size: 11.5px; white-space: nowrap; }
+#modal#modal#modal.brief .pick small { display: block; font-size: 10px; color: #ffe9a8; white-space: nowrap; }
+#modal#modal#modal.brief #m-actions > button.pick.on { background: radial-gradient(closest-side, #ffd23fcc, transparent) !important; }
+#modal#modal#modal.brief #m-actions > button:not(.pick) { background-image: url(ui/moi/dai-ve.webp) !important; min-height: 62px; font: 400 21px/1.4 var(--chu); margin-top: 8px; }
+#modal#modal#modal .leo-stars { font-size: 52px; line-height: 1; letter-spacing: 6px; margin: 0; color: #ffd23f; text-shadow: 0 0 18px #ffb43e, 0 3px 0 #9a4a00; }
+#modal#modal#modal .sheet .cut.mung { height: min(18dvh, 160px); }
+#modal#modal#modal #m-body:has(.leo-stars) > .face { display: none; }
+#modal#modal#modal .leo-loot { flex-wrap: wrap; justify-content: center; overflow: visible; row-gap: 4px; }
+#modal#modal#modal .leo-loot > div { flex: 0 0 56px; }
+#modal#modal#modal #m-actions > button.go { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; }
+#modal#modal#modal button.go img { width: 32px; height: 30px; object-fit: contain; }
+#modal#modal#modal #m-body b.hieu { color: #5a2300; }
+#modal#modal#modal .guide.list .tabs { display: flex; flex-direction: column; gap: 6px; border: 0; margin: 8px 0; }
+#modal#modal#modal .guide.list .tabs button { display: flex !important; align-items: center; gap: 12px; min-height: 64px; padding: 4px 30px !important; text-align: left; color: #fff !important; background: url(ui/moi/dai-tim.webp) center / 100% 100% no-repeat !important; border-radius: 0 !important; box-shadow: none !important; }
+#modal#modal#modal .guide.list .tabs button::after { display: none; }
+#modal .guide .tabs button img { display: none; width: 44px; height: 40px; object-fit: contain; flex: none; }
+#modal .guide .tabs button small { display: none; }
+#modal .guide.list .tabs button img { display: block; }
+#modal .guide.list .tabs button b { display: block; font: 800 18px/1.15 var(--than); color: #ffe27a; }
+#modal .guide.list .tabs button small { display: block; font: 700 12px/1.25 var(--than); }
+#leo-map { font-family: var(--than); }
+#leo-map header h3 { font-size: 22px; line-height: 1.6; white-space: nowrap; text-transform: none; letter-spacing: 0; }
+#leo-map header span, #leo-map .back, #leo-map .chest { border: 0; background: url(ui/moi/dai-tim.webp) center / 100% 100% no-repeat; color: #fff; font: 800 14px/1.2 var(--than); text-shadow: 0 1px 3px #1a0050; }
+#leo-map header span, #leo-map .back { padding: 9px 16px; }
+#leo-map .chest { padding: 10px 34px; }
+#leo-map .isles { height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; }
+#leo-map .sea { position: relative; flex: 1; min-height: 600px; }
+#leo-map .isle { position: absolute; translate: -50% -50%; width: min(49%, 206px); padding: 0; border: 0; background: none; color: #fff; }
+#leo-map .isle img { display: block; width: 100%; height: 150px; max-height: 17dvh; object-fit: contain; filter: drop-shadow(0 6px 10px #1a0050aa); animation: troi 3s ease-in-out infinite alternate; }
+#leo-map .isle b { position: relative; display: block; margin: -16px auto 0; padding: 3px 0 6px; width: 90%; font: 400 17px/1.5 var(--chu); background: url(ui/moi/dai-tim.webp) center / 100% 100% no-repeat; text-shadow: 0 1px 3px #000; }
+#leo-map .i-kim b { background-image: url(ui/moi/dai-vang.webp); color: #5a2300; text-shadow: 0 1px 0 #fff8; }
+#leo-map .i-moc b { filter: hue-rotate(205deg); }
+#leo-map .i-thuy b { filter: hue-rotate(-50deg); }
+#leo-map .i-hoa b { filter: hue-rotate(85deg) saturate(1.3); }
+#leo-map .i-tho b { filter: hue-rotate(125deg) brightness(.9); }
+#leo-map .isle small { position: relative; display: block; font: 800 11.5px/1.3 var(--than); text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+#leo-map .isle.shut img { filter: grayscale(.8) brightness(.65); animation: none; }
+#leo-map .isle.shut b { filter: grayscale(1); }
+#leo-map .i-kim { left: 50%; top: 15%; }
+#leo-map .i-thuy { left: 26%; top: 48%; }
+#leo-map .i-moc { left: 74%; top: 48%; }
+#leo-map .i-hoa { left: 26%; top: 81%; }
+#leo-map .i-tho { left: 74%; top: 81%; }
+#leo-map .goal { background: none; font: 700 13px/1.4 var(--than); text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+@media (orientation: landscape) {
+#leo-map .isles { max-width: 100%; }
+#leo-map .sea { min-height: 210px; }
+#leo-map .isle { width: 19%; top: 50%; }
+#leo-map .i-kim { left: 10%; }
+#leo-map .i-thuy { left: 30%; }
+#leo-map .i-moc { left: 50%; }
+#leo-map .i-hoa { left: 70%; }
+#leo-map .i-tho { left: 90%; }
+#leo-map .isle img { max-height: 36dvh; }
+#modal#modal#modal:is(.brief, .modes) .sheet { max-width: 780px; width: 96vw; }
+#modal#modal#modal:is(.brief, .modes) .cut { height: 30dvh; }
+#modal#modal#modal.brief #m-body p.leo-rules { display: none; }
+#modal#modal#modal.brief .pick img { width: 46px; height: 46px; }
+#modal#modal#modal.brief #m-actions > button:not(.pick) { min-height: 44px; }
+#modal#modal#modal.brief .sheet { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: 14px; height: 100dvh; max-height: 100dvh; padding: 4px 8px; overflow: hidden; }
+#modal#modal#modal.brief #m-title { grid-column: 1 / -1; font-size: 26px; }
+#modal#modal#modal.brief :is(#m-body, #m-actions) { align-self: center; margin: 0; max-height: 100%; overflow-y: auto; }
+#modal#modal#modal.brief .cut { height: 34dvh; }
+}
+@media (orientation: portrait) {
+#modal#modal#modal .sheet { height: 100dvh; max-height: 100dvh; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; overflow-y: auto; }
+#modal#modal#modal:not(.doc) #m-title { margin-top: auto; }
+#modal#modal#modal:not(.doc) #m-actions { margin-bottom: auto; flex: none; overflow: visible; }
+}
+#modal#modal#modal.lobby .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 4px; margin: 6px 0 2px; }
+#modal#modal#modal.lobby .pair > em { align-self: center; font: 400 30px/1.4 var(--chu); color: #ffe27a; }
+#modal#modal#modal.lobby .slot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; min-height: calc(min(27dvh, 220px) + 46px); }
+#modal#modal#modal.lobby .slot .cut { height: min(27dvh, 220px); max-width: 100%; }
+#modal#modal#modal.lobby .slot b { font-size: 17px; font-weight: 800; }
+#modal#modal#modal.lobby .slot small { font-size: 12px; color: #ffe9a8; }
+#modal#modal#modal.lobby .invite, #modal#modal#modal.lobby .pick button { border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0; color: #fff; font-family: var(--than); cursor: pointer; }
+#modal#modal#modal.lobby .invite { background: radial-gradient(closest-side, #ffd23f66, transparent) center 30% / 100% 75% no-repeat; text-shadow: 0 1px 3px #1a0050, 0 0 8px #1a0050; }
+#modal#modal#modal.lobby .invite i { font: normal 800 84px/1 var(--than); color: #ffe27a; margin-bottom: min(7dvh, 50px); animation: troi 1.6s ease-in-out infinite alternate; }
+#modal#modal#modal.lobby .invite b { font-size: 22px; color: #ffe27a; }
+#modal#modal#modal.lobby .pick { display: flex; justify-content: center; gap: 6px; }
+#modal#modal#modal.lobby .pick button { width: 56px; height: 56px; background: none; opacity: .65; }
+#modal#modal#modal.lobby .pick button[aria-pressed="true"] { background: radial-gradient(closest-side, #ffd23fdd, transparent); opacity: 1; }
+#modal#modal#modal.lobby .pick .face { display: block; width: 52px; height: 52px; margin: 2px auto; border: 0; background: none; box-shadow: none; }
+#modal#modal#modal.lobby .pick .face::before, #modal#modal#modal.lobby .pick .face::after { display: none; }
+#modal#modal#modal.lobby .pick img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#modal#modal#modal.lobby .code strong { font-size: 22px; letter-spacing: 4px; color: #ffe27a; user-select: all; }
+#modal#modal#modal.lobby .url { font-size: 11px; font-weight: 600; opacity: .8; word-break: break-all; user-select: all; margin: 0; }
+#modal#modal#modal.lobby #m-actions > button.go { background-image: url(ui/moi/dai-vang.webp) !important; color: #4a1d00; text-shadow: 0 1px 0 #fff8; min-height: 60px; font-size: 21px; }
