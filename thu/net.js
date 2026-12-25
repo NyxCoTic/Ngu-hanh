@@ -1,51 +1,78 @@
 // Chơi hai máy qua mã phòng. Hai máy chạy cùng một trận (cùng hạt giống ngẫu nhiên) và chỉ gửi nhau nước đi;
-// chủ phòng xếp thứ tự các nước nên hai bên không lệch nhau. Kết nối thẳng giữa hai máy bằng PeerJS (WebRTC).
+// chủ phòng xếp thứ tự các nước nên hai bên không lệch nhau. Tin đi qua một trạm chuyển tiếp công cộng (MQTT qua
+// WebSocket) nên hai máy khác mạng (4G, wifi công ty) vẫn gặp nhau được. Trạm này ai cũng dùng được: đừng gửi điều riêng tư.
 window.Net = (() => {
-  const PROTO = 108, PREFIX = 'nguhanh-thu-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+  const PROTO = 109, PREFIX = 'nguhanh-thu/', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const LIB = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', BROKER = 'wss://broker.emqx.io:8084/mqtt';
+  const KNOCK = 2000, GIVE_UP = 90000;
 
   let loading = null;
   const loadLib = () => loading ||= new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = LIB;
     s.onload = resolve;
-    s.onerror = () => { loading = null; s.remove(); reject(new Error('không tải được PeerJS')); };
+    s.onerror = () => { loading = null; s.remove(); reject(new Error('không tải được phần kết nối')); };
     document.head.appendChild(s);
   });
+  const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => ABC[v % ABC.length]).join('');
 
   // Đường truyền thật. `code` rỗng nghĩa là tạo phòng.
-  async function peerLink(code, on) {
+  async function relayLink(code, on) {
     await loadLib();
-    const host = !code;
-    const room = code || Array.from(crypto.getRandomValues(new Uint8Array(5)), n => ABC[n % ABC.length]).join('');
-    const peer = host ? new Peer(PREFIX + room) : new Peer();
-    let conn = null, opened = false;
-    const wire = c => {
-      conn = c;
-      c.on('open', on.open);
-      c.on('data', on.data);
-      c.on('close', () => on.fail('Đối thủ đã rời phòng.'));
-      c.on('error', () => on.fail('Đường truyền bị lỗi.'));
+    const host = !code, room = code || random(5), me = 'nh-' + random(14);
+    const inbox = PREFIX + room + (host ? '/h' : '/g'), outbox = PREFIX + room + (host ? '/g' : '/h');
+    let rival = null, ready = false, closed = false, seq = 0, last = 0, knock = null;
+    // phiên giữ lại (clean: false): rớt mạng chốc lát thì trạm giữ tin chờ mình nối lại
+    const client = mqtt.connect(BROKER, { clientId: me, clean: false, reconnectPeriod: 1000, connectTimeout: 10000 });
+    const post = m => client.publish(outbox, JSON.stringify({ id: me, ...m }), { qos: 1 });
+    const stop = () => { closed = true; clearInterval(knock); clearTimeout(limit); };
+    const drop = why => { if (closed) return; stop(); client.end(true); on.fail(why); };
+    const limit = setTimeout(() => {
+      if (host && ready) return; // chủ phòng chờ bao lâu cũng được
+      drop(ready || client.connected ? 'Không thấy chủ phòng. Người mời hãy mở lại trang game, giữ nguyên màn mã phòng, rồi bấm link lần nữa.'
+        : 'Không nối được tới trạm chuyển tiếp. Đổi mạng (wifi hoặc 4G) rồi thử lại.');
+    }, GIVE_UP);
+
+    client.on('connect', () => client.subscribe(inbox, { qos: 1 }, err => {
+      if (err || closed) return;
+      if (host && !ready) { ready = true; on.code(room); }
+      if (!host && !rival) {
+        post({ join: 1 });
+        knock ||= setInterval(() => { if (client.connected && !rival) post({ join: 1 }); }, KNOCK);
+      }
+    }));
+    client.on('message', (topic, bytes) => {
+      if (closed || topic !== inbox) return;
+      let m;
+      try { m = JSON.parse(String(bytes)); } catch { return; }
+      if (!m || typeof m.id !== 'string') return;
+      if (host && m.join) {
+        if (rival && rival !== m.id) return post({ full: m.id }); // phòng đủ hai người
+        const first = !rival;
+        rival = m.id;
+        post({ ok: m.id });
+        if (first) on.open();
+      } else if (!host && !rival && m.ok === me) {
+        rival = m.id; clearInterval(knock); clearTimeout(limit); on.open();
+      } else if (!host && !rival && m.full === me) {
+        drop('Phòng này đã đủ hai người.');
+      } else if (m.id === rival) {
+        if (m.bye) return drop('Đối thủ đã rời phòng.');
+        if (Number.isInteger(m.n) && m.n > last) { last = m.n; on.data(m.d); } // tin gửi lặp thì bỏ
+      }
+    });
+    client.on('error', e => console.warn(e)); // tự nối lại, hết giờ mới báo
+
+    return {
+      host,
+      send: d => { if (rival && !closed) post({ n: ++seq, d }); },
+      close() {
+        if (closed) return;
+        if (rival) post({ bye: 1 });
+        stop();
+        client.end(false);
+      },
     };
-    // gửi link mời thì phải rời trình duyệt sang app chat, điện thoại hay ngắt đường báo tin: tự nối lại, giữ nguyên mã
-    peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 800));
-    peer.on('open', () => {
-      if (opened) return; // nối lại thì không tạo phòng lần nữa
-      opened = true;
-      if (host) on.code(room);
-      else wire(peer.connect(PREFIX + room, { reliable: true, serialization: 'json' }));
-    });
-    if (host) peer.on('connection', c => {
-      if (conn) c.on('open', () => c.close()); // phòng đủ hai người
-      else wire(c);
-    });
-    const PASSING = ['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'];
-    peer.on('error', e => {
-      // đã nối hai máy, hoặc chủ phòng đang chờ: lỗi chập chờn của máy chủ báo tin không làm mất phòng
-      if (PASSING.includes(e.type) && (conn?.open || (host && opened))) return;
-      on.fail(e.type === 'peer-unavailable' ? 'Không tìm thấy phòng này.' : `Không kết nối được (${e.type}).`);
-    });
-    return { host, send: d => { if (conn?.open) conn.send(d); }, close: () => peer.destroy() };
   }
 
   /* ---------- mọi thứ nhận từ máy kia đều phải kiểm lại ---------- */
@@ -177,5 +204,5 @@ window.Net = (() => {
     };
   }
 
-  return { session, join: (code, me, on) => session(handlers => peerLink(code, handlers), me, on) };
+  return { session, join: (code, me, on) => session(handlers => relayLink(code, handlers), me, on) };
 })();
