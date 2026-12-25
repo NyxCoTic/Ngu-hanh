@@ -1557,6 +1557,10 @@
       const nu = box.querySelector('.nu');
       nu.className = 'nu ' + (u.nu >= TUNE.nuFull ? 'full' : u.nu >= TUNE.nuHalf ? 'half' : '');
       level('.nu', u.nu / TUNE.nuFull);
+      // đầy nộ: avatar bốc khí lực để đối phương biết mà đề phòng
+      const hot = u.nu >= TUNE.nuFull && !G.over, face_ = box.querySelector('.face');
+      box.classList.toggle('full-nu', hot);
+      if (hot && !face_.querySelector('.luc')) face_.insertAdjacentHTML?.('beforeend', `<span class="luc">${'<b></b>'.repeat(9)}</span>`);
       nu.querySelector('span').textContent = `${u.nu}/${TUNE.nuFull}`;
       let mo = box.querySelector('.mo');
       if (!mo) {
