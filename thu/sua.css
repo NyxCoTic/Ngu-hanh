@@ -331,4 +331,14 @@ html body #battle#battle#battle#battle #ult.mega em::before { content: "" !impor
 
 /* đủ nộ thì nút rồng thở: phồng nhẹ và toả lửa */
 html body #battle#battle#battle#battle #ult.mega:not(:disabled) em::before { animation: rong-tho 1.3s ease-in-out infinite alternate; }
+/* chín chiêu kia chưa có tranh riêng: hiện biểu tượng của chiêu thay đầu rồng */
+html body #battle#battle#battle#battle #ult.mega:not([data-chieu="rong"]) em::before { content: attr(data-icon) !important; inset: 0 !important; display: grid !important; place-items: center !important; background: radial-gradient(circle, #6a2a10 0 45%, #2a0c2e 68%, transparent 70%) !important; font: 36px/1 system-ui, sans-serif !important; font-style: normal !important; }
+/* hai chiêu đã có tranh: nút dùng tranh thay biểu tượng */
+html body #battle#battle#battle#battle #ult.mega[data-chieu="phuong"] em::before { content: "" !important; background: url(ui/manh/phuong-xoe.webp) center / 88% no-repeat, radial-gradient(circle, #8a2408 0 40%, #3a0a14 68%, transparent 70%) !important; }
+html body #battle#battle#battle#battle #ult.mega[data-chieu="runggai"] em::before { content: "" !important; background: url(ui/manh/gai-chum.webp) center / 90% no-repeat, radial-gradient(circle, #1c5a10 0 40%, #08240c 68%, transparent 70%) !important; }
+/* đá lửa của Phượng Hoàng: ngọn lửa nhỏ màu tươi liếm ở chân viên đá, giữa thấp hai góc cao */
+#battle#battle#battle#battle .tile.lua::after { content: ""; position: absolute; inset: auto 0 -2% 0; width: auto; height: 100%; z-index: 2; pointer-events: none; border: 0; filter: none; opacity: 1;
+  background: url(ui/manh/lua-chan.webp) 0 0 / 1600% 100% no-repeat; animation: da-chay 1.3s steps(16) infinite; animation-delay: var(--tre, 0s); }
+#battle#battle#battle#battle .tile.lua img { outline: none; filter: none; }
+@keyframes da-chay { to { background-position: 106.6667% 0; } }
 @keyframes rong-tho { from { scale: 1; filter: drop-shadow(0 0 3px #ff9d12); } to { scale: 1.07; filter: drop-shadow(0 0 12px #ffb300) brightness(1.12); } }

@@ -32,7 +32,7 @@
 
   // Lợi ích của từng màu và thế mạnh mà nó khoá được khi khắc hệ đối thủ.
   // chiêu phụ biến đổi bàn đá (không nổ): số viên mỗi hệ, máu mất khi giẫm lửa
-  Object.assign(TUNE, { forge: 3, grove: 4, wash: 1, mines: 4, mineHit: 8, rocks: 4 });
+  Object.assign(TUNE, { forge: 3, grove: 4, wash: 1, mines: 4, mineHit: 8, rocks: 4, luaHit: 4, luaTurns: 3 });
   // giáp (ar) và mana (mp) tối đa của từng hệ; vào trận giáp đầy, mana một nửa; bên khắc hệ đối thủ được thêm mức tối đa
   Object.assign(TUNE, { start: { kim: { ar: 60, mp: 12 }, moc: { ar: 50, mp: 14 }, thuy: { ar: 45, mp: 18 }, hoa: { ar: 40, mp: 16 }, tho: { ar: 80, mp: 10 } }, khac: { ar: 10, mp: 2 } });
   // rương báu: hiện từ lượt `chestFirst`, khoá 1 lượt rồi mở được trong `chestTurns` lượt
@@ -293,6 +293,7 @@
   }
   function mark(x) {
     x.el.classList.toggle('fire', !!x.fire);
+    x.el.classList.toggle('lua', !!(x.fire && x.lua));
     x.el.classList.toggle('rock', !!x.rock);
     x.el.classList.toggle('ice', !!x.ice);
     x.el.classList.toggle('bomb', !!x.bomb);
@@ -373,6 +374,7 @@
   function makeTile(t, r, c, fromRow = r) {
     const x = { t, el: document.createElement('div') };
     paint(x);
+    if (G.lua) chayDa(x); // bàn đang là biển lửa thì đá mới rơi xuống cũng cháy
     x.el.tile = x;
     x.el.style.left = c * 100 / N + '%';
     x.el.style.top = fromRow * 100 / N + '%';
@@ -569,9 +571,9 @@
     G.streak = extra ? G.streak + 1 : 0;
     if (!extra) startTurn(side);
     if (round !== G.round || dead()) return;
-    if (!extra && G[side].bound) {
-      G[side].bound = false;
-      banner('🌿 BỊ TRÓI, MẤT LƯỢT!', '#9df27a');
+    if (!extra && (G[side].bound || G[side].frozen)) {
+      banner(G[side].frozen ? '❄️ ĐÓNG BĂNG, MẤT LƯỢT!' : '🌿 BỊ TRÓI, MẤT LƯỢT!', G[side].frozen ? '#aee7ff' : '#9df27a');
+      G[side].bound = G[side].frozen = false;
       side = foeOf(side);
       await sleep(900);
       if (round !== G.round) return;
@@ -612,6 +614,8 @@
     G.turn = side;
     u.guard = false;
     u.taken = v.taken = 0;
+    // tới lượt người tung là đối thủ vừa đi xong một lượt trong biển lửa
+    if (G.lua?.side === side && --G.lua.left <= 0) { tatLua(); say('🔥 Lửa trên bàn đã tàn.'); }
     tiles().forEach(x => { if (x.rock === side) { x.rock = null; mark(x); } });
     if (v.daze && v.dazeSeen) v.daze = 0;
     if (u.daze) u.dazeSeen = true;
@@ -928,14 +932,24 @@
   /* ---------- tác dụng của đá ---------- */
   // Nổi Giận: phần máu còn lại thua đối thủ từ rageGap trở lên thì kiếm đánh mạnh hơn.
   const angry = side => G[foeOf(side)].hp / G[foeOf(side)].max - G[side].hp / G[side].max >= TUNE.rageGap;
+  // đá lửa của Phượng Hoàng: cả bàn cháy, đối thủ của người tung ghép viên nào bị thiêu viên đó
+  function chayDa(x) {
+    if (x.t === 'ruong' || x.t === 'qua') return;
+    x.fire = G.lua.side; x.lua = true; mark(x);
+    x.el.style.setProperty('--tre', `-${Math.random().toFixed(2)}s`); // mỗi viên cháy lệch nhịp nhau
+  }
+  function tatLua() {
+    G.lua = null;
+    tiles().forEach(x => { if (x.lua) { x.lua = false; x.fire = null; mark(x); } });
+  }
   function trap(side, cells) {
-    let n = 0;
-    cells.forEach(x => { if (x.fire && x.fire !== side) n++; });
-    if (!n) return;
-    say(`${G[side].name} ghép trúng lửa gài: ${n} viên.`);
-    banner('🔥 GIẪM LỬA!', '#ff8a3c');
+    let n = 0, chay = 0;
+    cells.forEach(x => { if (x.fire && x.fire !== side) x.lua ? chay++ : n++; });
+    if (!n && !chay) return;
+    say(chay ? `🔥 ${G[side].name} ghép đá lửa, bị thiêu: ${chay + n} viên.` : `${G[side].name} ghép trúng lửa gài: ${n} viên.`);
+    banner(chay ? '🔥 BỊ THIÊU ĐỐT!' : '🔥 GIẪM LỬA!', '#ff8a3c');
     G.origin = null;
-    hurt(G[side], TUNE.mineHit * n, ' 🔥', true);
+    hurt(G[side], TUNE.mineHit * n + TUNE.luaHit * chay, ' 🔥', true);
   }
   function strike(side, cells, combo, crit, breaker) {
     if (!G.duel) trap(side, cells);
@@ -1307,9 +1321,9 @@
     react(side, 'cast');
     say(`${u.name} tung ${m.name}!`);
     const inZone = new Set(tiles().filter(x => x.t !== 'ruong')), prize = takeChest(side, inZone, []), gifts = takeGifts(side, inZone, []);
-    const cells = [...inZone];
+    const { cells, tam } = m.id === 'rong' ? { cells: [...inZone] } : vungMega(m.id, [...inZone]);
     if (G.speed) {
-      // nhân vật xuất chiêu trước, rồng hiện sau
+      // nhân vật xuất chiêu trước, chiêu giáng sau
       await window.MANH.xuat(window.FXIMG?.[`pose-${u.id}`] ?? (typeof NVSRC === 'function' ? NVSRC(`${u.id}-0`) : `nv/${u.id}-0.webp`), m.name, u.name);
       if (round !== G.round) return;
       const foe = foeOf(side), matKia = faceBox(foe), matMinh = faceBox(side);
@@ -1317,27 +1331,32 @@
       const bay = cells.map(x => {
         const p = FX.mid(x.el);
         const mau = { kiem: '255,200,90', kim: '255,222,70', moc: '80,235,110', thuy: '80,190,255', hoa: '255,80,90', tho: '230,160,85' }[x.t] ?? '255,120,200';
-        return { x: p.x, y: p.y, s: p.w, mau, kiem: x.t === 'kiem', dich: x.t === 'kiem' || (IDS.includes(x.t) && beats(x.t, v.el)) ? 'foe' : 'me' };
+        return { x: p.x, y: p.y, s: p.w, el: x.el, mau, kiem: x.t === 'kiem', dich: x.t === 'kiem' || (IDS.includes(x.t) && beats(x.t, v.el)) ? 'foe' : 'me' };
       });
       const khung = on => { card(side).classList.toggle('long-chu', on); card(foe).classList.toggle('long-bi', on); };
       khung(true);
       const hetSo = soHai(foe); // rồng vừa hiện là đối thủ đã sợ xanh mặt
       artMood(side, 'gian', 1800);
-      await window.MANH.play(wrap, () => {
+      const o = tiles().map(x => { const p = FX.mid(x.el); return { x: p.x, y: p.y, s: p.w, el: x.el }; });
+      const dienChieu = m.id === 'rong' ? window.MANH.play.bind(null, wrap) : window.MANH.canh.bind(null, m.id, wrap);
+      const luc = [view, () => {
         FX.quake(wrap, 14);
         G.origin = null;
         cells.forEach(x => { x.el.style.visibility = 'hidden'; }); // viên đá đang bay được vẽ trên tấm phủ
         artMood(foe, 'dau', 4200);
         artMood(side, 'gian', 1400);
         react(foe, 'hurt', 90);
-      }, view, {
-        bay, toi: { foe: FX.mid(matKia), me: FX.mid(matMinh) },
+      }, {
+        o, bay, cells: bay, tam: tam && FX.mid(tam.el), toi: { foe: FX.mid(matKia), me: FX.mid(matMinh) },
         den: phe => {
           if (round !== G.round) return;
           SFX.gem();
           if (phe === 'foe') { SFX.hit(); react(foe, 'hurt', 90); } else artMood(side, 'cuoi', 1400);
         },
-      });
+      }];
+      // Thần Long nhận (giậm, khung rung), chín chiêu còn lại nhận (khung rung, vỡ)
+      if (m.id === 'rong') await dienChieu(luc[1], luc[0], luc[2]);
+      else await dienChieu(...luc);
       khung(false);
       hetSo();
     }
@@ -1348,7 +1367,9 @@
     const blasted = drop(cells, 'gone');
     // kiếm đã bay tới nơi rồi: đòn nổ ngay tại khung đối thủ
     G.origin = G.speed ? [FX.mid(faceBox(foeOf(side)))] : null; G.originSide = side;
-    attack(side, Math.round((v.max * m.dmg + TUNE.sword * (count.kiem || 0)) * (1 - power(v, 'immune', 0.6))), { tag: ' 🐉' });
+    const chan = v.guard; // khiên đỡ thì không dính hiệu ứng kèm theo
+    attack(side, Math.round((v.max * m.dmg + TUNE.sword * (count.kiem || 0)) * (1 - power(v, 'immune', 0.6))), { tag: ` ${m.icon}`, pierce: m.id === 'saobang' && !chan });
+    if (!chan) theoMega(side, m.id);
     u.tired = 2;
     hud();
     await blasted;
@@ -1361,6 +1382,35 @@
       G.noRage = false;
     }
     hud();
+  }
+  // vùng đá mỗi chiêu khủng phá (Thần Long phá cả bàn)
+  function vungMega(id, all) {
+    const tron = list => takeSome([...list], list.length);
+    let cells = all, tam = null;
+    if (id === 'vankiem') { const k = all.filter(x => x.t === 'kiem'); cells = [...k, ...tron(all.filter(x => x.t !== 'kiem')).slice(0, Math.max(0, 22 - k.length))]; }
+    if (id === 'songthan') cells = all.filter(x => x.r >= N - 3);
+    if (id === 'diachan') cells = all.filter(x => (x.r + x.c) % 2 === 0);
+    if (id === 'bangphong') cells = tron(all).slice(0, 16);
+    if (id === 'phuong') cells = all.filter(x => x.r === x.c || x.r + x.c === N - 1);
+    if (id === 'runggai') cells = all.filter(x => x.r === 0 || x.c === 0 || x.r === N - 1 || x.c === N - 1);
+    if (id === 'hoden') cells = all.filter(x => x.r >= 1 && x.r <= N - 2 && x.c >= 1 && x.c <= N - 2);
+    if (id === 'saobang') {
+      tam = tron(all.filter(x => x.r >= 2 && x.r <= N - 3 && x.c >= 2 && x.c <= N - 3))[0] ?? all[0];
+      cells = all.filter(x => (x.r - tam.r) ** 2 + (x.c - tam.c) ** 2 <= 9);
+    }
+    if (id === 'thienloi') cells = tron(all).slice(0, 26);
+    return { cells, tam };
+  }
+  // hiệu ứng kèm theo của từng chiêu khủng
+  function theoMega(side, id) {
+    const u = G[side], v = G[foeOf(side)];
+    if (id === 'songthan') { v.fury = 0; u.burn = 0; }
+    if (id === 'diachan') v.armor = Math.floor(v.armor / 2);
+    if (id === 'bangphong') v.frozen = true;
+    if (id === 'phuong') { G.lua = { side, left: TUNE.luaTurns }; tiles().forEach(chayDa); }
+    if (id === 'runggai') v.noheal = 3;
+    if (id === 'hoden') { v.mana = 0; v.nu = Math.floor(v.nu / 2); }
+    if (id === 'thienloi') daze(v);
   }
   async function castUlt(side, at) {
     if (mega(side)) return castMega(side, mega(side));
@@ -1727,7 +1777,7 @@
         say(`${u.name} nổi giận: kiếm đánh mạnh gấp ${TUNE.rageHit} cho tới khi gỡ lại.`);
       }
       box.classList.toggle('rage', mad);
-      box.querySelector('.armor').textContent = [mad && '😡', u.fury && `🔥${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.pierceReady && '🗡️', u.sealed && '🔒', u.guard && '✋'].filter(Boolean).join(' ');
+      box.querySelector('.armor').textContent = [mad && '😡', u.fury && `🔥${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.frozen && '❄️', G.lua && G.lua.side !== sideOf(u) && '♨️' + G.lua.left, u.pierceReady && '🗡️', u.sealed && '🔒', u.guard && '✋'].filter(Boolean).join(' ');
       box.classList.toggle('dazed', !!u.daze);
       box.classList.toggle('tired', u.tired === 1);
       box.classList.toggle('bound', !!u.bound);
@@ -1771,6 +1821,8 @@
     const m = mega(G.my);
     button('#ult', 'ult-' + me.el, m ? m.name : h.ult, m ? (me.nu >= TUNE.nuFull ? '🐉 đầy nộ' : `cần ${TUNE.nuFull} nộ`) : me.nu >= TUNE.nuFull ? 'đầy nộ' : me.nu >= TUNE.nuHalf ? 'bản non' : `cần ${TUNE.nuHalf} nộ`, me.nu / TUNE.nuFull, ready(G.my, 'ult'));
     $('#ult').classList.toggle('mega', !!m);
+    $('#ult').dataset.chieu = m?.id ?? '';
+    const ve = $('#ult em'); if (ve) ve.dataset.icon = m?.icon ?? '';
     button('#guard', 'guard', me.guard ? 'Có khiên' : 'Dựng khiên', `mana ${Math.min(me.mana, TUNE.guardCost)}/${TUNE.guardCost}`, me.mana / TUNE.guardCost, ready(G.my, 'guard'));
     $('#matchup').textContent = `⚔️ đánh · ${byId(me.el).element} tích nộ` + (beatsColor(foe) ? ` · ${beatsColor(foe)} khoá địch` : '');
   }
@@ -2029,7 +2081,7 @@
     random = online ? seeded(online.seed) : Math.random;
     const unit = id => ({ ...byId(id), el: id, hp: TUNE.hp[id], max: TUNE.hp[id], base: TUNE.hp[id], armor: 0, mana: 0, nu: 0, fury: 0, burn: 0, noheal: 0,
       daze: 0, dazeSeen: false, dazeRest: 0, tired: 0, bound: false, boundRest: 0, guard: false, taken: 0, wall: 0, double: false, grown: 0, sockets: [], mom: 0, gemRest: 0, sealed: 0, sealSeen: false, pierceReady: false, pierceTurn: 0 });
-    Object.assign(G, { busy: false, over: false, duel: false, turn: 'me', streak: 0, clock: 0, chestAt: TUNE.chestFirst });
+    Object.assign(G, { busy: false, over: false, duel: false, turn: 'me', streak: 0, clock: 0, chestAt: TUNE.chestFirst, lua: null });
     G.round++;
     G.noRage = false;
     G.watch = watch;

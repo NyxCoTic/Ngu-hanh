@@ -6,24 +6,24 @@ window.MANH = (() => {
   const XP_CAP = 80; // điểm cho mỗi cấp
   // cap: cần cấp mấy · thap: đỉnh tháp thứ mấy (0..4), 'het' là cả năm · dmg: phần máu tối đa lấy đi (chỉ chiêu đã làm xong)
   const CHIEU = [
-    { id: 'vankiem', name: 'Vạn Kiếm', icon: '🗡️', cap: 3, ta: 'kiếm rơi kín bàn' },
-    { id: 'songthan', name: 'Sóng Thần', icon: '🌊', cap: 6, ta: 'quét sạch 3 hàng dưới' },
-    { id: 'diachan', name: 'Địa Chấn', icon: '💢', cap: 9, ta: 'rung nứt cả bàn' },
-    { id: 'bangphong', name: 'Băng Phong', icon: '❄️', cap: 12, ta: 'đóng băng bàn đá của địch' },
-    { id: 'phuong', name: 'Phượng Hoàng', icon: '🐦‍🔥', thap: 0, ta: 'đốt hai đường chéo' },
-    { id: 'runggai', name: 'Rừng Gai', icon: '🌵', thap: 1, ta: 'gai mọc từ viền vào giữa' },
-    { id: 'hoden', name: 'Hố Đen', icon: '🕳️', thap: 2, ta: 'hút đá vào tâm rồi nổ' },
-    { id: 'saobang', name: 'Sao Băng', icon: '🌠', cap: 20, ta: 'một quả khổng lồ phá nửa bàn' },
-    { id: 'thienloi', name: 'Thiên Lôi Trận', icon: '🌩️', thap: 3, ta: 'sét đánh kín bàn' },
-    { id: 'rong', name: 'Thần Long Giáng Thế', icon: '🐉', thap: 'het', dmg: 0.42, ta: 'rồng lượn quanh rồi giậm chân, nát cả bàn đá' },
+    { id: 'vankiem', name: 'Vạn Kiếm', icon: '🗡️', cap: 3, dmg: 0.24, ta: 'mưa kiếm: phá mọi đá kiếm, kiếm cộng vào đòn' },
+    { id: 'songthan', name: 'Sóng Thần', icon: '🌊', cap: 6, dmg: 0.24, ta: 'quét 3 hàng dưới, dập lửa trên kiếm địch và vết cháy của mình' },
+    { id: 'diachan', name: 'Địa Chấn', icon: '💢', cap: 9, dmg: 0.26, ta: 'nứt cả bàn, đánh vỡ nửa giáp địch' },
+    { id: 'bangphong', name: 'Băng Phong', icon: '❄️', cap: 12, dmg: 0.18, ta: 'đóng băng địch: mất lượt kế tiếp' },
+    { id: 'phuong', name: 'Phượng Hoàng', icon: '🦅', thap: 0, dmg: 0.28, ta: 'phá hai đường chéo, cả bàn hoá đá lửa: 3 lượt địch ghép đá là bị thiêu' },
+    { id: 'runggai', name: 'Rừng Gai', icon: '🌵', thap: 1, dmg: 0.28, ta: 'gai siết từ viền vào, địch không hồi máu được' },
+    { id: 'hoden', name: 'Hố Đen', icon: '🕳️', thap: 2, dmg: 0.3, ta: 'hút đá giữa bàn, địch mất mana và nửa nộ' },
+    { id: 'saobang', name: 'Sao Băng', icon: '🌠', cap: 20, dmg: 0.34, ta: 'phá nửa bàn, đánh xuyên giáp' },
+    { id: 'thienloi', name: 'Thiên Lôi Trận', icon: '🌩️', thap: 3, dmg: 0.34, ta: 'sét đánh kín bàn, địch choáng' },
+    { id: 'rong', name: 'Thần Long Giáng Thế', icon: '🐉', thap: 'het', dmg: 0.42, ta: 'rồng giậm chân, nát cả bàn đá' },
   ];
-  const THU = /[?&]thurong=1/.test(location.search); // đường thử: mở sẵn Thần Long, không ghi vào máy
+  const THU = /[?&]thurong=1/.test(location.search); // đường thử: mở sẵn cả mười chiêu; &chieu=tên để lắp sẵn
   const xp = () => Math.max(0, load('nguhanh.cap', {}).xp || 0);
   const cap = () => 1 + Math.floor(xp() / XP_CAP);
   const dinh = c => !!load('nguhanh.nguthap', {})[c * 20 + 19];
-  const mo = s => (THU && s.id === 'rong') || (s.cap ? cap() >= s.cap : s.thap === 'het' ? [0, 1, 2, 3, 4].every(dinh) : dinh(s.thap));
+  const mo = s => THU || (s.cap ? cap() >= s.cap : s.thap === 'het' ? [0, 1, 2, 3, 4].every(dinh) : dinh(s.thap));
   const canh = s => s.cap ? `Cấp ${s.cap}` : s.thap === 'het' ? 'Đỉnh cả 5 tháp' : `Đỉnh tháp ${s.thap + 1}`;
-  let chon = THU ? 'rong' : null;
+  let chon = THU ? location.search.match(/[?&]chieu=(\w+)/)?.[1] ?? 'rong' : null;
   try { chon ??= localStorage.getItem('nguhanh.chieu'); } catch { /* bị chặn thì thôi */ }
   const current = () => CHIEU.find(s => s.id === chon && s.dmg && mo(s)) || null;
 
@@ -76,7 +76,7 @@ window.MANH = (() => {
   // tiếng rồng gầm, đá vỡ, tụ lực: ba đoạn tạo sẵn, theo nút tắt tiếng của game
   let loa = null;
   const tep = {}, am = {};
-  for (const k of ['xuat', 'gam', 'giam']) tep[k] = fetch(`ui/manh/${k}.mp3?v=1`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+  for (const k of ['xuat', 'gam', 'giam', 'kiem', 'song', 'bang', 'vo', 'lua', 'gai', 'hut', 'set']) tep[k] = fetch(`ui/manh/${k}.mp3?v=1`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
   // phải gọi ngay trong lúc người chơi bấm, điện thoại mới cho phát
   function tieng() {
     let tat = false;
@@ -296,6 +296,59 @@ window.MANH = (() => {
     return c;
   }
 
+  // đá vỡ hoá thành vệt sáng bay về hai khung mặt, lần lượt từng cột, bắt đầu từ giây `BAY`
+  function bayVe(g, t, BAY, R, bay, them, daToi) {
+    const LUOT = 0.55;
+    // đá vỡ hoá thành vệt sáng: kiếm lao sang đối thủ, đá lợi chảy về mình, lần lượt từng cột
+    for (const p of bay) {
+      const u = kep((t - BAY - p.tre) / LUOT), dich = them.toi[p.dich];
+      if (u >= 1) {
+        if (!daToi[p.dich]) { daToi[p.dich] = true; them.den?.(p.dich); }
+        const v = (t - BAY - p.tre - LUOT) / 0.18;
+        if (v < 1) { // chớp nhỏ lúc chạm khung
+          g.strokeStyle = `rgba(${p.mau},${1 - v})`; g.lineWidth = 2.5 * (1 - v) + 0.5;
+          g.beginPath(); g.arc(dich.x, dich.y, p.s * (0.25 + v * 0.55), 0, 7); g.stroke();
+        }
+        continue;
+      }
+      const hien = t >= (p.no ?? 0) ? ease((t - BAY + 0.67 - p.tre * 0.5) / 0.25) : 0;
+      if (!hien) continue;
+      const tai = w => { // hơi văng ra rồi vút đi, càng gần càng nhanh
+        const e = w * w * (0.4 + 0.6 * w), lech = (p.dich === 'foe' ? -1 : 1) * R * (0.18 + 0.12 * p.cong);
+        const mx = p.x + lech, my = p.y - R * 0.1;
+        return [(1 - e) ** 2 * p.x + 2 * e * (1 - e) * mx + e * e * dich.x, (1 - e) ** 2 * p.y + 2 * e * (1 - e) * my + e * e * dich.y];
+      };
+      const [x, y] = tai(u);
+      g.globalCompositeOperation = 'lighter';
+      g.lineCap = 'round';
+      let truoc = [x, y];
+      for (let i = 1; i <= 9 && u > 0; i++) { // đuôi thon dần
+        const diem = tai(Math.max(0, u - i * 0.028));
+        g.strokeStyle = `rgba(${p.mau},${0.75 * (1 - i / 10)})`; g.lineWidth = p.s * 0.16 * (1 - i / 10);
+        g.beginPath(); g.moveTo(...truoc); g.lineTo(...diem); g.stroke();
+        truoc = diem;
+      }
+      g.globalCompositeOperation = 'source-over';
+      const [ax, ay] = tai(Math.max(0, u - 0.02)), goc = u > 0.02 ? Math.atan2(y - ay, x - ax) : -Math.PI / 2;
+      g.save();
+      g.translate(x, y);
+      g.globalAlpha = hien;
+      g.shadowColor = `rgb(${p.mau})`; g.shadowBlur = 10;
+      if (p.kiem) { // lưỡi kiếm mũi hướng theo đường bay
+        g.rotate(goc);
+        const d = p.s * 0.42;
+        g.fillStyle = '#fff6d8'; g.beginPath(); g.moveTo(d, 0); g.lineTo(d * 0.55, -d * 0.16); g.lineTo(-d * 0.45, -d * 0.11); g.lineTo(-d * 0.45, d * 0.11); g.lineTo(d * 0.55, d * 0.16); g.closePath(); g.fill();
+        g.fillStyle = '#ffbf2f'; g.fillRect(-d * 0.55, -d * 0.34, d * 0.13, d * 0.68); g.fillRect(-d * 0.85, -d * 0.07, d * 0.32, d * 0.14);
+      } else { // hạt ngọc nhỏ hình thoi
+        const d = p.s * (0.2 - 0.06 * u);
+        g.rotate(goc);
+        g.fillStyle = `rgb(${p.mau})`; g.beginPath(); g.moveTo(d * 1.3, 0); g.lineTo(0, -d * 0.8); g.lineTo(-d, 0); g.lineTo(0, d * 0.8); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(d * 0.8, 0); g.lineTo(0, -d * 0.4); g.lineTo(-d * 0.3, 0); g.closePath(); g.fill();
+      }
+      g.restore();
+    }
+  }
+
   // diễn trên tấm vẽ phủ màn hình; `giam` được gọi đúng lúc móng chạm bàn
   // `them`: { bay: [{ x, y, s, mau, kiem, dich }] đá trên bàn bay về `toi.me` / `toi.foe`; den(phe): viên đầu tiên chạm tới nơi }
   function play(wrap, giam, view, them = {}) {
@@ -306,7 +359,7 @@ window.MANH = (() => {
     bay.forEach(p => { p.tre = (p.x - box.left) / R * 0.3 + Math.random() * 0.12; p.cong = Math.random() * 2 - 1; });
     const keu = tieng(), daKeu = {};
     const phat = (ten, to) => { if (!daKeu[ten]) { daKeu[ten] = true; keu(ten, to); } };
-    const HIEN = 0.15, ROI = 1.6, GIAM = 1.9, KHUNG = 0.13, HET = 4.5, BAY = GIAM + 0.8, LUOT = 0.55;
+    const HIEN = 0.15, ROI = 1.6, GIAM = 1.9, KHUNG = 0.13, HET = 4.5, BAY = GIAM + 0.8;
 
     // cả giao diện trận rung: nhẹ rồi mạnh dần, giật mạnh nhất lúc móng chạm
     const rung = [];
@@ -477,58 +530,11 @@ window.MANH = (() => {
         g.drawImage(img, cx - w / 2, day - h, w, h);
         g.globalAlpha = 1;
       }
-      // đá vỡ hoá thành vệt sáng: kiếm lao sang đối thủ, đá lợi chảy về mình, lần lượt từng cột
-      if (t >= GIAM) for (const p of bay) {
-        const u = kep((t - BAY - p.tre) / LUOT), dich = them.toi[p.dich];
-        if (u >= 1) {
-          if (!daToi[p.dich]) { daToi[p.dich] = true; them.den?.(p.dich); }
-          const v = (t - BAY - p.tre - LUOT) / 0.18;
-          if (v < 1) { // chớp nhỏ lúc chạm khung
-            g.strokeStyle = `rgba(${p.mau},${1 - v})`; g.lineWidth = 2.5 * (1 - v) + 0.5;
-            g.beginPath(); g.arc(dich.x, dich.y, p.s * (0.25 + v * 0.55), 0, 7); g.stroke();
-          }
-          continue;
-        }
-        const hien = ease((t - GIAM - KHUNG - p.tre * 0.5) / 0.25);
-        if (!hien) continue;
-        const tai = w => { // hơi văng ra rồi vút đi, càng gần càng nhanh
-          const e = w * w * (0.4 + 0.6 * w), lech = (p.dich === 'foe' ? -1 : 1) * R * (0.18 + 0.12 * p.cong);
-          const mx = p.x + lech, my = p.y - R * 0.1;
-          return [(1 - e) ** 2 * p.x + 2 * e * (1 - e) * mx + e * e * dich.x, (1 - e) ** 2 * p.y + 2 * e * (1 - e) * my + e * e * dich.y];
-        };
-        const [x, y] = tai(u);
-        g.globalCompositeOperation = 'lighter';
-        g.lineCap = 'round';
-        let truoc = [x, y];
-        for (let i = 1; i <= 9 && u > 0; i++) { // đuôi thon dần
-          const diem = tai(Math.max(0, u - i * 0.028));
-          g.strokeStyle = `rgba(${p.mau},${0.75 * (1 - i / 10)})`; g.lineWidth = p.s * 0.16 * (1 - i / 10);
-          g.beginPath(); g.moveTo(...truoc); g.lineTo(...diem); g.stroke();
-          truoc = diem;
-        }
-        g.globalCompositeOperation = 'source-over';
-        const [ax, ay] = tai(Math.max(0, u - 0.02)), goc = u > 0.02 ? Math.atan2(y - ay, x - ax) : -Math.PI / 2;
-        g.save();
-        g.translate(x, y);
-        g.globalAlpha = hien;
-        g.shadowColor = `rgb(${p.mau})`; g.shadowBlur = 10;
-        if (p.kiem) { // lưỡi kiếm mũi hướng theo đường bay
-          g.rotate(goc);
-          const d = p.s * 0.42;
-          g.fillStyle = '#fff6d8'; g.beginPath(); g.moveTo(d, 0); g.lineTo(d * 0.55, -d * 0.16); g.lineTo(-d * 0.45, -d * 0.11); g.lineTo(-d * 0.45, d * 0.11); g.lineTo(d * 0.55, d * 0.16); g.closePath(); g.fill();
-          g.fillStyle = '#ffbf2f'; g.fillRect(-d * 0.55, -d * 0.34, d * 0.13, d * 0.68); g.fillRect(-d * 0.85, -d * 0.07, d * 0.32, d * 0.14);
-        } else { // hạt ngọc nhỏ hình thoi
-          const d = p.s * (0.2 - 0.06 * u);
-          g.rotate(goc);
-          g.fillStyle = `rgb(${p.mau})`; g.beginPath(); g.moveTo(d * 1.3, 0); g.lineTo(0, -d * 0.8); g.lineTo(-d, 0); g.lineTo(0, d * 0.8); g.closePath(); g.fill();
-          g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(d * 0.8, 0); g.lineTo(0, -d * 0.4); g.lineTo(-d * 0.3, 0); g.closePath(); g.fill();
-        }
-        g.restore();
-      }
+      if (t >= GIAM) bayVe(g, t, BAY, R, bay, them, daToi);
       const loe = t >= GIAM ? 0.85 * Math.max(0, 1 - (t - GIAM) / 0.22) : 0;
       if (loe > 0) { g.fillStyle = `rgba(255,248,220,${loe})`; g.fillRect(0, 0, W, H); }
     }, () => { cham(); lac?.cancel(); });
   }
 
-  return { CHIEU, current, reward, open, xuat, play, cap };
+  return { CHIEU, current, reward, open, xuat, play, cap, dung: { dien, tieng, sang, kep, ease, bayVe, cucDa } };
 })();
