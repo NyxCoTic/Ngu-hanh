@@ -15,6 +15,8 @@
     },
     'nguhanh.nguthap': s => toanSo(doc(s)),
     'nguhanh.nhac': s => toanSo(doc(s)),
+    'nguhanh.cap': s => toanSo(doc(s)),
+    'nguhanh.chieu': s => /^[a-z]{0,12}$/.test(s),
     'nguhanh.daHoc': s => s === '1' || s === '0',
     'nguhanh.level': s => /^[a-z]{2,10}$/.test(s),
     'nguhanh.mute': s => s === '1' || s === '0',

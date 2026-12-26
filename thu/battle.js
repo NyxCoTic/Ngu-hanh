@@ -1082,7 +1082,7 @@
     if (kind === 'duel') return u.mom >= TUNE.momFull;
     if (u.daze) return false;
     if (kind === 'skill' && side === 'me' && G.floor?.noSkill) return false;
-    if (kind === 'ult') return u.nu >= TUNE.nuHalf;
+    if (kind === 'ult') return u.nu >= (mega(side) ? TUNE.nuFull : TUNE.nuHalf);
     if (kind === 'guard') return !u.guard && u.mana >= TUNE.guardCost;
     if (kind === 'skill' && u.sealed) return false; // phong ấn không chặn được Đón chiêu
     const skill = SKILLS[u.id], v = G[foeOf(side)];
@@ -1092,7 +1092,7 @@
   async function press(kind) {
     if (G.aiming) { if (kind === 'ult') { closeAim(); hud(); } return; }
     if (!canPlay() || G.duel || !ready(G.my, kind) || G.gate && !G.gate(kind)) return;
-    if (kind === 'ult' && G.speed && HERO[G[G.my].id].aim) return openAim();
+    if (kind === 'ult' && G.speed && HERO[G[G.my].id].aim && !mega(G.my)) return openAim();
     if (G.net) return submit({ c: kind });
     await act(G.my, kind);
   }
@@ -1286,7 +1286,84 @@
     setTimeout(() => el.remove(), 2100);
     return el;
   }
+  // chiêu khủng đang mang thay hẳn tuyệt chiêu gốc (đủ nộ là tung); chỉ người chơi, không dùng trong trận qua mạng
+  const mega = side => side === G.my && !G.net && !G.watch && window.MANH?.current() || null;
+  // mặt sợ hãi trên khung avatar: đổi sang mặt đau, mặt xám xanh, mồ hôi túa ra, run lẩy bẩy; trả về hàm gỡ
+  function soHai(side) {
+    const mat = faceBox(side), r = mat.getBoundingClientRect?.();
+    if (!r?.width) return () => {};
+    artMood(side, 'dau', 6500);
+    const el = document.createElement('div');
+    el.className = 'so-hai';
+    el.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    el.innerHTML = '<i></i><s></s><s></s><s></s><b>!?</b>';
+    view.appendChild(el);
+    return () => el.remove();
+  }
+  async function castMega(side, m) {
+    const u = G[side], v = G[foeOf(side)], round = G.round;
+    G.busy = true; u.nu = 0; hud();
+    feel(side, 'angry', 3200);
+    react(side, 'cast');
+    say(`${u.name} tung ${m.name}!`);
+    const inZone = new Set(tiles().filter(x => x.t !== 'ruong')), prize = takeChest(side, inZone, []), gifts = takeGifts(side, inZone, []);
+    const cells = [...inZone];
+    if (G.speed) {
+      // nhân vật xuất chiêu trước, rồng hiện sau
+      await window.MANH.xuat(window.FXIMG?.[`pose-${u.id}`] ?? (typeof NVSRC === 'function' ? NVSRC(`${u.id}-0`) : `nv/${u.id}-0.webp`), m.name, u.name);
+      if (round !== G.round) return;
+      const foe = foeOf(side), matKia = faceBox(foe), matMinh = faceBox(side);
+      // kiếm và đá khắc hệ đối thủ lao sang họ, đá còn lại (đá lợi) lao về mình
+      const bay = cells.map(x => {
+        const p = FX.mid(x.el);
+        const mau = { kiem: '255,200,90', kim: '255,222,70', moc: '80,235,110', thuy: '80,190,255', hoa: '255,80,90', tho: '230,160,85' }[x.t] ?? '255,120,200';
+        return { x: p.x, y: p.y, s: p.w, mau, kiem: x.t === 'kiem', dich: x.t === 'kiem' || (IDS.includes(x.t) && beats(x.t, v.el)) ? 'foe' : 'me' };
+      });
+      const khung = on => { card(side).classList.toggle('long-chu', on); card(foe).classList.toggle('long-bi', on); };
+      khung(true);
+      const hetSo = soHai(foe); // rồng vừa hiện là đối thủ đã sợ xanh mặt
+      artMood(side, 'gian', 1800);
+      await window.MANH.play(wrap, () => {
+        FX.quake(wrap, 14);
+        G.origin = null;
+        cells.forEach(x => { x.el.style.visibility = 'hidden'; }); // viên đá đang bay được vẽ trên tấm phủ
+        artMood(foe, 'dau', 4200);
+        artMood(side, 'gian', 1400);
+        react(foe, 'hurt', 90);
+      }, view, {
+        bay, toi: { foe: FX.mid(matKia), me: FX.mid(matMinh) },
+        den: phe => {
+          if (round !== G.round) return;
+          SFX.gem();
+          if (phe === 'foe') { SFX.hit(); react(foe, 'hurt', 90); } else artMood(side, 'cuoi', 1400);
+        },
+      });
+      khung(false);
+      hetSo();
+    }
+    if (round !== G.round) return;
+    const count = {};
+    cells.forEach(x => { count[x.t] = (count[x.t] || 0) + 1; });
+    for (const t of IDS) if (count[t]) stone(side, t, count[t], true); // đá bay về ai thì có tác dụng thật
+    const blasted = drop(cells, 'gone');
+    // kiếm đã bay tới nơi rồi: đòn nổ ngay tại khung đối thủ
+    G.origin = G.speed ? [FX.mid(faceBox(foeOf(side)))] : null; G.originSide = side;
+    attack(side, Math.round((v.max * m.dmg + TUNE.sword * (count.kiem || 0)) * (1 - power(v, 'immune', 0.6))), { tag: ' 🐉' });
+    u.tired = 2;
+    hud();
+    await blasted;
+    if (round !== G.round) return;
+    if (v.hp > 0 && u.hp > 0) { prize?.(); gifts?.(); }
+    await sleep(200);
+    if (round === G.round && v.hp > 0 && u.hp > 0) {
+      G.noRage = true;
+      await resolve(side);
+      G.noRage = false;
+    }
+    hud();
+  }
   async function castUlt(side, at) {
+    if (mega(side)) return castMega(side, mega(side));
     const u = G[side], v = G[foeOf(side)], round = G.round, h = HERO[u.id];
     const full = u.nu >= TUNE.nuFull;
     G.busy = true; u.nu = 0; hud();
@@ -1691,7 +1768,9 @@
     const s = SKILLS[me.id], h = HERO[me.id];
     button('#skill', me.el, s.name, me.sealed ? '🔒 bị phong' : me.el === 'thuy' && me.mana >= s.cost ? `đốt ${Math.min(me.mana, TUNE.arrowMax)} = ${Math.round(Math.min(me.mana, TUNE.arrowMax) * TUNE.arrow)}` : `mana ${Math.min(me.mana, s.cost)}/${s.cost}`, me.mana / s.cost, ready(G.my, 'skill'));
     $('#ult').style.setProperty('--half', TUNE.nuHalf / TUNE.nuFull);
-    button('#ult', 'ult-' + me.el, h.ult, me.nu >= TUNE.nuFull ? 'đầy nộ' : me.nu >= TUNE.nuHalf ? 'bản non' : `cần ${TUNE.nuHalf} nộ`, me.nu / TUNE.nuFull, ready(G.my, 'ult'));
+    const m = mega(G.my);
+    button('#ult', 'ult-' + me.el, m ? m.name : h.ult, m ? (me.nu >= TUNE.nuFull ? '🐉 đầy nộ' : `cần ${TUNE.nuFull} nộ`) : me.nu >= TUNE.nuFull ? 'đầy nộ' : me.nu >= TUNE.nuHalf ? 'bản non' : `cần ${TUNE.nuHalf} nộ`, me.nu / TUNE.nuFull, ready(G.my, 'ult'));
+    $('#ult').classList.toggle('mega', !!m);
     button('#guard', 'guard', me.guard ? 'Có khiên' : 'Dựng khiên', `mana ${Math.min(me.mana, TUNE.guardCost)}/${TUNE.guardCost}`, me.mana / TUNE.guardCost, ready(G.my, 'guard'));
     $('#matchup').textContent = `⚔️ đánh · ${byId(me.el).element} tích nộ` + (beatsColor(foe) ? ` · ${beatsColor(foe)} khoá địch` : '');
   }
@@ -2060,6 +2139,9 @@
     }
     const title = G.watch ? `${winner.name} thắng!` : win ? 'Chiến thắng!' : 'Thất bại';
     const climbed = G.floor && window.LEO.result(win, G.floor, me.id);
+    const diem = G.watch ? '' : window.MANH?.reward(win, !!G.floor) || '';
+    body += diem;
+    if (climbed) climbed.body += diem;
     const show = () => climbed ? modal(climbed.title, `<div class="face big">${face(winner.id, 'cuoi')}</div>` + climbed.body, climbed.buttons) : modal(title, body, buttons);
     if (G.speed) setTimeout(() => { if (round === G.round) show(); }, 1500);
     else show();

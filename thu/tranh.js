@@ -35,7 +35,9 @@
   const nho = (vung, that) => { const b = bam(vung, that); if (b) { b.className = 'nho' + (that.classList.contains('on') ? ' on' : ''); b.textContent = that.textContent.trim(); } return b; };
 
   // nút sao lưu và một dòng chú thích: nội tại, hoặc công dụng của chiêu đang bấm; dài quá thì tự cuộn qua lại
-  const chanTrang = (chieu, vungDong, vungLuu) => {
+  const chanTrang = (chieu, vungDong, vungLuu, vungManh) => {
+    const manh = bam(vungManh, $('#open-manh'));
+    if (manh) { manh.className = 'luu'; manh.textContent = $('#open-manh').textContent; }
     const luu = bam(vungLuu, $('#open-saoluu'));
     if (luu) { luu.className = 'luu'; luu.textContent = $('#open-saoluu').textContent; }
     const dang = chieu.find(c => c.getAttribute('aria-pressed') === 'true');
@@ -162,7 +164,7 @@
       bam([80, 912, 245, 75], $('#open-rules'));
       bam([335, 912, 245, 75], $('#open-kho'));
 
-      chanTrang(chieu, [30, 388, 597, 28], [165, 1000, 327, 48]);
+      chanTrang(chieu, [30, 388, 597, 28], [75, 1000, 260, 48], [335, 1000, 250, 48]);
     },
     // màn chính ngang: tranh 1672×941, chỉ đắp số, một dòng nội tại và nút trong suốt
     'chinh-ngang'() {
@@ -175,7 +177,7 @@
       bam([950, 578, 560, 112], $('#fight'));
       bam([858, 724, 350, 78], $('#open-rules'));
       bam([1238, 724, 342, 78], $('#open-kho'));
-      chanTrang(chieu, [80, 726, 710, 44], [1010, 828, 420, 52]);
+      chanTrang(chieu, [80, 726, 710, 44], [1010, 828, 420, 52], [1010, 882, 420, 50]);
     },
     // chọn chế độ ngang: nút theo thứ tự của battle.js; mức đang chọn được viền sáng
     'chedo-ngang'() {
