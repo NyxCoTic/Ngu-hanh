@@ -297,7 +297,7 @@ body #open-manh { grid-column: 1 / -1; justify-self: center; margin: 2px auto 0;
 #manh p { margin: 4px auto 10px; max-width: 34em; font-size: 14px; }
 #manh ul { list-style: none; margin: 0 auto; padding: 0; max-width: 480px; text-align: left; }
 #manh li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #ffd76a33; }
-#manh li i { font-style: normal; font-size: 28px; width: 36px; text-align: center; }
+#manh li i { font-style: normal; font-size: 28px; width: 46px; text-align: center; }
 #manh li span { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
 #manh li small { font-size: 12px; opacity: .8; }
 #manh li em { font-style: normal; font-size: 12px; white-space: nowrap; color: #c9bdf0; }
@@ -331,11 +331,18 @@ html body #battle#battle#battle#battle #ult.mega em::before { content: "" !impor
 
 /* đủ nộ thì nút rồng thở: phồng nhẹ và toả lửa */
 html body #battle#battle#battle#battle #ult.mega:not(:disabled) em::before { animation: rong-tho 1.3s ease-in-out infinite alternate; }
-/* chín chiêu kia chưa có tranh riêng: hiện biểu tượng của chiêu thay đầu rồng */
-html body #battle#battle#battle#battle #ult.mega:not([data-chieu="rong"]) em::before { content: attr(data-icon) !important; inset: 0 !important; display: grid !important; place-items: center !important; background: radial-gradient(circle, #6a2a10 0 45%, #2a0c2e 68%, transparent 70%) !important; font: 36px/1 system-ui, sans-serif !important; font-style: normal !important; }
-/* hai chiêu đã có tranh: nút dùng tranh thay biểu tượng */
-html body #battle#battle#battle#battle #ult.mega[data-chieu="phuong"] em::before { content: "" !important; background: url(ui/manh/phuong-xoe.webp) center / 88% no-repeat, radial-gradient(circle, #8a2408 0 40%, #3a0a14 68%, transparent 70%) !important; }
-html body #battle#battle#battle#battle #ult.mega[data-chieu="runggai"] em::before { content: "" !important; background: url(ui/manh/gai-chum.webp) center / 90% no-repeat, radial-gradient(circle, #1c5a10 0 40%, #08240c 68%, transparent 70%) !important; }
+/* mỗi chiêu một nút tranh riêng, cùng cỡ vòng với nút đầu rồng */
+html body #battle#battle#battle#battle #ult.mega:not([data-chieu="rong"]) em::before { inset: -9% !important; }
+html body #battle#battle#battle#battle #ult.mega[data-chieu="vankiem"] em::before { background-image: url(ui/manh/nut-vankiem.webp) !important; }
+html body #battle#battle#battle#battle #ult.mega[data-chieu="songthan"] em::before { background-image: url(ui/manh/nut-songthan.webp) !important; }
+html body #battle#battle#battle#battle #ult.mega[data-chieu="diachan"] em::before { background-image: url(ui/manh/nut-diachan.webp) !important; }
+html body #battle#battle#battle#battle #ult.mega[data-chieu="bangphong"] em::before { background-image: url(ui/manh/nut-bangphong.webp) !important; }
+html body #battle#battle#battle#battle #ult.mega[data-chieu="phuong"] em::before { background-image: url(ui/manh/nut-phuong.webp) !important; }
+html body #battle#battle#battle#battle #ult.mega[data-chieu="runggai"] em::before { background-image: url(ui/manh/nut-runggai.webp) !important; }
+html body #battle#battle#battle#battle #ult.mega[data-chieu="hoden"] em::before { background-image: url(ui/manh/nut-hoden.webp) !important; }
+html body #battle#battle#battle#battle #ult.mega[data-chieu="saobang"] em::before { background-image: url(ui/manh/nut-saobang.webp) !important; }
+html body #battle#battle#battle#battle #ult.mega[data-chieu="thienloi"] em::before { background-image: url(ui/manh/nut-thienloi.webp) !important; }
+#manh li i img { width: 46px; height: 46px; display: block; }
 /* đá lửa của Phượng Hoàng: ngọn lửa nhỏ màu tươi liếm ở chân viên đá, giữa thấp hai góc cao */
 #battle#battle#battle#battle .tile.lua::after { content: ""; position: absolute; inset: auto 0 -2% 0; width: auto; height: 100%; z-index: 2; pointer-events: none; border: 0; filter: none; opacity: 1;
   background: url(ui/manh/lua-chan.webp) 0 0 / 1600% 100% no-repeat; animation: da-chay 1.3s steps(16) infinite; animation-delay: var(--tre, 0s); }

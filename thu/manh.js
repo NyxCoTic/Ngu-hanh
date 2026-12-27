@@ -7,7 +7,7 @@ window.MANH = (() => {
   // cap: cần cấp mấy · thap: đỉnh tháp thứ mấy (0..4), 'het' là cả năm · dmg: phần máu tối đa lấy đi (chỉ chiêu đã làm xong)
   const CHIEU = [
     { id: 'vankiem', name: 'Vạn Kiếm', icon: '🗡️', cap: 3, dmg: 0.24, ta: 'mưa kiếm: phá mọi đá kiếm, kiếm cộng vào đòn' },
-    { id: 'songthan', name: 'Sóng Thần', icon: '🌊', cap: 6, dmg: 0.24, ta: 'quét 3 hàng dưới, dập lửa trên kiếm địch và vết cháy của mình' },
+    { id: 'songthan', name: 'Sóng Thần', icon: '🌊', cap: 6, dmg: 0.24, ta: 'quét một cụm 3 hàng bất kỳ, 3 lượt sau sóng tự cuốn thêm 1 hàng bất kỳ; dập lửa địch, gỡ cháy' },
     { id: 'diachan', name: 'Địa Chấn', icon: '💢', cap: 9, dmg: 0.26, ta: 'nứt cả bàn, đánh vỡ nửa giáp địch' },
     { id: 'bangphong', name: 'Băng Phong', icon: '❄️', cap: 12, dmg: 0.18, ta: 'đóng băng địch: mất lượt kế tiếp' },
     { id: 'phuong', name: 'Phượng Hoàng', icon: '🦅', thap: 0, dmg: 0.28, ta: 'phá hai đường chéo, cả bàn hoá đá lửa: 3 lượt địch ghép đá là bị thiêu' },
@@ -44,7 +44,7 @@ window.MANH = (() => {
       <p>Cấp ${cap()} · ${xp() % XP_CAP}/${XP_CAP} điểm. Lắp một chiêu vào ô tuyệt chiêu: chiêu này thay tuyệt chiêu gốc, đủ 16 nộ thì tung.</p>
       <ul>${CHIEU.map(s => {
     const co = mo(s), dung = current() === s;
-    return `<li class="${co ? '' : 'khoa'}${dung ? ' dung' : ''}"><i>${s.icon}</i><span><b>${s.name}</b><small>${s.ta}</small></span>
+    return `<li class="${co ? '' : 'khoa'}${dung ? ' dung' : ''}"><i><img src="ui/manh/${s.id === 'rong' ? 'rong-nut' : 'nut-' + s.id}.webp" alt=""></i><span><b>${s.name}</b><small>${s.ta}</small></span>
           ${!co ? `<em>🔒 ${canh(s)}</em>` : !s.dmg ? '<em>Sắp có</em>' : `<button type="button" data-id="${s.id}">${dung ? 'Đang mang ✓' : 'Mang theo'}</button>`}</li>`;
   }).join('')}</ul><p><small>Đấu với bạn qua mạng chưa dùng được chiêu khủng.</small></p>`;
     man.hidden = false;

@@ -32,7 +32,7 @@
 
   // Lợi ích của từng màu và thế mạnh mà nó khoá được khi khắc hệ đối thủ.
   // chiêu phụ biến đổi bàn đá (không nổ): số viên mỗi hệ, máu mất khi giẫm lửa
-  Object.assign(TUNE, { forge: 3, grove: 4, wash: 1, mines: 4, mineHit: 8, rocks: 4, luaHit: 4, luaTurns: 3 });
+  Object.assign(TUNE, { forge: 3, grove: 4, wash: 1, mines: 4, mineHit: 8, rocks: 4, luaHit: 4, luaTurns: 3, songTurns: 3 });
   // giáp (ar) và mana (mp) tối đa của từng hệ; vào trận giáp đầy, mana một nửa; bên khắc hệ đối thủ được thêm mức tối đa
   Object.assign(TUNE, { start: { kim: { ar: 60, mp: 12 }, moc: { ar: 50, mp: 14 }, thuy: { ar: 45, mp: 18 }, hoa: { ar: 40, mp: 16 }, tho: { ar: 80, mp: 10 } }, khac: { ar: 10, mp: 2 } });
   // rương báu: hiện từ lượt `chestFirst`, khoá 1 lượt rồi mở được trong `chestTurns` lượt
@@ -587,6 +587,11 @@
       ensureMove();
     }
     if (round !== G.round) return;
+    if (!extra && G.song?.side === side) {
+      await quetSong(side);
+      if (round !== G.round || dead()) return;
+      ensureMove();
+    }
     G.step++; // mỗi lần đến lượt đi mới: đếm giờ lại từ đầu (hai máy đếm như nhau)
     if (G.net || (side === G.my && !G.watch)) {
       if (extra) banner('THÊM LƯỢT!', '#9df27a');
@@ -595,6 +600,39 @@
     }
     hud();
     await botTurn(side, extra);
+  }
+
+  // Dư chấn Sóng Thần: đầu mỗi lượt của người tung (3 lượt), một con sóng nữa cuốn một hàng đá ngẫu nhiên, đá tính cho người tung.
+  async function quetSong(side) {
+    const round = G.round, con = tiles().filter(x => x.t !== 'ruong');
+    const hang = [...new Set(con.map(x => x.r))], chon = hang[rand(hang.length)], cells = new Set(con.filter(x => x.r === chon));
+    if (!--G.song.left) G.song = null;
+    G.busy = true; G.noRage = true; hud();
+    say(`🌊 Sóng Thần còn dội lại, cuốn một hàng đá cho ${G[side].name}!`);
+    if (G.speed) {
+      const foe = foeOf(side);
+      const bay = [...cells].map(x => {
+        const p = FX.mid(x.el);
+        const mau = { kiem: '255,200,90', kim: '255,222,70', moc: '80,235,110', thuy: '80,190,255', hoa: '255,80,90', tho: '230,160,85' }[x.t] ?? '255,120,200';
+        return { x: p.x, y: p.y, s: p.w, el: x.el, mau, kiem: x.t === 'kiem', dich: x.t === 'kiem' || (IDS.includes(x.t) && beats(x.t, G[foe].el)) ? 'foe' : 'me' };
+      });
+      const o = tiles().map(x => { const p = FX.mid(x.el); return { x: p.x, y: p.y, s: p.w, el: x.el }; });
+      await window.MANH.canh('songnho', wrap, view, () => {}, {
+        o, tuPhai: side !== G.my, cells: bay, toi: { foe: FX.mid(faceBox(foe)), me: FX.mid(faceBox(side)) },
+        den: phe => { if (round !== G.round) return; SFX.gem(); if (phe === 'foe') { SFX.hit(); react(foe, 'hurt', 90); } },
+      });
+      if (round !== G.round) return;
+    }
+    const prize = takeChest(side, cells, []), gifts = takeGifts(side, cells, []);
+    breakIce(cells);
+    G.origin = G.speed ? [FX.mid(faceBox(foeOf(side)))] : null; G.originSide = side;
+    strike(side, cells, 1, false, false);
+    prize?.();
+    gifts?.();
+    await drop(cells, 'gone');
+    if (round === G.round && G.me.hp > 0 && G.foe.hp > 0) await resolve(side);
+    G.noRage = false;
+    hud();
   }
 
   // Khí thế đầy thì tự nổ tranh đoạt. Cả hai cùng đầy thì tính chung một lần, bên máu thấp hơn được coi là người mở.
@@ -1342,12 +1380,12 @@
       const luc = [view, () => {
         FX.quake(wrap, 14);
         G.origin = null;
-        cells.forEach(x => { x.el.style.visibility = 'hidden'; }); // viên đá đang bay được vẽ trên tấm phủ
+        if (m.id === 'rong') cells.forEach(x => { x.el.style.visibility = 'hidden'; }); // chiêu khác tự giấu từng viên đúng lúc nó vỡ
         artMood(foe, 'dau', 4200);
         artMood(side, 'gian', 1400);
         react(foe, 'hurt', 90);
       }, {
-        o, bay, cells: bay, tam: tam && FX.mid(tam.el), toi: { foe: FX.mid(matKia), me: FX.mid(matMinh) },
+        o, bay, tuPhai: side !== G.my, cells: bay, tam: tam && FX.mid(tam.el), toi: { foe: FX.mid(matKia), me: FX.mid(matMinh) },
         den: phe => {
           if (round !== G.round) return;
           SFX.gem();
@@ -1388,7 +1426,7 @@
     const tron = list => takeSome([...list], list.length);
     let cells = all, tam = null;
     if (id === 'vankiem') { const k = all.filter(x => x.t === 'kiem'); cells = [...k, ...tron(all.filter(x => x.t !== 'kiem')).slice(0, Math.max(0, 22 - k.length))]; }
-    if (id === 'songthan') cells = all.filter(x => x.r >= N - 3);
+    if (id === 'songthan') { const hang = [...new Set(all.map(x => x.r))].sort((a, b) => a - b), dau = rand(Math.max(1, hang.length - 2)), cum = hang.slice(dau, dau + 3); cells = all.filter(x => cum.includes(x.r)); }
     if (id === 'diachan') cells = all.filter(x => (x.r + x.c) % 2 === 0);
     if (id === 'bangphong') cells = tron(all).slice(0, 16);
     if (id === 'phuong') cells = all.filter(x => x.r === x.c || x.r + x.c === N - 1);
@@ -1404,7 +1442,7 @@
   // hiệu ứng kèm theo của từng chiêu khủng
   function theoMega(side, id) {
     const u = G[side], v = G[foeOf(side)];
-    if (id === 'songthan') { v.fury = 0; u.burn = 0; }
+    if (id === 'songthan') { v.fury = 0; u.burn = 0; G.song = { side, left: TUNE.songTurns }; }
     if (id === 'diachan') v.armor = Math.floor(v.armor / 2);
     if (id === 'bangphong') v.frozen = true;
     if (id === 'phuong') { G.lua = { side, left: TUNE.luaTurns }; tiles().forEach(chayDa); }
@@ -1777,7 +1815,7 @@
         say(`${u.name} nổi giận: kiếm đánh mạnh gấp ${TUNE.rageHit} cho tới khi gỡ lại.`);
       }
       box.classList.toggle('rage', mad);
-      box.querySelector('.armor').textContent = [mad && '😡', u.fury && `🔥${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.frozen && '❄️', G.lua && G.lua.side !== sideOf(u) && '♨️' + G.lua.left, u.pierceReady && '🗡️', u.sealed && '🔒', u.guard && '✋'].filter(Boolean).join(' ');
+      box.querySelector('.armor').textContent = [mad && '😡', u.fury && `🔥${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.frozen && '❄️', G.lua && G.lua.side !== sideOf(u) && '♨️' + G.lua.left, G.song && G.song.side === sideOf(u) && '🌊' + G.song.left, u.pierceReady && '🗡️', u.sealed && '🔒', u.guard && '✋'].filter(Boolean).join(' ');
       box.classList.toggle('dazed', !!u.daze);
       box.classList.toggle('tired', u.tired === 1);
       box.classList.toggle('bound', !!u.bound);
@@ -2081,7 +2119,7 @@
     random = online ? seeded(online.seed) : Math.random;
     const unit = id => ({ ...byId(id), el: id, hp: TUNE.hp[id], max: TUNE.hp[id], base: TUNE.hp[id], armor: 0, mana: 0, nu: 0, fury: 0, burn: 0, noheal: 0,
       daze: 0, dazeSeen: false, dazeRest: 0, tired: 0, bound: false, boundRest: 0, guard: false, taken: 0, wall: 0, double: false, grown: 0, sockets: [], mom: 0, gemRest: 0, sealed: 0, sealSeen: false, pierceReady: false, pierceTurn: 0 });
-    Object.assign(G, { busy: false, over: false, duel: false, turn: 'me', streak: 0, clock: 0, chestAt: TUNE.chestFirst, lua: null });
+    Object.assign(G, { busy: false, over: false, duel: false, turn: 'me', streak: 0, clock: 0, chestAt: TUNE.chestFirst, lua: null, song: null });
     G.round++;
     G.noRage = false;
     G.watch = watch;
