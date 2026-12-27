@@ -90,3 +90,6 @@
 #battle#battle#battle .tile.bomb::after { content: attr(data-bomb); position: absolute; right: -4px; bottom: -4px; width: 70%; aspect-ratio: 1; display: grid; place-items: center; padding: 18% 0 0; box-sizing: border-box; border: 0; border-radius: 0; background: url(ui/o-bom.webp) center / contain no-repeat; color: #fff; font: 900 clamp(11px, 4cqw, 18px)/1 system-ui, sans-serif; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 2px #000; pointer-events: none; animation: aimglow .6s ease-in-out infinite alternate; }
 /* bản ngang: số lượt đứng bên trái bàn đá, khỏi đè lên chữ và đá */
 @media (orientation: landscape) { #battle#battle#battle #leo-left { left: auto; right: calc(100% + 8px); top: 0; translate: none; width: 62px; white-space: normal; text-align: center; line-height: 1.25; } }
+/* thách đấu thẳng màn 100: chữ vàng nổi, không khung */
+#leo-map#leo-map button.thach { flex: none; display: block; margin: 2px auto 0; padding: 4px 10px; border: 0; background: none; box-shadow: none; cursor: pointer; font: 800 18px/1.25 'Baloo 2', system-ui, sans-serif; color: #ffe36b; text-shadow: 0 1px 3px #000, 0 0 8px #000, 0 0 16px #ff9d2e; }
+#leo-map#leo-map button.thach small { display: block; font-size: 12.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px #000, 0 0 8px #000; }

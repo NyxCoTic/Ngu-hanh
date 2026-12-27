@@ -9,6 +9,8 @@ window.Kho = (() => {
     immune: { name: 'Miễn Kháng', icon: '🛡️', color: '#ffffff', base: 8, step: 2, text: v => `giảm ${v}% sát thương tuyệt chiêu và Thủy Tiễn` },
     reflect: { name: 'Phản Đòn', icon: '🔁', color: '#c58bff', base: 8, step: 2, text: v => `dội lại ${v}% sát thương` },
     absorb: { name: 'Phong Ấn', icon: '🔒', color: '#45d6c0', base: 8, step: 2, text: v => `mỗi nhát kiếm rút ${Math.round(v / 10)} mana địch` },
+    hp: { name: 'Sinh Lực', icon: '❤️', color: '#ff6fb0', base: 8, step: 2, text: v => `+${v}% máu tối đa` },
+    armor: { name: 'Thiết Giáp', icon: '⛓️', color: '#cfd8e6', base: 8, step: 2, text: v => `+${v} giáp tối đa, vào trận đầy` },
   };
   const KINDS = Object.keys(GEMS);
   const stat = (kind, level) => Math.round(GEMS[kind].base + GEMS[kind].step * level);
@@ -17,7 +19,7 @@ window.Kho = (() => {
   const rand = n => Math.floor(Math.random() * n);
 
   /* ---------- dữ liệu ---------- */
-  const fresh = () => ({ inv: Object.fromEntries(KINDS.map(k => [id(k, 1), 5])), worn: {} });
+  const fresh = () => ({ inv: Object.fromEntries(KINDS.filter(k => k !== 'hp' && k !== 'armor').map(k => [id(k, 1), 5])), worn: {} });
   let data = fresh();
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
@@ -52,7 +54,7 @@ window.Kho = (() => {
     return { ok, kind, level: ok ? level + 1 : level };
   }
   // Tự khảm: trả ngọc đang đeo về kho rồi chọn lại. Ưu tiên cấp cao, mỗi loại một viên trước khi lấy trùng.
-  const ORDER = ['crit', 'pierce', 'immune', 'reflect', 'power', 'absorb'];
+  const ORDER = ['crit', 'hp', 'pierce', 'armor', 'immune', 'reflect', 'power', 'absorb'];
   function autoSocket(hero) {
     const list = worn(hero);
     while (list.length) add(list.pop());
@@ -80,6 +82,14 @@ window.Kho = (() => {
   // Ngọc rơi sau trận: thắng được 3 viên, thua được 1.
   function reward(win) {
     const drops = Array.from({ length: win ? 3 : 1 }, () => ({ kind: KINDS[rand(KINDS.length)], level: win && Math.random() < 0.15 ? 2 : 1 }));
+    drops.forEach(d => add(id(d.kind, d.level)));
+    save();
+    return drops;
+  }
+
+  // Rương xem quảng cáo: 6 viên cấp 2, chắc chắn có Sinh Lực và Thiết Giáp.
+  function ruong() {
+    const drops = ['hp', 'hp', 'armor', 'armor', KINDS[rand(KINDS.length)], KINDS[rand(KINDS.length)]].map(kind => ({ kind, level: 2 }));
     drops.forEach(d => add(id(d.kind, d.level)));
     save();
     return drops;
@@ -205,7 +215,7 @@ window.Kho = (() => {
   };
 
   return {
-    GEMS, SOCKETS, stat, orb, info, forge, reward, socket, unsocket, autoSocket, autoForge,
+    GEMS, SOCKETS, stat, orb, info, forge, reward, ruong, socket, unsocket, autoSocket, autoForge,
     equipped: who => worn(who).map(parse),
     open: (who, then) => { onClose = then || null; open(who); },
     peek: () => data,

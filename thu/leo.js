@@ -190,7 +190,7 @@ window.LEO = (() => {
     { el: 'tho', name: 'Tháp Thổ', tint: '#7a5a24', title: 'Đại Địa Tôn Giả', add: ['da'], deep: ['giap', 'phong'] },
   ];
   const PER = 20, COUNT = TOWERS.length * PER, CHESTS = [30, 45, 60];
-  const SUPREME = 'Ngũ Hành Chí Tôn', PERFECT = 'Thiên Hạ Đệ Nhất';
+  const SUPREME = 'Ngũ Hành Chí Tôn', PERFECT = 'Thiên Hạ Đệ Nhất', CHAMPION = 'Vô Địch Thiên Hạ'; // Vô Địch: thắng màn 100, được đánh thẳng
   const RULES = {
     giap: '🛡️ Địch giáp dày, mỗi lượt đắp thêm',
     hoi: '🌿 Địch tự hồi máu',
@@ -203,7 +203,13 @@ window.LEO = (() => {
     bom: '💣 Bom: phá trong 3 lượt, không thì nổ',
   };
   // Cân bằng nằm cả ở đây: máu địch, độ tinh khôn và số lượt đổi dần qua 100 màn.
-  const CLIMB = { hp: 0.55, hpStep: 0.0036, hpBoss: 0.08, smart: 0.08, smartStep: 0.0095, limit: 30, limitStep: 0.17 };
+  const CLIMB = {
+    hp: 0.6, hpUp: 0.45, hpBoss: 0.08, hpBossUp: 0.015, hpCuoi: 0.66, // máu địch so với máu gốc; `Cuoi` là phần thêm riêng cho màn 100
+    armor: 2, armorUp: 14, // giáp tối đa cộng thêm
+    mana: 2, manaUp: 10,   // mana tối đa cộng thêm, vào trận đầy
+    nuMul: 0.25,           // ghép đá hệ mình được nhiều nộ hơn, tới +25% ở màn cuối
+    smart: 0.08, smartStep: 0.0095, limit: 31, limitStep: 0.08,
+  };
   const ELS = ['kim', 'moc', 'thuy', 'hoa', 'tho'];
   // Dạng bàn: 1 là ô chơi được, 0 là ô khoét
   const SHAPES = {
@@ -216,27 +222,47 @@ window.LEO = (() => {
   // Tháp Kim chơi thử: mỗi màn [dạng bàn, cơ chế: q = hộp quà, b = ô băng, m = bom]
   const KIM = [[], [], [], ['', 'q'], ['thap', 'q'], ['thap'], ['thap', 'b'], ['cuong', 'q'], ['cuong', 'b'], ['cuong', 'qb'],
     ['dao', 'm'], ['dao', 'b'], ['dao', 'q'], ['', 'bm'], ['vong', 'qbm'], ['vong', 'm'], ['vong', 'qb'], ['thap', 'bm'], ['cuong', 'qm'], ['vong', 'qbm']];
+  // Chiêu khủng của địch, mỗi tháp 4 trùm (màn 5, 10, 15, 20), mạnh dần từ tháp đầu tới tháp cuối.
+  const TRUM = [
+    ['vankiem', 'songthan', 'diachan', 'phuong'],
+    ['songthan', 'diachan', 'bangphong', 'runggai'],
+    ['diachan', 'bangphong', 'saobang', 'hoden'],
+    ['bangphong', 'phuong', 'saobang', 'thienloi'],
+    ['hoden', 'thienloi', 'saobang', 'rong'],
+  ];
+  // Màn thường cũng có chiêu từ tháp 3 (nửa trên): mượn chiêu của trùm đầu tháp.
+  const megaAt = (c, k) => k % 5 === 4 ? TRUM[c][(k - 4) / 5] : c >= 2 && k >= 10 ? TRUM[c][0] : null;
+  const tenChieu = id => { const m = window.MANH.CHIEU.find(s => s.id === id); return `${m.icon} ${m.name}`; };
   function stageAt(i) {
     const c = Math.floor(i / PER), k = i % PER, boss = k % 5 === 4, t = TOWERS[c];
     // tháp đầu cho làm quen 3 màn chưa có luật riêng
     const has = new Set(c === 0 && k < 3 ? [] : [...t.add, ...(k >= 10 ? t.deep : [])]);
     const deep = k / (PER - 1); // càng lên cao luật càng gắt
+    const cao = i / (COUNT - 1), cuoi = i === COUNT - 1; // 0 ở màn đầu tiên, 1 ở màn 100
     const [shape = '', extra = ''] = c === 0 ? KIM[k] : [];
     return {
       i, c, k, boss, rules: [...has, ...[['q', 'qua'], ['b', 'bang'], ['m', 'bom']].filter(([x]) => extra.includes(x)).map(x => x[1])],
       shape: shape ? SHAPES[shape][0] : '', dang: shape, holes: holesOf(shape),
       gift: extra.includes('q') ? (boss ? 2 : 1) : 0, ice: extra.includes('b') ? (boss ? 4 : 3) : 0, bomb: extra.includes('m') ? (boss ? 2 : 1) : 0,
       el: !boss && k % 4 === 2 ? ELS[(c + 1 + Math.floor(k / 4)) % 5] : t.el, // thỉnh thoảng có khách hệ khác
-      hp: CLIMB.hp + i * CLIMB.hpStep + (boss ? CLIMB.hpBoss : 0),
+      hp: CLIMB.hp + cao * CLIMB.hpUp + (boss ? CLIMB.hpBoss + c * CLIMB.hpBossUp : 0) + (cuoi ? CLIMB.hpCuoi : 0),
       lv: { smart: Math.min(1, CLIMB.smart + i * CLIMB.smartStep), skill: Math.min(0.9, 0.1 + i * 0.008), guard: 0.02 + i * 0.005, duel: 1.5 + i * 0.025 },
       limit: Math.round(CLIMB.limit - i * CLIMB.limitStep) - (boss ? 1 : 0),
       turnMs: has.has('gap') ? Math.round(20000 - deep * 9000) : 30000,
-      sockets: i < 20 ? 0 : Math.min(3, Math.floor(i / 25)), gem: 1 + Math.floor(i / 30), noGems: true,
-      armor: has.has('giap') ? Math.round(12 + deep * 18) : 0, armorUp: has.has('giap') ? (boss ? 4 : 2) : 0,
+      sockets: i < 20 ? 0 : Math.min(3, Math.floor(i / 25)), gem: 1 + Math.floor(i / 30),
+      armor: Math.round(CLIMB.armor + cao * CLIMB.armorUp) + (has.has('giap') ? Math.round(12 + deep * 18) : 0) + (cuoi ? 4 : 0),
+      armorUp: Math.floor(c / 2) + (has.has('giap') ? (boss ? 4 : 2) : 0) , // giáp đắp lại mỗi lượt
+      mana: Math.round(CLIMB.mana + cao * CLIMB.manaUp) + (cuoi ? 2 : 0),
+      nuMul: 1 + CLIMB.nuMul * cao,
+      nuUp: [0, 0, 0, 0, 1][c], // nộ tự tích mỗi lượt
       regen: has.has('hoi') ? Math.round(3 + deep * 3) : 0,
       fire: has.has('lua') ? 3 : 0, fireMore: has.has('lua') ? (boss ? 3 : 2) : 0,
       rock: has.has('da') ? 2 + Math.round(deep * 2) : 0,
       noSkill: has.has('phong'),
+      mega: megaAt(c, k),
+      megaNu: boss ? 2 + c : 0, // nộ có sẵn khi vào trận
+      megaHam: cuoi ? 1 : 0.4 + 0.5 * cao, // đầy nộ thì bao nhiêu phần trăm tung ngay
+      megaLuc: 0.35 + 0.25 * cao, // sát thương chiêu của địch: khoảng 1/3 sức ở màn đầu, 60% ở màn cuối
     };
   }
   const progress = () => load('nguhanh.nguthap', {});
@@ -248,7 +274,7 @@ window.LEO = (() => {
   function title(p = progress()) {
     if (TOWERS.every((_, c) => starsIn(p, c) === PER * 3)) return PERFECT;
     const done = TOWERS.filter((_, c) => p[c * PER + PER - 1]);
-    return done.length === TOWERS.length ? SUPREME : done.at(-1)?.title || '';
+    return done.length === TOWERS.length ? SUPREME : p[COUNT - 1] ? CHAMPION : done.at(-1)?.title || '';
   }
   const sow = (key, n) => {
     const b = B(), pool = b.G.grid.flat().filter(x => x && !x.fire && !x.rock && !x.ice && !x.bomb && x.t !== 'ruong' && x.t !== 'qua');
@@ -274,9 +300,11 @@ window.LEO = (() => {
   // sau khi bày bàn
   function setup(f) {
     const G = B().G, v = G.foe;
-    if (f.armor) { v.armorCap += f.armor; v.armor = v.armorCap; } // trùm giáp dày: thêm ngoài mức của hệ
+    v.armorCap += f.armor; v.armor = v.armorCap; // càng lên cao địch càng dày giáp, nhiều mana
+    v.manaCap += f.mana; v.mana = v.manaCap;
     if (f.fire) sow('fire', f.fire);
     G.floorTurns = 0;
+    if (f.mega) v.nu = f.megaNu;
     if (f.gift) fill('qua', f.gift);
     if (f.ice) fill('ice', f.ice);
     if (f.bomb) fill('bomb', f.bomb);
@@ -291,7 +319,7 @@ window.LEO = (() => {
     const el = document.createElement('div');
     el.id = 'leo-left';
     const n = Math.max(0, f.limit - B().G.floorTurns);
-    el.textContent = `⌛ Còn ${n} lượt`;
+    el.textContent = `⌛ Còn ${n} lượt${f.mega ? ` · ⚠️ ${tenChieu(f.mega)}` : ''}`;
     el.classList.toggle('low', n <= 3);
     $('.board-wrap').appendChild(el);
   }
@@ -300,6 +328,7 @@ window.LEO = (() => {
     const G = B().G, v = G.foe;
     if (side === 'foe') {
       if (f.armorUp) v.armor = Math.min(v.armorCap, v.armor + f.armorUp);
+      if (f.nuUp) v.nu = Math.min(B().TUNE.nuFull, v.nu + f.nuUp);
       if (f.regen && !v.noheal) v.hp = Math.min(v.max, v.hp + f.regen);
       return;
     }
@@ -326,7 +355,7 @@ window.LEO = (() => {
       const count = (first ? (f.k === PER - 1 ? 3 : f.boss ? 2 : 1) : 0) + chests * 2;
       if (chests) body += `<p>🎁 <b>Mở rương sao của ${t.name}!</b></p>`;
       if (count) {
-        const loot = Array.from({ length: count }, () => Kho.reward(true)).flat();
+        const loot = Array.from({ length: count * (window.TROLUC?.x2() ? 2 : 1) }, () => Kho.reward(true)).flat();
         body += `<p><b>Phần thưởng:</b></p><div class="gear leo-loot">${loot.map(d => `<div>${Kho.orb(d.kind, d.level)}<small>${Kho.GEMS[d.kind].name}</small></div>`).join('')}</div>`;
       }
       if (title(p) !== had) body += `<p class="leo-title">Danh hiệu mới<b class="hieu">${title(p)}</b></p>`;
@@ -336,7 +365,7 @@ window.LEO = (() => {
     const ic = (n, text) => `<img src="ui/moi/ic-${n}.webp" alt=""><span>${text}</span>`;
     const buttons = [
       win && f.k < PER - 1 ? [ic('kiem', `Lên màn ${n + 1} ›`), next, 'go'] : win ? [ic('thap', 'Sang tháp khác ›'), () => after(() => towers(heroId)), 'go'] : [ic('kiem', 'Đánh lại'), again, 'go'],
-      [ic('thap', 'Về tháp'), () => after(() => tower(heroId, f.c)), 'go'],
+      [ic('thap', 'Về tháp'), () => after(() => open(progress(), f.c) ? tower(heroId, f.c) : towers(heroId)), 'go'],
       [ic('tuong', 'Chọn nhân vật'), b.leave, 'go'],
     ];
     return { title: win ? `Qua màn ${n}!` : 'Thất bại', body, buttons };
@@ -365,7 +394,11 @@ window.LEO = (() => {
     const all = TOWERS.reduce((sum, _, c) => sum + starsIn(p, c), 0);
     const map = screen('Tháp Ngũ Hành', `${all}/${COUNT * 3}`, `<div class="isles">
       <p class="leo-title">${mine ? `Danh hiệu của bạn<b>${mine}</b>` : 'Chinh phục đỉnh tháp để nhận danh hiệu'}</p><div class="sea">${isles}</div>
+      <button type="button" class="thach">👑 ${p[COUNT - 1] ? 'Đấu lại màn 100' : `Thách đấu ngay màn 100<small>Thắng là nhận danh hiệu ${CHAMPION}</small>`}</button>
+      <button type="button" class="thach troluc">📺 Trợ lực</button>
       <p class="goal">Qua cả 5 tháp: <b>${SUPREME}</b><br>Đủ ${COUNT * 3} ★: <b>${PERFECT}</b></p></div>`, () => b.chooseFoe(heroId));
+    map.querySelector('.thach').onclick = () => conquer(heroId, COUNT - 1);
+    map.querySelector('.troluc').onclick = () => window.TROLUC.open();
     map.querySelector('.isles').onclick = e => {
       const isle = e.target.closest('.isle');
       if (isle && !isle.classList.contains('shut')) tower(heroId, +isle.dataset.c);
@@ -398,7 +431,7 @@ window.LEO = (() => {
     Object.assign(b.LEVELS.tower, { name: `Màn ${f.k + 1}`, icon: '🗼', note: t.name }, f.lv);
     b.start(heroId, f.el, { floor: f });
     // không còn bảng trước trận: luật của màn hiện ngay trên bàn
-    show(`🗼 <b>${t.name} · Màn ${f.k + 1}${f.boss ? ' · Trùm' : ''}</b>. Hạ địch trong <b>${f.limit} lượt</b>.${f.shape ? `<br>🧩 ${f.shape}` : ''}${f.rules.map(r => `<br>${RULES[r]}`).join('')}`, [], 5000);
+    show(`🗼 <b>${t.name} · Màn ${f.k + 1}${f.boss ? ' · Trùm' : ''}</b>. Hạ địch trong <b>${f.limit} lượt</b>.${f.mega ? `<br>⚠️ Địch mang chiêu khủng <b>${tenChieu(f.mega)}</b>, đầy nộ là tung.` : ''}${f.shape ? `<br>🧩 ${f.shape}` : ''}${f.rules.map(r => `<br>${RULES[r]}`).join('')}`, [], 5000);
   }
 
   return { count: () => { const f = B().G.floor; if (f) left(f); }, first, teach, tip, towers, tower, conquer, stageAt, title, setup, turn, result, hide };

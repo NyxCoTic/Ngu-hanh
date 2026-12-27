@@ -24,6 +24,18 @@
     return el;
   };
   // vùng bấm: chạm vào tranh là bấm nút thật
+  const thach = (vung, ngang) => {
+    const that = $('#leo-map .thach');
+    if (!that) return;
+    them('span', 'chu-thap chu-thach' + (ngang ? ' ngang' : ''), vung, that.querySelector('small') ? '<b>👑 Thách đấu màn 100</b><small>Thắng là Vô Địch Thiên Hạ</small>' : '<b>👑 Đấu lại màn 100</b>');
+    bam(vung, that, 'Thách đấu màn 100');
+  };
+  const troLuc = vung => {
+    const that = $('#leo-map .troluc');
+    if (!that) return;
+    them('span', 'chu-thap chu-thach', vung, '<b>📺 Trợ lực</b>');
+    bam(vung, that, 'Trợ lực');
+  };
   const bam = (vung, that, ten) => {
     if (!that) return;
     const b = them('button', 'cham', vung);
@@ -131,8 +143,10 @@
       el.type = 'button';
       el.className = `the${b.getAttribute('aria-pressed') === 'true' ? ' dang' : ''}`;
       el.setAttribute('aria-label', `${Kho.GEMS[loaiCua(b)].name} cấp ${capCua(b)}`);
-      el.innerHTML = `<i class="manh"></i><span class="cap">Cấp ${capCua(b)}</span><span class="dem">${b.querySelector('small').textContent}</span>`;
-      manh(el.firstChild, [x, y, 240, 266], 'kho-ngang-mau');
+      const moi = loaiCua(b) === 'hp' || loaiCua(b) === 'armor'; // hai loại mới không có trên mẫu vẽ
+      el.innerHTML = `<i class="manh${moi ? ' moi' : ''}"></i>${moi ? `<b class="ten">${Kho.GEMS[loaiCua(b)].name}</b>` : ''}<span class="cap">Cấp ${capCua(b)}</span><span class="dem">${b.querySelector('small').textContent}</span>`;
+      if (moi) el.firstChild.style.backgroundImage = `url(ui/man/ngoc-${loaiCua(b)}.webp)`;
+      else manh(el.firstChild, [x, y, 240, 266], 'kho-ngang-mau');
       el.onclick = () => { b.click(); doi(); };
       tui.appendChild(el);
     });
@@ -239,6 +253,8 @@
       const hieu = $('#leo-map .leo-title b')?.textContent;
       if (hieu) them('span', 'chu-thap hieu-thap', [436, 690, 800, 46], `Danh hiệu của bạn: <b>${hieu}</b>`);
       bam([33, 33, 190, 70], $('#leo-map .back'), 'Về');
+      thach([436, 862, 800, 74], true);
+      troLuc([1415, 100, 236, 56]);
     },
     // leo tháp ngang: nền có sẵn 8 đảo trống, mỗi trang đặt 8 màn (20 màn chia 3 trang)
     'leo-ngang'() {
@@ -309,7 +325,7 @@
         [...qua].forEach(([khoa, n], k) => {
           const [loai, cap] = khoa.split(':'), x = x0 + buoc * k, c = Number(cap.match(/\d+/)?.[0]);
           anh('qua', [x - to / 2, 447 - to / 2, to, to], `ngoc-${loai}`);
-          them('span', 'nhan-qua', [x - Math.min(206, buoc - 8) / 2, 500, Math.min(206, buoc - 8), 44], `${Kho.GEMS[loai].name}${c > 1 ? ` ${c}` : ''}${n > 1 ? ` ×${n}` : ''}`);
+          if (qua.size <= 5) them('span', 'nhan-qua', [x - Math.min(206, buoc - 8) / 2, 500, Math.min(206, buoc - 8), 44], `${Kho.GEMS[loai].name}${c > 1 ? ` ${c}` : ''}${n > 1 ? ` ×${n}` : ''}`);
         });
       }
       const hieu = body.querySelector('.hieu')?.textContent;
@@ -381,7 +397,7 @@
           const [loai, cap] = khoa.split(':'), x = x0 + buoc * k;
           anh('qua', [x - to / 2 - 18, 886 - to / 2, to, to], `ngoc-${loai}`);
           them('span', 'dem', [x + to / 2 - 40, 908, 80, 50], `×${n}`);
-          them('span', 'ten', [x - buoc / 2 - 12, 962, buoc, 30], `${Kho.GEMS[loai].name} ${cap}`);
+          if (qua.size <= 4) them('span', 'ten', [x - buoc / 2 - 12, 962, buoc, 30], `${Kho.GEMS[loai].name} ${cap}`);
         });
       }
       const hieu = body.querySelector('.hieu')?.textContent;
@@ -418,6 +434,8 @@
       them('span', 'hop', [430, 100, 215, 30], `${$('#leo-map header span')?.textContent ?? ''}`);
       them('span', 'hop', [30, 1040, 597, 30], $('#leo-map .leo-title b')?.textContent ?? '');
       bam([80, 945, 500, 90], $('#leo-map .back'), 'Quay lại');
+      thach([350, 772, 262, 84]);
+      troLuc([380, 862, 200, 52]);
     },
     luat() {
       $$('#m-body [data-tab]').slice(0, 6).forEach((t, i) => bam([35, [261, 377, 491, 601, 707, 813][i] - 52, 590, 104], t));

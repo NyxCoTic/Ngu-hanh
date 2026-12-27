@@ -32,7 +32,7 @@
 
   // Lợi ích của từng màu và thế mạnh mà nó khoá được khi khắc hệ đối thủ.
   // chiêu phụ biến đổi bàn đá (không nổ): số viên mỗi hệ, máu mất khi giẫm lửa
-  Object.assign(TUNE, { forge: 3, grove: 4, wash: 1, mines: 4, mineHit: 8, rocks: 4, luaHit: 4, luaTurns: 3, songTurns: 3 });
+  Object.assign(TUNE, { forge: 3, grove: 4, wash: 1, mines: 4, mineHit: 8, rocks: 4, luaHit: 4, luaTurns: 3, songTurns: 3, bangDong: 8, capMax: 30, capHp: 0.02, capGiap: 0.7 });
   // giáp (ar) và mana (mp) tối đa của từng hệ; vào trận giáp đầy, mana một nửa; bên khắc hệ đối thủ được thêm mức tối đa
   Object.assign(TUNE, { start: { kim: { ar: 60, mp: 12 }, moc: { ar: 50, mp: 14 }, thuy: { ar: 45, mp: 18 }, hoa: { ar: 40, mp: 16 }, tho: { ar: 80, mp: 10 } }, khac: { ar: 10, mp: 2 } });
   // rương báu: hiện từ lượt `chestFirst`, khoá 1 lượt rồi mở được trong `chestTurns` lượt
@@ -877,6 +877,8 @@
   }
   function wantsUlt(side) {
     const u = G[side], v = G[foeOf(side)];
+    // chiêu khủng: đầy nộ mới tung được; màn càng cao máy càng tung ngay, đối thủ dựng khiên thì chờ
+    if (mega(side)) return !v.guard && Math.random() < G.floor.megaHam;
     const kill = v.hp <= v.max * TUNE.ultHalf * (TUNE.ultScale[u.id] ?? 1);
     if (kill) return true;
     if (v.guard) return false;
@@ -1029,7 +1031,7 @@
   function stone(side, t, n, noRage) {
     const u = G[side], v = G[foeOf(side)];
     const mine = t === u.el, k = n * (mine ? 2 : 1), x = xOf(side);
-    if (mine && !noRage && !G.noRage) u.nu = Math.min(TUNE.nuFull, u.nu + n);
+    if (mine && !noRage && !G.noRage) u.nu = Math.min(TUNE.nuFull, u.nu + Math.round(n * (side !== G.my && G.floor ? G.floor.nuMul : 1)));
     if (t === 'kim') u.armor = Math.min(u.armorCap, u.armor + TUNE.armor * k);
     if (t === 'moc') heal(u, TUNE.heal * k, x);
     if (t === 'thuy') u.mana = Math.min(manaCap(u), u.mana + TUNE.mana * k);
@@ -1338,8 +1340,13 @@
     setTimeout(() => el.remove(), 2100);
     return el;
   }
-  // chiêu khủng đang mang thay hẳn tuyệt chiêu gốc (đủ nộ là tung); chỉ người chơi, không dùng trong trận qua mạng
-  const mega = side => side === G.my && !G.net && !G.watch && window.MANH?.current() || null;
+  // chiêu khủng đang mang thay hẳn tuyệt chiêu gốc (đủ nộ là tung); không dùng trong trận qua mạng.
+  // Phía đối thủ chỉ có ở những màn tháp được giao chiêu (leo.js).
+  const mega = side => {
+    if (G.net || G.watch) return null;
+    if (side === G.my) return window.MANH?.current() || null;
+    return G.floor?.mega && window.MANH?.CHIEU.find(s => s.id === G.floor.mega) || null;
+  };
   // mặt sợ hãi trên khung avatar: đổi sang mặt đau, mặt xám xanh, mồ hôi túa ra, run lẩy bẩy; trả về hàm gỡ
   function soHai(side) {
     const mat = faceBox(side), r = mat.getBoundingClientRect?.();
@@ -1359,7 +1366,7 @@
     react(side, 'cast');
     say(`${u.name} tung ${m.name}!`);
     const inZone = new Set(tiles().filter(x => x.t !== 'ruong')), prize = takeChest(side, inZone, []), gifts = takeGifts(side, inZone, []);
-    const { cells, tam } = m.id === 'rong' ? { cells: [...inZone] } : vungMega(m.id, [...inZone]);
+    const { cells, tam, dong = [] } = m.id === 'rong' ? { cells: [...inZone] } : vungMega(m.id, [...inZone]);
     if (G.speed) {
       // nhân vật xuất chiêu trước, chiêu giáng sau
       await window.MANH.xuat(window.FXIMG?.[`pose-${u.id}`] ?? (typeof NVSRC === 'function' ? NVSRC(`${u.id}-0`) : `nv/${u.id}-0.webp`), m.name, u.name);
@@ -1385,7 +1392,7 @@
         artMood(side, 'gian', 1400);
         react(foe, 'hurt', 90);
       }, {
-        o, bay, tuPhai: side !== G.my, cells: bay, tam: tam && FX.mid(tam.el), toi: { foe: FX.mid(matKia), me: FX.mid(matMinh) },
+        o, bay, tuPhai: side !== G.my, cells: bay, tam: tam && FX.mid(tam.el), dong: dong.map(x => { const p = FX.mid(x.el); return { x: p.x, y: p.y, s: p.w }; }), toi: { foe: FX.mid(matKia), me: FX.mid(matMinh) },
         den: phe => {
           if (round !== G.round) return;
           SFX.gem();
@@ -1402,11 +1409,13 @@
     const count = {};
     cells.forEach(x => { count[x.t] = (count[x.t] || 0) + 1; });
     for (const t of IDS) if (count[t]) stone(side, t, count[t], true); // đá bay về ai thì có tác dụng thật
+    dong.forEach(x => { x.ice = true; mark(x); }); // đá bị đóng băng ở lại trên bàn, ghép trúng mới phá được
     const blasted = drop(cells, 'gone');
     // kiếm đã bay tới nơi rồi: đòn nổ ngay tại khung đối thủ
     G.origin = G.speed ? [FX.mid(faceBox(foeOf(side)))] : null; G.originSide = side;
     const chan = v.guard; // khiên đỡ thì không dính hiệu ứng kèm theo
-    attack(side, Math.round((v.max * m.dmg + TUNE.sword * (count.kiem || 0)) * (1 - power(v, 'immune', 0.6))), { tag: ` ${m.icon}`, pierce: m.id === 'saobang' && !chan });
+    const nhe = side === G.my ? 1 : G.floor.megaLuc; // chiêu của địch trong tháp nhẹ hơn ở màn thấp
+    attack(side, Math.round((v.max * m.dmg + TUNE.sword * (count.kiem || 0)) * nhe * (1 - power(v, 'immune', 0.6))), { tag: ` ${m.icon}`, pierce: m.id === 'saobang' && !chan });
     if (!chan) theoMega(side, m.id);
     u.tired = 2;
     hud();
@@ -1424,11 +1433,16 @@
   // vùng đá mỗi chiêu khủng phá (Thần Long phá cả bàn)
   function vungMega(id, all) {
     const tron = list => takeSome([...list], list.length);
-    let cells = all, tam = null;
+    let cells = all, tam = null, dong = [];
     if (id === 'vankiem') { const k = all.filter(x => x.t === 'kiem'); cells = [...k, ...tron(all.filter(x => x.t !== 'kiem')).slice(0, Math.max(0, 22 - k.length))]; }
     if (id === 'songthan') { const hang = [...new Set(all.map(x => x.r))].sort((a, b) => a - b), dau = rand(Math.max(1, hang.length - 2)), cum = hang.slice(dau, dau + 3); cells = all.filter(x => cum.includes(x.r)); }
     if (id === 'diachan') cells = all.filter(x => (x.r + x.c) % 2 === 0);
-    if (id === 'bangphong') cells = tron(all).slice(0, 16);
+    if (id === 'bangphong') { // mảng hình thoi vỡ, rồi vài viên quanh đó bị đóng băng
+      tam = tron(all.filter(x => x.r >= 2 && x.r <= N - 3 && x.c >= 2 && x.c <= N - 3))[0] ?? all[0];
+      const cach = x => Math.abs(x.r - tam.r) + Math.abs(x.c - tam.c);
+      cells = all.filter(x => cach(x) <= 2);
+      dong = tron(all.filter(x => cach(x) > 2 && cach(x) <= 4 && !x.ice && !x.bomb && !x.rock && x.t !== 'qua')).slice(0, TUNE.bangDong);
+    }
     if (id === 'phuong') cells = all.filter(x => x.r === x.c || x.r + x.c === N - 1);
     if (id === 'runggai') cells = all.filter(x => x.r === 0 || x.c === 0 || x.r === N - 1 || x.c === N - 1);
     if (id === 'hoden') cells = all.filter(x => x.r >= 1 && x.r <= N - 2 && x.c >= 1 && x.c <= N - 2);
@@ -1437,7 +1451,7 @@
       cells = all.filter(x => (x.r - tam.r) ** 2 + (x.c - tam.c) ** 2 <= 9);
     }
     if (id === 'thienloi') cells = tron(all).slice(0, 26);
-    return { cells, tam };
+    return { cells, tam, dong };
   }
   // hiệu ứng kèm theo của từng chiêu khủng
   function theoMega(side, id) {
@@ -2130,7 +2144,7 @@
     G.foe = unit(foeId);
     G.me.sockets = Kho.equipped(myId).map(g => ({ ...g, sealed: 0 }));
     const avg = Math.round(G.me.sockets.reduce((sum, g) => sum + g.level, 0) / Math.max(1, G.me.sockets.length)) || 1;
-    G.foe.sockets = Array.from({ length: SOCKETS }, () => ({ kind: pick(Object.keys(RELICS)), level: Math.max(1, Math.min(9, avg + rand(3) - 1)), sealed: 0 }));
+    G.foe.sockets = Array.from({ length: SOCKETS }, () => ({ kind: pick(Object.keys(RELICS).filter(k => k !== 'hp' && k !== 'armor')), level: Math.max(1, Math.min(9, avg + rand(3) - 1)), sealed: 0 }));
     if (watch) G.me.sockets = G.foe.sockets.map(() => ({ kind: pick(Object.keys(RELICS)), level: 1, sealed: 0 }));
     if (watch) G.foe.sockets.forEach(g => { g.level = 1; });
     if (online) [G.me.sockets, G.foe.sockets] = online.gear.map(list => list.map(g => ({ ...g, sealed: 0 })));
@@ -2145,7 +2159,14 @@
     if (floor) { // địch mạnh theo tầng; không được bù lượt đi sau
       G.foe.base = G.foe.max = G.foe.hp = Math.round(TUNE.hp[foeId] * floor.hp);
       G.foe.sockets = G.foe.sockets.slice(0, floor.sockets).map(g => ({ ...g, level: Math.min(9, floor.gem) }));
-      if (floor.noGems) G.me.sockets = [];
+    }
+    // ngọc Sinh Lực, Thiết Giáp tăng chỉ số lúc vào trận; khi leo tháp người chơi còn được cộng theo cấp
+    for (const u of [G.me, G.foe]) {
+      const gem = kind => u.sockets.reduce((sum, g) => g.kind === kind ? sum + Kho.stat(kind, g.level) : sum, 0);
+      const bac = floor && u === G.me ? Math.min(TUNE.capMax, window.MANH?.cap() ?? 1) - 1 : 0;
+      u.base = u.max = u.hp = Math.round(u.max * (1 + gem('hp') / 100 + bac * TUNE.capHp));
+      const giap = Math.round(gem('armor') + bac * TUNE.capGiap);
+      u.armorCap += giap; u.armor += giap;
     }
     view.querySelectorAll('.sockets').forEach(row => { delete row.dataset.key; });
     view.querySelectorAll('.fighter').forEach(box => {
@@ -2222,7 +2243,8 @@
       body += `<p>${winner.name} thắng.</p>`;
       buttons = [['Xem trận nữa', () => start(me.id, foe.id, { watch: true, levels: G.lv })], ['Tôi vào đánh', () => chooseFoe(me.id)], ['Về màn chính', leave]];
     } else if (!G.floor) {
-      const loot = Kho.reward(win).map(d => `<div>${Kho.orb(d.kind, d.level)}<small>${RELICS[d.kind].name}</small></div>`).join('');
+      const x2 = win && window.TROLUC?.x2();
+      const loot = [...Kho.reward(win), ...(x2 ? Kho.reward(win) : [])].map(d => `<div>${Kho.orb(d.kind, d.level)}<small>${RELICS[d.kind].name}</small></div>`).join('');
       body += `<p>${win ? `${mine.name} đã hạ ${theirs.name}.` : `${theirs.name} đã thắng.`}</p><p><b>Nhặt được:</b></p><div class="gear">${loot}</div>`;
       buttons = online ? [['Đấu lại', () => { modal('Chờ đối thủ', '<p>Trận mới bắt đầu khi cả hai cùng bấm Đấu lại.</p>', [['Thoát phòng', leave]]); room?.again(); }], ['Thoát phòng', leave]]
         : [['Chơi lại', () => start(me.id, foe.id)], ['Đối thủ khác', () => start(me.id, pick(HEROES.filter(h => h.id !== me.id && h.id !== foe.id)).id)], ['Chọn nhân vật', leave]];

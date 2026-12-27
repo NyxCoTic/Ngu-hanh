@@ -158,3 +158,9 @@ body:has(#tranh[data-man="saoluu-ngang"]:not([hidden])) #saoluu { visibility: hi
 #tranh .the .dem { left: 47%; top: 66%; width: 36%; height: 16%; }
 #tranh .the.dang { border-radius: 2cqh; box-shadow: 0 0 2cqh #ffe566, inset 0 0 2cqh #ffe566; }
 #tranh .tui p { font: italic 700 3cqh 'Lora', Georgia, serif; }
+#tranh .chu-thap.chu-thach { flex-direction: column; line-height: 1.3; color: #ffe27a; font-size: 2.15cqh; text-shadow: 0 0 .5cqh #1a0b4a, 0 0 1cqh #1a0b4a, 0 0 1.8cqh #ff9d2e; }
+#tranh .chu-thap.chu-thach small { font-size: 1.75cqh; color: #fff; text-shadow: 0 0 .5cqh #1a0b4a, 0 0 1cqh #1a0b4a, 0 .2cqh .4cqh #1a0b4a; }
+#tranh .chu-thap.chu-thach.ngang { flex-direction: row; gap: .5em; font-size: 4.6cqh; }
+#tranh .chu-thap.chu-thach.ngang small { font-size: 3.6cqh; }
+#tranh .tui .the .manh.moi { background: center 30% / 88% auto no-repeat; }
+#tranh .tui .the .ten { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font-size: 1.5cqw; font-weight: 800; white-space: nowrap; text-shadow: 0 0 .5cqw #1a0b4a, 0 0 .9cqw #1a0b4a; }

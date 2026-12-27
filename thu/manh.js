@@ -6,10 +6,10 @@ window.MANH = (() => {
   const XP_CAP = 80; // điểm cho mỗi cấp
   // cap: cần cấp mấy · thap: đỉnh tháp thứ mấy (0..4), 'het' là cả năm · dmg: phần máu tối đa lấy đi (chỉ chiêu đã làm xong)
   const CHIEU = [
-    { id: 'vankiem', name: 'Vạn Kiếm', icon: '🗡️', cap: 3, dmg: 0.24, ta: 'mưa kiếm: phá mọi đá kiếm, kiếm cộng vào đòn' },
+    { id: 'vankiem', name: 'Vạn Kiếm', icon: '🗡️', cap: 3, dmg: 0.24, ta: 'lốc kiếm: kiếm lao xuống phá mọi đá kiếm, kiếm cộng vào đòn' },
     { id: 'songthan', name: 'Sóng Thần', icon: '🌊', cap: 6, dmg: 0.24, ta: 'quét một cụm 3 hàng bất kỳ, 3 lượt sau sóng tự cuốn thêm 1 hàng bất kỳ; dập lửa địch, gỡ cháy' },
     { id: 'diachan', name: 'Địa Chấn', icon: '💢', cap: 9, dmg: 0.26, ta: 'nứt cả bàn, đánh vỡ nửa giáp địch' },
-    { id: 'bangphong', name: 'Băng Phong', icon: '❄️', cap: 12, dmg: 0.18, ta: 'đóng băng địch: mất lượt kế tiếp' },
+    { id: 'bangphong', name: 'Băng Phong', icon: '❄️', cap: 12, dmg: 0.18, ta: 'mưa băng: vỡ một mảng hình thoi, đóng băng đá xung quanh, địch mất lượt kế tiếp' },
     { id: 'phuong', name: 'Phượng Hoàng', icon: '🦅', thap: 0, dmg: 0.28, ta: 'phá hai đường chéo, cả bàn hoá đá lửa: 3 lượt địch ghép đá là bị thiêu' },
     { id: 'runggai', name: 'Rừng Gai', icon: '🌵', thap: 1, dmg: 0.28, ta: 'gai siết từ viền vào, địch không hồi máu được' },
     { id: 'hoden', name: 'Hố Đen', icon: '🕳️', thap: 2, dmg: 0.3, ta: 'hút đá giữa bàn, địch mất mana và nửa nộ' },
@@ -25,10 +25,13 @@ window.MANH = (() => {
   const canh = s => s.cap ? `Cấp ${s.cap}` : s.thap === 'het' ? 'Đỉnh cả 5 tháp' : `Đỉnh tháp ${s.thap + 1}`;
   let chon = THU ? location.search.match(/[?&]chieu=(\w+)/)?.[1] ?? 'rong' : null;
   try { chon ??= localStorage.getItem('nguhanh.chieu'); } catch { /* bị chặn thì thôi */ }
-  const current = () => CHIEU.find(s => s.id === chon && s.dmg && mo(s)) || null;
+  // chiêu mượn nhờ xem quảng cáo: dùng được một trận, được ưu tiên hơn chiêu đang lắp
+  const muon = () => { try { return localStorage.getItem('nguhanh.muon'); } catch { return null; } };
+  const current = () => CHIEU.find(s => s.id === muon() && s.dmg) || CHIEU.find(s => s.id === chon && s.dmg && mo(s)) || null;
 
   // cộng điểm cuối trận, trả về dòng báo để đắp vào bảng kết quả
   function reward(win, floor) {
+    store('nguhanh.muon', ''); // hết trận là trả chiêu mượn
     const truoc = cap(), them = win ? (floor ? 50 : 40) : 15;
     const daMo = CHIEU.filter(mo);
     store('nguhanh.cap', JSON.stringify({ xp: xp() + them }));
@@ -44,14 +47,16 @@ window.MANH = (() => {
       <p>Cấp ${cap()} · ${xp() % XP_CAP}/${XP_CAP} điểm. Lắp một chiêu vào ô tuyệt chiêu: chiêu này thay tuyệt chiêu gốc, đủ 16 nộ thì tung.</p>
       <ul>${CHIEU.map(s => {
     const co = mo(s), dung = current() === s;
-    return `<li class="${co ? '' : 'khoa'}${dung ? ' dung' : ''}"><i><img src="ui/manh/${s.id === 'rong' ? 'rong-nut' : 'nut-' + s.id}.webp" alt=""></i><span><b>${s.name}</b><small>${s.ta}</small></span>
-          ${!co ? `<em>🔒 ${canh(s)}</em>` : !s.dmg ? '<em>Sắp có</em>' : `<button type="button" data-id="${s.id}">${dung ? 'Đang mang ✓' : 'Mang theo'}</button>`}</li>`;
+    return `<li class="${co || dung ? '' : 'khoa'}${dung ? ' dung' : ''}"><i><img src="ui/manh/${s.id === 'rong' ? 'rong-nut' : 'nut-' + s.id}.webp" alt=""></i><span><b>${s.name}</b><small>${s.ta}</small></span>
+          ${!co ? (dung ? '<em>Đang mượn 1 trận ✓</em>' : `<em>🔒 ${canh(s)}<button type="button" data-muon="${s.id}">📺 Mượn 1 trận</button></em>`) : !s.dmg ? '<em>Sắp có</em>' : `<button type="button" data-id="${s.id}">${dung ? 'Đang mang ✓' : 'Mang theo'}</button>`}</li>`;
   }).join('')}</ul><p><small>Đấu với bạn qua mạng chưa dùng được chiêu khủng.</small></p>`;
     man.hidden = false;
     man.querySelector('.ve').onclick = () => { man.hidden = true; };
     man.querySelector('ul').onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.muon) return window.TROLUC.xem(() => { store('nguhanh.muon', b.dataset.muon); open(); });
+      store('nguhanh.muon', '');
       chon = current()?.id === b.dataset.id ? '' : b.dataset.id;
       store('nguhanh.chieu', chon);
       open();
