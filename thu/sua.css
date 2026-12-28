@@ -363,3 +363,29 @@ html body #battle#battle#battle#battle #ult.mega[data-chieu="thienloi"] em::befo
 #troluc figure .orb { display: block; width: 58px; height: 58px; margin: 0 auto; position: relative; }
 #manh li em button { display: block; font-size: 12.5px; }
 #leo-map#leo-map button.troluc { font-size: 15px; }
+
+/* màn đầu tháp: thứ chưa mở thì ẩn */
+html body #battle#battle#battle#battle#battle[data-khoa~="giap"] .fighter > .ar { visibility: hidden !important; }
+html body #battle#battle#battle#battle#battle[data-khoa~="mana"] .fighter > .mp { visibility: hidden !important; }
+html body #battle#battle#battle#battle#battle[data-khoa~="duel"] .fighter > .mo { visibility: hidden !important; }
+html body #battle#battle#battle#battle#battle[data-khoa~="chieu"] #skill { visibility: hidden !important; }
+html body #battle#battle#battle#battle#battle[data-khoa~="don"] #guard { visibility: hidden !important; }
+
+/* quà ngày và nhiệm vụ */
+#troluc h3 { margin: 14px 0 6px; font: 800 18px 'Baloo 2', system-ui, sans-serif; color: #ffe58a; }
+#troluc ol.moc { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 0 auto 8px; padding: 0; list-style: none; max-width: 26em; }
+#troluc ol.moc li { font-size: 11px; opacity: .65; }
+#troluc ol.moc li b { display: block; font-size: 14px; }
+#troluc ol.moc li small { display: block; }
+#troluc ol.moc li.nay { opacity: 1; color: #ffe36b; transform: scale(1.15); }
+#troluc ol.moc li.xong { opacity: 1; color: #9df27a; }
+#troluc ul.viec { margin: 0 auto; padding: 0; list-style: none; max-width: 24em; text-align: left; }
+#troluc ul.viec li { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; font-size: 15px; }
+#troluc ul.viec small { display: block; font-size: 12px; opacity: .8; }
+#troluc ul.viec button { margin: 0; }
+#troluc .vua { color: #9df27a; }
+
+
+/* đang hiện lời chỉ dẫn thì làm mờ thanh chỉ số phía trên cho dễ đọc */
+#battle#battle .fighters, #battle#battle #timer { transition: opacity .3s; }
+#battle#battle:has(#leo-note) .fighters { opacity: .1; }

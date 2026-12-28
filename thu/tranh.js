@@ -33,8 +33,8 @@
   const troLuc = vung => {
     const that = $('#leo-map .troluc');
     if (!that) return;
-    them('span', 'chu-thap chu-thach', vung, '<b>📺 Trợ lực</b>');
-    bam(vung, that, 'Trợ lực');
+    them('span', 'chu-thap chu-thach', vung, '<b>🎁 Quà & Trợ lực</b>');
+    bam(vung, that, 'Quà & Trợ lực');
   };
   const bam = (vung, that, ten) => {
     if (!that) return;

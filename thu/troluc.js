@@ -13,7 +13,8 @@ window.TROLUC = (() => {
   function open() {
     man ??= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'troluc' }));
     const bac = Math.min(window.battle.TUNE.capMax, window.MANH.cap()), con = RUONG_NGAY - daMo(), doi = doc('nguhanh.x2') === '1';
-    man.innerHTML = `<button type="button" class="ve">‹ Về</button><h2>Trợ lực</h2>
+    man.innerHTML = `<button type="button" class="ve">‹ Về</button><h2>Quà & Trợ lực</h2>
+      ${window.NGAY.html()}<h3>Trợ lực</h3>
       <p>Cấp ${window.MANH.cap()}: trong tháp được cộng <b>+${Math.round((bac - 1) * window.battle.TUNE.capHp * 100)}% máu, +${Math.round((bac - 1) * window.battle.TUNE.capGiap)} giáp</b>${bac >= window.battle.TUNE.capMax ? ' (tối đa)' : ''}.</p>
       <button type="button" data-a="ruong" ${con ? '' : 'disabled'}>📺 Mở rương ngọc<small>6 viên cấp 2, có Sinh Lực và Thiết Giáp · hôm nay còn ${con} lần</small></button>
       <button type="button" data-a="x2" ${doi ? 'disabled' : ''}>📺 ${doi ? 'Đã bật gấp đôi ngọc ✓' : 'Gấp đôi ngọc'}<small>cho lần nhận ngọc thắng trận kế tiếp</small></button>
@@ -22,9 +23,10 @@ window.TROLUC = (() => {
       <div class="qua">${qua}</div>`;
     man.hidden = false;
     man.querySelector('.ve').onclick = dong;
+    window.NGAY.gan(man, open);
     man.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => lam[b.dataset.a](); });
   }
-  const dong = () => { qua = ''; man.hidden = true; };
+  const dong = () => { qua = ''; window.NGAY.don(); man.hidden = true; };
   const lam = {
     ruong: () => xem(() => {
       if (daMo() >= RUONG_NGAY) return;

@@ -95,6 +95,14 @@ window.Kho = (() => {
     return drops;
   }
 
+  // Quà đăng nhập, nhiệm vụ ngày: `n` viên ngẫu nhiên cùng cấp.
+  function tang(n, level) {
+    const drops = Array.from({ length: n }, () => ({ kind: KINDS[rand(KINDS.length)], level }));
+    drops.forEach(d => add(id(d.kind, d.level)));
+    save();
+    return drops;
+  }
+
   /* ---------- giao diện ---------- */
   const $k = s => document.querySelector(s);
   const orb = (kind, level, extra = '') =>
@@ -215,7 +223,7 @@ window.Kho = (() => {
   };
 
   return {
-    GEMS, SOCKETS, stat, orb, info, forge, reward, ruong, socket, unsocket, autoSocket, autoForge,
+    GEMS, SOCKETS, stat, orb, info, forge, reward, ruong, tang, socket, unsocket, autoSocket, autoForge,
     equipped: who => worn(who).map(parse),
     open: (who, then) => { onClose = then || null; open(who); },
     peek: () => data,

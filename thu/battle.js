@@ -6,7 +6,7 @@
 
   // Mọi con số cân bằng nằm ở đây để dò bằng cách cho máy tự đấu.
   const TUNE = {
-    hp: { kim: 325, moc: 405, thuy: 365, hoa: 374, tho: 217 },
+    hp: { kim: 325, moc: 417, thuy: 350, hoa: 386, tho: 217 },
     swordShare: 0.22,           // tỉ lệ đá kiếm
     sword: 8,                   // sát thương mỗi viên kiếm
     armor: 3, heal: 3, mana: 1, fury: 3, grow: 3, // lợi ích mỗi viên màu (đúng hệ mình thì gấp đôi)
@@ -79,7 +79,7 @@
   try { level = LEVELS[localStorage.getItem('nguhanh.level')] ? localStorage.getItem('nguhanh.level') : 'normal'; } catch { /* bị chặn thì thôi */ }
 
   const view = $('#battle'), board = $('#board'), fx = $('#fx'), wrap = $('.board-wrap');
-  const G = { grid: [], busy: false, over: true, round: 0, sel: null, speed: 1, duel: false, paused: false, duelMs: DUEL_MS, turnMs: 30000, hintMs: 8000, step: 0, score: { me: 0, foe: 0 }, my: 'me', net: null, pending: false };
+  const G = { khoa: {}, grid: [], busy: false, over: true, round: 0, sel: null, speed: 1, duel: false, paused: false, duelMs: DUEL_MS, turnMs: 30000, hintMs: 8000, step: 0, score: { me: 0, foe: 0 }, my: 'me', net: null, pending: false };
 
   const PACES = [1, 0.5, 0.25]; // tua khi xem máy đấu máy: x1, x2, x4
   let pace = 0;
@@ -309,6 +309,7 @@
   const touches = (runs, box) => openable(box) && runs.some(run => run.some(x => Math.abs(x.r - box.r) + Math.abs(x.c - box.c) === 1));
   // mỗi đầu lượt: đếm lùi, hết giờ thì rương hoá lại thành đá; vắng đủ lâu thì hiện rương mới
   function tickChest() {
+    if (G.khoa.ruong) return;
     const box = chest();
     if (box) {
       if (--box.left > 0) return paint(box);
@@ -996,7 +997,7 @@
     const u = G[side], v = G[foeOf(side)];
     const count = {};
     cells.forEach(x => { count[x.t] = (count[x.t] || 0) + 1; });
-    if (!G.duel) u.mom = Math.min(TUNE.momFull, u.mom + cells.size);
+    if (!G.duel && !G.khoa.duel) u.mom = Math.min(TUNE.momFull, u.mom + cells.size);
     for (const t of IDS) if (count[t]) stone(side, t, count[t]);
     if (count.kiem) {
       let amount = TUNE.sword * count.kiem * (1 + 0.25 * (combo - 1)) + u.fury;
@@ -1102,7 +1103,7 @@
     }
     u.hp = Math.max(0, u.hp - dmg);
     // bị đánh càng đau thì Khí thế càng nạp nhanh (tính theo phần máu mất), để bên đang thua có cửa gỡ
-    if (!G.duel && !G.judging) u.mom = Math.min(TUNE.momFull, u.mom + Math.round(dmg / u.max * TUNE.momHurt));
+    if (!G.duel && !G.judging && !G.khoa.duel) u.mom = Math.min(TUNE.momFull, u.mom + Math.round(dmg / u.max * TUNE.momHurt));
     const side = sideOf(u), attacker = foeOf(side), round = G.round;
     const text = dmg ? `-${dmg}${tag}` : tag.includes('trần') ? 'Đã chạm trần!' : 'Đỡ được!';
     if (!G.speed) return float(text, '#ff5a4a', xOf(side), 16);
@@ -1133,6 +1134,7 @@
   /* ---------- tung chiêu, đón chiêu, tiểu chiêu ---------- */
   function ready(side, kind) {
     const u = G[side];
+    if (G.khoa[{ duel: 'duel', skill: 'chieu', guard: 'don' }[kind]]) return false; // màn đầu chưa mở
     if (kind === 'duel') return u.mom >= TUNE.momFull;
     if (u.daze) return false;
     if (kind === 'skill' && side === 'me' && G.floor?.noSkill) return false;
@@ -1360,6 +1362,7 @@
     return () => el.remove();
   }
   async function castMega(side, m) {
+    if (side === G.my && !G.watch) window.NGAY?.ghi('chieu');
     const u = G[side], v = G[foeOf(side)], round = G.round;
     G.busy = true; u.nu = 0; hud();
     feel(side, 'angry', 3200);
@@ -1465,6 +1468,7 @@
     if (id === 'thienloi') daze(v);
   }
   async function castUlt(side, at) {
+    if (side === G.my && !G.watch && !mega(side)) window.NGAY?.ghi('chieu');
     if (mega(side)) return castMega(side, mega(side));
     const u = G[side], v = G[foeOf(side)], round = G.round, h = HERO[u.id];
     const full = u.nu >= TUNE.nuFull;
@@ -2109,6 +2113,8 @@
     if (!online) closeRoom();
     window.LEO?.hide();
     G.floor = floor;
+    G.khoa = floor?.khoa ?? {};
+    view.dataset.khoa = Object.keys(G.khoa).join(' ');
     G.holes = new Set(floor?.holes || []);
     dressBoard(floor?.holes?.length ? floor.dang : '');
     G.outOfTurns = false;
@@ -2167,6 +2173,8 @@
       u.base = u.max = u.hp = Math.round(u.max * (1 + gem('hp') / 100 + bac * TUNE.capHp));
       const giap = Math.round(gem('armor') + bac * TUNE.capGiap);
       u.armorCap += giap; u.armor += giap;
+      if (G.khoa.giap) u.armor = u.armorCap = 0;
+      if (G.khoa.mana) u.mana = u.manaCap = 0;
     }
     view.querySelectorAll('.sockets').forEach(row => { delete row.dataset.key; });
     view.querySelectorAll('.fighter').forEach(box => {
@@ -2251,6 +2259,7 @@
     }
     const title = G.watch ? `${winner.name} thắng!` : win ? 'Chiến thắng!' : 'Thất bại';
     const climbed = G.floor && window.LEO.result(win, G.floor, me.id);
+    if (win && !G.watch) { window.NGAY?.ghi('thang'); if (G.floor) window.NGAY?.ghi('man'); }
     const diem = G.watch ? '' : window.MANH?.reward(win, !!G.floor) || '';
     body += diem;
     if (climbed) climbed.body += diem;
