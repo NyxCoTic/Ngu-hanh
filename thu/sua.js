@@ -8,8 +8,11 @@
     for (const side of ['me', 'foe']) {
       const face = view.querySelector(`#f-${side} .face`);
       let img = face.querySelector('.tranh');
-      if (!img) { img = new Image(); img.className = 'tranh'; img.alt = G[side].name; face.append(img); }
-      const src = `ui/cd-${G[side].id}-${MOOD[face.dataset.mood] || 'thuong'}.webp?v=7`;
+      if (!img) { img = new Image(); img.className = 'tranh'; face.append(img); }
+      // khung trái luôn là của người đang cầm máy; máy khách (phe 'foe' của trận) thì hai phe đổi chỗ
+      const u = G[G.my === 'foe' ? (side === 'me' ? 'foe' : 'me') : side];
+      img.alt = u.name;
+      const src = `ui/cd-${u.id}-${MOOD[face.dataset.mood] || 'thuong'}.webp?v=7`;
       if (img.getAttribute('src') !== src) img.setAttribute('src', src);
     }
   }, 120);

@@ -389,3 +389,6 @@ html body #battle#battle#battle#battle#battle[data-khoa~="don"] #guard { visibil
 /* đang hiện lời chỉ dẫn thì làm mờ thanh chỉ số phía trên cho dễ đọc */
 #battle#battle .fighters, #battle#battle #timer { transition: opacity .3s; }
 #battle#battle:has(#leo-note) .fighters { opacity: .1; }
+
+/* lượt đối thủ có chữ ẩn trong ô đồng hồ: dùng flex để chữ đó không đẩy con số xuống */
+html body #battle#battle#battle#battle#battle #intent[data-left] { display: flex !important; align-items: center !important; justify-content: center !important; }
