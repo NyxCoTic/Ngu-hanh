@@ -40,7 +40,7 @@ window.MANH = (() => {
   }
 
   /* ---------- bảng chọn chiêu ---------- */
-  let man = null;
+  let man = null, xem = null;
   function open() {
     man ??= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'manh' }));
     man.innerHTML = `<button type="button" class="ve">‹ Về</button><h2>Chiêu khủng</h2>
@@ -49,11 +49,18 @@ window.MANH = (() => {
     const co = mo(s), dung = current() === s;
     return `<li class="${co || dung ? '' : 'khoa'}${dung ? ' dung' : ''}"><i><img src="ui/manh/${s.id === 'rong' ? 'rong-nut' : 'nut-' + s.id}.webp" alt=""></i><span><b>${s.name}</b><small>${s.ta}</small></span>
           ${!co ? (dung ? '<em>Đang mượn 1 trận ✓</em>' : `<em>🔒 ${canh(s)}<button type="button" data-muon="${s.id}">📺 Mượn 1 trận</button></em>`) : !s.dmg ? '<em>Sắp có</em>' : `<button type="button" data-id="${s.id}">${dung ? 'Đang mang ✓' : 'Mang theo'}</button>`}</li>`;
-  }).join('')}</ul><p><small>Đấu với bạn qua mạng chưa dùng được chiêu khủng.</small></p>`;
+  }).join('')}</ul><p class="ta"></p><p><small>Đấu với bạn qua mạng chưa dùng được chiêu khủng.</small></p>`;
+    const moTa = li => {
+      xem = [...li.parentNode.children].indexOf(li);
+      man.querySelectorAll('li').forEach(x => x.classList.toggle('xem', x === li));
+      man.querySelector('.ta').innerHTML = `<b>${CHIEU[xem].name}:</b> ${CHIEU[xem].ta}`;
+    };
+    moTa(man.querySelectorAll('li')[xem ?? Math.max(0, CHIEU.indexOf(current()))]);
     man.hidden = false;
     man.querySelector('.ve').onclick = () => { man.hidden = true; };
     man.querySelector('ul').onclick = e => {
-      const b = e.target.closest('button');
+      const b = e.target.closest('button'), li = e.target.closest('li');
+      if (li) moTa(li);
       if (!b) return;
       if (b.dataset.muon) return window.TROLUC.xem(() => { store('nguhanh.muon', b.dataset.muon); open(); });
       store('nguhanh.muon', '');

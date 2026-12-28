@@ -58,7 +58,7 @@ window.NGAY = (() => {
       return `<li><span>${v.ten}<small>${co}/${v.can} · thưởng ${chuQua(v.qua)}</small></span>${d.lay[v.key] ? '<em>Đã nhận ✓</em>' : `<button type="button" data-viec="${v.key}" ${co < v.can ? 'disabled' : ''}>Nhận</button>`}</li>`;
     }).join('');
     const ngoc = vua.length ? `<p class="vua">Vừa nhận: ${vua.map(g => `${Kho.GEMS[g.kind].name} cấp ${g.level}`).join(', ')}</p>` : '';
-    return `<h3>Quà đăng nhập</h3><ol class="moc">${moc}</ol>
+    return `<ol class="moc">${moc}</ol>
       ${d.daNhan ? '<p>Đã nhận quà hôm nay. Mai quay lại nhé!</p>' : `<button type="button" data-qua="1">🎁 Nhận quà: ${chuQua(QUA[i])}${i === 6 ? ' + mượn chiêu khủng' : ''}</button><button type="button" data-qua="2">📺 Xem quảng cáo, nhận gấp đôi</button>`}
       ${ngoc}<h3>Nhiệm vụ hôm nay</h3><ul class="viec">${viec}</ul>`;
   }

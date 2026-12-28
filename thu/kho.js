@@ -113,7 +113,7 @@ window.Kho = (() => {
     return KINDS.indexOf(x.kind) - KINDS.indexOf(y.kind) || y.level - x.level;
   });
 
-  let tab = 'socket', hero = 'kim', picked = null, busy = false, note = '';
+  let tab = 'socket', hero = 'kim', picked = null, busy = false, note = '', trang = 0;
 
   function grid(action) {
     const list = stacks();
@@ -158,7 +158,31 @@ window.Kho = (() => {
     const root = $k('#kho');
     root.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
     $k('#kho-body').innerHTML = tab === 'socket' ? socketView() : forgeView();
+    chiaTrang();
   }
+  // màn dọc: chỉ bày số ngọc vừa khung, còn lại lật trang
+  function chiaTrang() {
+    const bag = $k('#kho-body > .bag');
+    $k('#kho-body > .pager')?.remove();
+    if (!bag || !matchMedia('(orientation: portrait)').matches) return;
+    const o = [...bag.children];
+    o.forEach(b => { b.hidden = false; });
+    if (bag.scrollHeight <= bag.clientHeight + 2) return;
+    const pager = document.createElement('div');
+    pager.className = 'pager';
+    pager.innerHTML = '<button type="button" data-trang="-1">‹ Trước</button><span></span><button type="button" data-trang="1">Sau ›</button>';
+    bag.after(pager);
+    const cot = getComputedStyle(bag).gridTemplateColumns.split(' ').length;
+    const hang = o[cot] ? o[cot].offsetTop - o[0].offsetTop : o[0].offsetHeight;
+    const moi = cot * Math.max(1, Math.floor((bag.clientHeight - o[0].offsetHeight) / hang) + 1);
+    const so = Math.ceil(o.length / moi);
+    trang = Math.min(Math.max(0, trang), so - 1);
+    o.forEach((b, i) => { b.hidden = Math.floor(i / moi) !== trang; });
+    pager.querySelector('span').textContent = `${trang + 1}/${so}`;
+    pager.firstChild.disabled = !trang;
+    pager.lastChild.disabled = trang === so - 1;
+  }
+  addEventListener('resize', () => { if (!$k('#kho').hidden) chiaTrang(); });
 
   async function doForge() {
     if (busy || !picked) return;
@@ -204,7 +228,8 @@ window.Kho = (() => {
     const d = b.dataset;
     if (d.close !== undefined) return close();
     if (busy) return;
-    if (d.tab) { tab = d.tab; picked = null; note = ''; }
+    if (d.trang) trang += +d.trang;
+    else if (d.tab) { tab = d.tab; picked = null; note = ''; trang = 0; }
     else if (d.hero) { hero = d.hero; note = ''; }
     else if (d.on) {
       const { kind, level } = parse(d.on);

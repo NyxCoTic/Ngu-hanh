@@ -391,3 +391,59 @@ html body #battle#battle#battle#battle#battle[data-khoa~="don"] #guard { visibil
 
 /* lượt đối thủ có chữ ẩn trong ô đồng hồ: dùng flex để chữ đó không đẩy con số xuống */
 html body #battle#battle#battle#battle#battle #intent[data-left] { display: flex !important; align-items: center !important; justify-content: center !important; }
+
+/* mọi màn vừa một khung, không phải cuộn */
+html, body { overscroll-behavior: none; }
+#leo-map#leo-map .scroll { overflow: hidden; }
+#leo-map#leo-map .node { width: 56px; height: 56px; }
+#leo-map#leo-map .node.boss { width: 70px; height: 70px; }
+#leo-map#leo-map .node.next { width: 74px; height: 74px; }
+
+#troluc nav { display: flex; justify-content: center; gap: 26px; margin: 4px 0 10px; }
+#troluc#troluc nav button { margin: 0; padding: 4px 2px; color: #fff; opacity: .6; font-size: 17px; border-bottom: 3px solid transparent; }
+#troluc#troluc nav button[aria-pressed="true"] { opacity: 1; color: #ffe36b; border-bottom-color: #ffd23f; }
+#troluc section[hidden] { display: none; }
+
+#manh#manh { padding-top: calc(8px + env(safe-area-inset-top)); padding-left: 12px; padding-right: 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+#manh#manh h2 { font-size: 28px; }
+#manh#manh p { margin: 2px auto 6px; font-size: 12.5px; line-height: 1.3; }
+#manh#manh ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; }
+#manh#manh li { display: grid; grid-template-columns: 40px 1fr; align-content: center; column-gap: 7px; min-height: 58px; padding: 3px 2px; cursor: pointer; }
+#manh#manh li i { grid-row: 1 / span 2; align-self: center; width: 40px; }
+#manh#manh li i img { width: 40px; height: 40px; }
+#manh#manh li b { font-size: 13.5px; line-height: 1.15; }
+#manh#manh li small { display: none; }
+#manh#manh li > button, #manh#manh li > em { grid-column: 2; justify-self: start; padding: 0; font-size: 12px; }
+#manh#manh li em button { display: block; padding: 0; font-size: 12px; }
+#manh#manh li.xem { background: radial-gradient(closest-side, #ffd23f2e, transparent); }
+#manh#manh p.ta { min-height: 2.6em; margin-top: 8px; font-size: 13.5px; }
+#manh#manh p.ta b { color: #ffe36b; }
+
+@media (orientation: portrait) {
+  #kho#kho#kho #kho-body > .bag { overflow: hidden; grid-template-columns: repeat(4, 1fr); }
+  #kho#kho .pager { display: flex; justify-content: center; align-items: center; gap: 22px; font-weight: 800; color: #fff; }
+  #kho#kho .pager button { border: 0; background: none; box-shadow: none; padding: 2px 8px; font: inherit; color: #ffe36b; }
+  #kho#kho .pager button:disabled { opacity: .35; }
+}
+#manh#manh h2 { line-height: 1.15; }
+#manh#manh li { padding-top: 1px; padding-bottom: 1px; }
+/* trận đấu không đòi cao tối thiểu 560px: máy thấp (còn thanh địa chỉ Safari) sẽ phải cuộn */
+@media (orientation: portrait) and (min-height: 548px) { #battle#battle#battle { min-height: 0; } }
+/* điện thoại xoay ngang: thấp nên dàn theo bề ngang */
+@media (orientation: landscape) and (max-height: 500px) {
+  #manh#manh .ve { position: absolute; left: 14px; top: 8px; }
+  #manh#manh h2 { font-size: 22px; }
+  #manh#manh ul { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 820px; }
+  #manh#manh li { min-height: 54px; }
+  #troluc#troluc { padding-top: 6px; padding-bottom: 6px; }
+  #troluc#troluc .ve { position: absolute; left: 14px; top: 8px; }
+  #troluc#troluc h2 { font-size: 22px; }
+  #troluc#troluc nav { margin: 0 0 6px; }
+  #troluc#troluc section:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; align-content: start; column-gap: 24px; max-width: 760px; margin: 0 auto; }
+  #troluc#troluc section > * { grid-column: 1; min-width: 0; }
+  #troluc#troluc section > h3 { grid-column: 2; grid-row: 1; margin: 0; }
+  #troluc#troluc section > ul.viec { grid-column: 2; grid-row: 2 / span 4; align-self: start; }
+  #troluc#troluc section:has(> nav), #troluc#troluc section > p:first-child { grid-column: 1 / -1; }
+  #troluc#troluc section > button[data-a] { grid-column: auto; }
+  #troluc#troluc section > .qua { grid-column: 1 / -1; }
+}

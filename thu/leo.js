@@ -432,25 +432,24 @@ window.LEO = (() => {
     };
   }
   function tower(heroId, c) {
-    const p = progress(), t = TOWERS[c], STEP = 74, height = PER * STEP + 130;
+    const p = progress(), t = TOWERS[c];
     let top = 0;
     while (top < PER - 1 && p[c * PER + top]) top++;
-    const xOf = k => 50 + Math.sin(k * 0.9) * 30, yOf = k => height - 70 - k * STEP; // đi từ dưới lên
+    // 20 màn xếp 4 hàng, đi zíc zắc từ dưới lên, mỗi hàng kết ở một trùm: cả tháp nằm gọn một khung
+    const xOf = k => 10 + 20 * (Math.floor(k / 5) % 2 ? 4 - k % 5 : k % 5), yOf = k => 85 - 23 * Math.floor(k / 5);
     const road = Array.from({ length: PER }, (_, k) => `${k ? 'L' : 'M'}${xOf(k).toFixed(1)} ${yOf(k)}`).join(' ');
     const nodes = Array.from({ length: PER }, (_, k) => {
       const got = p[c * PER + k], boss = k % 5 === 4;
-      return `<button type="button" data-i="${c * PER + k}" class="node${got ? ' done' : ''}${k === top ? ' next' : ''}${k > top ? ' shut' : ''}${boss ? ' boss' : ''}" style="left:${xOf(k)}%;top:${yOf(k)}px" aria-label="Màn ${k + 1}"><b>${k + 1}</b><small>${got ? stars(got) : k > top ? '🔒' : ''}</small></button>`;
+      return `<button type="button" data-i="${c * PER + k}" class="node${got ? ' done' : ''}${k === top ? ' next' : ''}${k > top ? ' shut' : ''}${boss ? ' boss' : ''}" style="left:${xOf(k)}%;top:${yOf(k)}%" aria-label="Màn ${k + 1}"><b>${k + 1}</b><small>${got ? stars(got) : k > top ? '🔒' : ''}</small></button>`;
     }).join('');
     const got = starsIn(p, c);
     const chest = CHESTS.find(m => got < m);
-    const map = screen(t.name, `${got}/${PER * 3}`, `<div class="sky" style="height:${height}px"><svg viewBox="0 0 100 ${height}" preserveAspectRatio="none"><path d="${road}"/></svg>${nodes}</div>`, () => towers(heroId), t.el);
+    const map = screen(t.name, `${got}/${PER * 3}`, `<div class="sky"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${road}"/></svg>${nodes}</div>`, () => towers(heroId), t.el);
     if (chest) map.querySelector('header').insertAdjacentHTML('afterend', `<p class="chest">🎁 Còn ${chest - got} ★ nữa để mở rương</p>`);
     map.querySelector('.sky').onclick = e => {
       const node = e.target.closest('.node');
       if (node && !node.classList.contains('shut')) conquer(heroId, +node.dataset.i);
     };
-    const scroller = map.querySelector('.scroll');
-    scroller.scrollTop = yOf(top) - scroller.clientHeight * 0.6;
   }
   function conquer(heroId, i) {
     const b = B(), f = stageAt(i), t = TOWERS[f.c];

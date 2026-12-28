@@ -9,18 +9,20 @@ window.TROLUC = (() => {
   // trận thắng kế tiếp được gấp đôi ngọc: hỏi một lần là dùng mất
   const x2 = () => { if (doc('nguhanh.x2') !== '1') return false; ghi('nguhanh.x2', ''); return true; };
 
-  let man = null, qua = '';
+  let man = null, qua = '', the = 'qua';
   function open() {
     man ??= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'troluc' }));
     const bac = Math.min(window.battle.TUNE.capMax, window.MANH.cap()), con = RUONG_NGAY - daMo(), doi = doc('nguhanh.x2') === '1';
     man.innerHTML = `<button type="button" class="ve">‹ Về</button><h2>Quà & Trợ lực</h2>
-      ${window.NGAY.html()}<h3>Trợ lực</h3>
-      <p>Cấp ${window.MANH.cap()}: trong tháp được cộng <b>+${Math.round((bac - 1) * window.battle.TUNE.capHp * 100)}% máu, +${Math.round((bac - 1) * window.battle.TUNE.capGiap)} giáp</b>${bac >= window.battle.TUNE.capMax ? ' (tối đa)' : ''}.</p>
+      <nav><button type="button" data-the="qua" aria-pressed="${the === 'qua'}">Quà & nhiệm vụ</button><button type="button" data-the="luc" aria-pressed="${the === 'luc'}">Trợ lực</button></nav>
+      <section ${the === 'qua' ? '' : 'hidden'}>${window.NGAY.html()}</section>
+      <section ${the === 'luc' ? '' : 'hidden'}><p>Cấp ${window.MANH.cap()}: trong tháp được cộng <b>+${Math.round((bac - 1) * window.battle.TUNE.capHp * 100)}% máu, +${Math.round((bac - 1) * window.battle.TUNE.capGiap)} giáp</b>${bac >= window.battle.TUNE.capMax ? ' (tối đa)' : ''}.</p>
       <button type="button" data-a="ruong" ${con ? '' : 'disabled'}>📺 Mở rương ngọc<small>6 viên cấp 2, có Sinh Lực và Thiết Giáp · hôm nay còn ${con} lần</small></button>
       <button type="button" data-a="x2" ${doi ? 'disabled' : ''}>📺 ${doi ? 'Đã bật gấp đôi ngọc ✓' : 'Gấp đôi ngọc'}<small>cho lần nhận ngọc thắng trận kế tiếp</small></button>
       <button type="button" data-a="muon">📺 Mượn chiêu khủng<small>chọn chiêu chưa mở, dùng 1 trận</small></button>
       <button type="button" data-a="kho">💎 Khảm ngọc<small>lắp ngọc vừa nhận cho nhân vật</small></button>
-      <div class="qua">${qua}</div>`;
+      <div class="qua">${qua}</div></section>`;
+    man.querySelectorAll('[data-the]').forEach(b => { b.onclick = () => { the = b.dataset.the; open(); }; });
     man.hidden = false;
     man.querySelector('.ve').onclick = dong;
     window.NGAY.gan(man, open);
