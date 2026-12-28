@@ -21,7 +21,9 @@ window.LEO = (() => {
       note.appendChild(b);
     }
     $('#battle').appendChild(note);
-    const top = Math.min($('.board-wrap').getBoundingClientRect().top, $('#leo-left')?.getBoundingClientRect().top || 9999);
+    // bảng tóm tắt đầu màn đã ghi số lượt nên được đè lên chỗ dòng đếm lượt (tạm ẩn)
+    const dem = !note.querySelector('.man') && $('#leo-left')?.getBoundingClientRect().top;
+    const top = Math.min($('.board-wrap').getBoundingClientRect().top, dem || 9999);
     note.style.top = Math.max(4, top - note.offsetHeight - 4) + 'px';
     if (ms) noteTimer = setTimeout(hide, ms);
   }
@@ -202,6 +204,9 @@ window.LEO = (() => {
     bang: '🧊 Ô băng: không kéo được, ghép trúng để phá',
     bom: '💣 Bom: phá trong 3 lượt, không thì nổ',
   };
+  // bản rút gọn cho lời chỉ dẫn đầu màn: xếp ngang một hai dòng, không trèo lên khung avatar
+  const NGAN = { giap: '🛡️ Giáp dày', hoi: '🌿 Hồi máu', lua: '🔥 Bàn gài lửa', da: '🗿 Đá khoá cứng', gap: '⏳ Ít giây',
+    phong: '🔒 Phong chiêu nhỏ', qua: '🎁 Hộp quà', bang: '🧊 Ô băng', bom: '💣 Bom nổ chậm' };
   // Cân bằng nằm cả ở đây: máu địch, độ tinh khôn và số lượt đổi dần qua 100 màn.
   const CLIMB = {
     hp: 0.6, hpUp: 0.45, hpBoss: 0.08, hpBossUp: 0.015, hpCuoi: 0.66, // máu địch so với máu gốc; `Cuoi` là phần thêm riêng cho màn 100
@@ -455,7 +460,11 @@ window.LEO = (() => {
     // không còn bảng trước trận: luật của màn hiện ngay trên bàn
     const moi = quen() ? '' : i === 0 ? '<br>Ghép đá để hạ địch. Đầy nộ thì bấm <b>tuyệt chiêu</b>.' : MO.find(([tu]) => tu === i) ? `<br>${MO.find(([tu]) => tu === i)[2]}` : '';
     const boQua = !quen() && i < 9 ? [['Đã biết chơi · mở hết', () => { store('nguhanh.quen', 1); b.leave(); conquer(heroId, i); }]] : [];
-    show(`🗼 <b>${t.name} · Màn ${f.k + 1}${f.boss ? ' · Trùm' : ''}</b>. Hạ địch trong <b>${f.limit} lượt</b>.${f.mega ? `<br>⚠️ Địch mang chiêu khủng <b>${tenChieu(f.mega)}</b>, đầy nộ là tung.` : ''}${f.shape ? `<br>🧩 ${f.shape}` : ''}${moi || f.rules.map(r => `<br>${RULES[r]}`).join('')}`, boQua, moi ? 9000 : 5000);
+    const the = [f.mega && `<b>⚠️ ${tenChieu(f.mega)}</b>`, f.shape && `🧩 ${f.shape}`, ...(moi ? [] : f.rules.map(r => NGAN[r]))].filter(Boolean);
+    // màn vừa mở cơ chế mới thì chỉ nói cơ chế đó (số lượt đã có ở dòng đếm lượt)
+    const dau = `<b>Màn ${f.k + 1}${f.boss ? ' · Trùm' : ''}</b> · hạ địch trong <b>${f.limit} lượt</b>`;
+    const than = moi ? moi.replace('<br>', '') : `${dau}${the.length ? `<span class="the">${the.map(x => `<i>${x}</i>`).join('')}</span>` : ''}`;
+    show(`<span class="man">${than}</span>`, boQua, moi ? 9000 : 5000);
   }
 
   return { count: () => { const f = B().G.floor; if (f) left(f); }, first, teach, tip, towers, tower, conquer, stageAt, title, setup, turn, result, hide, CLIMB };

@@ -2,6 +2,9 @@
 #leo-note { position: fixed; left: 0; right: 0; z-index: 40; padding: 8px 18px 6px; text-align: center; pointer-events: none; background: radial-gradient(closest-side, #0d0824e6 55%, transparent); }
 #leo-note p { margin: 0; font-size: 14.5px; line-height: 1.35; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000, 0 0 6px #000, 0 0 10px #000; }
 #leo-note b { color: #ffe36b; }
+#leo-note .man { display: block; }
+#leo-note .the { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 12px; font-size: 12.5px; }
+#leo-note .the i { font-style: normal; white-space: nowrap; }
 #leo-hand { position: fixed; z-index: 41; margin: -2px 0 0 -14px; font-size: 34px; pointer-events: none; filter: drop-shadow(0 2px 4px #000); }
 #leo-skip { position: fixed; right: 8px; bottom: 6px; z-index: 42; border: 0; background: none; color: #fff; font-weight: 700; font-size: 12.5px; text-shadow: 0 1px 2px #000, 0 0 6px #000; padding: 8px; }
 .leo-glow { animation: leo-glow .8s ease-in-out infinite alternate !important; }

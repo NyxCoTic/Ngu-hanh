@@ -386,9 +386,8 @@ html body #battle#battle#battle#battle#battle[data-khoa~="don"] #guard { visibil
 #troluc .vua { color: #9df27a; }
 
 
-/* đang hiện lời chỉ dẫn thì làm mờ thanh chỉ số phía trên cho dễ đọc */
-#battle#battle .fighters, #battle#battle #timer { transition: opacity .3s; }
-#battle#battle:has(#leo-note) .fighters { opacity: .1; }
+/* lời chỉ dẫn đầu màn gọn, nằm dưới khung nhân vật nên chỉ số giữ nguyên độ rõ */
+#battle#battle#battle#battle:has(#leo-note .man) #leo-left { visibility: hidden; }
 
 /* lượt đối thủ có chữ ẩn trong ô đồng hồ: dùng flex để chữ đó không đẩy con số xuống */
 html body #battle#battle#battle#battle#battle #intent[data-left] { display: flex !important; align-items: center !important; justify-content: center !important; }
