@@ -24,6 +24,8 @@ window.AM = (() => {
   function mo() {
     if (!ctx) {
       if (!AC) return false;
+      // iPhone: cho phát cả khi máy đang gạt im lặng (đã có nút loa trong game để tắt)
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* máy không hỗ trợ */ }
       try { ctx = new AC(); } catch { return false; }
       chung = ctx.createGain();
       chung.connect(ctx.destination);
@@ -70,7 +72,8 @@ window.AM = (() => {
     const bang = NHAC[ten], file = `nhac-${bang[luot[ten]++ % bang.length]}`;
     const b = await tai(file);
     delete buf[file]; // bản giải mã nặng, không giữ sau khi phát
-    if (!b || bai !== ten || dang) return;
+    if (!b) { if (bai === ten) bai = null; return; } // tải hỏng thì lần chạm sau thử lại
+    if (bai !== ten || dang) return;
     const n = nguon(b, 0, bed);
     n.g.gain.setValueAtTime(0, ctx.currentTime);
     n.g.gain.linearRampToValueAtTime(NEN, ctx.currentTime + 1.2);
@@ -104,6 +107,16 @@ window.AM = (() => {
     if (e.type === 'pointerdown' && e.target.closest?.('button')) play('chon');
     setTimeout(theoMan, 0);
   };
+  // Safari trên điện thoại chỉ mở tiếng lúc NHẤC ngón tay (touchend, pointerup, click), không tính lúc chạm xuống
+  const moKhoa = () => {
+    if (!mo() || ctx.state === 'running') return;
+    const src = ctx.createBufferSource(); // phát một mẫu câm ngay trong lúc chạm để iOS mở hẳn
+    src.buffer = ctx.createBuffer(1, 1, 22050);
+    src.connect(ctx.destination);
+    src.start();
+    setTimeout(theoMan, 0);
+  };
+  for (const loai of ['pointerup', 'touchend', 'click']) addEventListener(loai, moKhoa, true);
   addEventListener('pointerdown', cham, true);
   addEventListener('keydown', cham, true);
   document.addEventListener('visibilitychange', () => {

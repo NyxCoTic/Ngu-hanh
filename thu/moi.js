@@ -41,6 +41,7 @@
     thienloi: ['Thunder Field', 'Lightning covers the board and stuns the foe'], rong: ['Dragon Descent', 'A giant dragon stomps and shatters the whole board'],
   };
 
+  const MAU = { vankiem: '#ffd23f', songthan: '#38c8ff', diachan: '#ff9a3c', bangphong: '#8fe4ff', phuong: '#ff6a2c', runggai: '#6fe05a', hoden: '#c264ff', saobang: '#ff8438', thienloi: '#b48cff', rong: '#ffc21f' };
   const root = document.createElement('div'), box = document.createElement('div');
   root.id = 'moi';
   root.hidden = true;
@@ -61,12 +62,6 @@
   const chu = (vung, html, cls = '', co = 40) => {
     const e = them('div', `chu ${cls}`, vung, `<span>${html}</span>`);
     e.style.fontSize = `${co / g(16.72, 9.41)}cqh`;
-    return e;
-  };
-  // cắt đúng mảng tranh ở vùng này ra thành miếng riêng để phóng to, cho nổi lên
-  const catTranh = vung => {
-    const e = them('div', 'noi', vung), [W, H] = g([941, 1672], [1672, 941]), [x, y, w, h] = vung;
-    Object.assign(e.style, { backgroundImage: 'var(--buc)', backgroundSize: `${W / w * 100}% ${H / h * 100}%`, backgroundPosition: `${x / (W - w) * 100}% ${y / (H - h) * 100}%` });
     return e;
   };
   const tatTieng = () => $('#mute')?.textContent === '🔇';
@@ -203,35 +198,42 @@
       chu(g([60, 1490, 820, 80], [400, 830, 900, 60]), qua ? `${t('Nhận được', 'You got')}: ${qua}` : window.KHONG_QC ? t('Đang tặng miễn phí', 'Free for now') : t('📺 = xem quảng cáo để nhận', '📺 = watch an ad to get it'), 'mota', g(32, 28));
     },
 
+    // màn Chiêu khủng: huy hiệu đang chọn đứng lớn giữa màn, bên dưới là mười huy hiệu để đổi, một nút chính
     chieu() {
-      const hop = $('#manh'), ds = [...hop.querySelectorAll('li')];
-      ve(() => hop.querySelector('.ve').click());
-      chu(g([200, 55, 580, 120], [560, 12, 560, 105]), t('Chiêu khủng', 'Mega Skills'), 'tua', g(82, 72));
-      const CHIEU = window.MANH.CHIEU;
+      const hop = $('#manh'), ds = [...hop.querySelectorAll('li')], CHIEU = window.MANH.CHIEU;
       xemManh ??= Math.max(0, ds.findIndex(li => li.classList.contains('dung')));
-      ds.forEach((li, i) => {
-        const x = g(i % 2 ? 674 : 262, [287, 560, 836, 1111, 1384][i % 5]);
-        const y = g([397, 647, 885, 1126, 1367][Math.floor(i / 2)], i < 5 ? 377 : 646);
-        const s = CHIEU[i], ten = t(s.name, MANH_EN[s.id][0]);
-        const khoa = li.classList.contains('khoa'), dung = li.classList.contains('dung');
-        const oHinh = g([x - 138, y - 215, 276, 200], [x - 110, y - 217, 220, 220]);
-        if (i === xemManh) catTranh(oHinh);
-        if (dung) them('div', 'vong', oHinh);
-        chu(g([x - 130, y - 30, 260, 60], [x - 105, y - 24, 210, 48]), `${dung ? '✓ ' : ''}${ten}`, i === xemManh ? 'dam chon-ten' : 'dam', g(ten.length > 13 ? 30 : 40, ten.length > 16 ? 21 : ten.length > 13 ? 26 : 31));
-        if (khoa) them('img', 'khoa', g([x + 85, y - 195, 58, 67], [x + 62, y - 210, 48, 56])).src = 'ui/moi2/khoa.webp';
-        bam(g([x - 160, y - 225, 320, 260], [x - 115, y - 215, 230, 240]), ten, () => {
-          xemManh = i; cu = null;
-          if (!khoa) li.querySelector('button[data-id]')?.click();
-        });
+      const s = CHIEU[xemManh], li = ds[xemManh];
+      const anh = c => `ui/manh/${c.id === 'rong' ? 'rong-nut' : `nut-${c.id}`}.webp`;
+      const hinh = (vung, c, cls) => { const i = them('img', cls, vung); i.src = anh(c); i.alt = ''; return i; };
+      box.style.setProperty('--mau', MAU[s.id]);
+      them('div', 'tia', g([80, 100, 780, 780], [20, -30, 780, 780]));
+      hinh(g([245, 265, 450, 450], [195, 140, 430, 430]), s, `to${li.classList.contains('khoa') ? ' khoa-to' : ''}`);
+      const oVe = g([28, 34, 205, 84], [25, 22, 200, 76]);
+      chu(oVe, `‹ ${t('Về', 'Back')}`, 'nen-ve', g(44, 38));
+      bam(oVe, t('Về', 'Back'), () => hop.querySelector('.ve').click());
+      chu(g([230, 60, 640, 130], [560, 12, 560, 105]), t('Chiêu khủng', 'Mega Skills'), 'tua', g(88, 72));
+      chu(g([50, 728, 840, 110], [60, 580, 700, 85]), t(s.name, MANH_EN[s.id][0]), 'tua', g(84, 64));
+      chu(g([60, 842, 820, 150], [60, 672, 700, 150]), t(s.ta[0].toUpperCase() + s.ta.slice(1), MANH_EN[s.id][1]), 'mota', g(36, 29));
+      ds.forEach((o, i) => {
+        const x = g(31, 815) + (i % 5) * g(176, 166), y = g(1030, 190) + Math.floor(i / 5) * g(188, 200);
+        const c = CHIEU[i], khoa = o.classList.contains('khoa'), dung = o.classList.contains('dung');
+        const vung = g([x, y, 176, 176], [x, y, 166, 166]);
+        hinh(vung, c, `o${i === xemManh ? ' chon' : ''}${khoa ? ' khoa-o' : ''}`);
+        if (khoa) them('img', 'khoa', g([x + 68, y + 122, 40, 46], [x + 64, y + 115, 38, 44])).src = 'ui/moi2/khoa.webp';
+        if (dung) chu(g([x + 108, y - 4, 60, 60], [x + 102, y - 4, 56, 56]), '✓', 'mang', g(40, 34));
+        bam(vung, t(c.name, MANH_EN[c.id][0]), () => { xemManh = i; cu = null; });
       });
-      const s = CHIEU[xemManh], li = ds[xemManh], muon = li.querySelector('[data-muon]');
+      const muon = li.querySelector('[data-muon]'), nutThat = li.querySelector('button[data-id]');
+      const dung = li.classList.contains('dung');
       const can = s.cap ? t(`Cần cấp ${s.cap}`, `Level ${s.cap} needed`) : s.thap === 'het' ? t('Cần lên đỉnh cả 5 tháp', 'Clear all 5 towers') : t(`Cần lên đỉnh tháp ${s.thap + 1}`, `Clear tower ${s.thap + 1}`);
-      chu(g([30, 1425, 880, muon ? 134 : 200], muon ? [200, 682, 1280, 60] : [310, 755, 1060, 88]), `<b class="ten">${t(s.name, MANH_EN[s.id][0])}</b>${g('<br>', ': ')}${t(s.ta, MANH_EN[s.id][1])}`, 'mota', g(37, 30));
-      if (muon) {
-        // tranh ngang đã vẽ sẵn nút tím, tranh dọc thì vẽ bằng mã
-        chu(g([120, 1568, 700, 72], [310, 760, 1060, 76]), `🔒 ${can} · ${window.KHONG_QC ? '' : '📺 '}${t('Mượn 1 trận', 'Borrow once')}`, g('nut', ''), g(34, 36));
-        bam(g([120, 1562, 700, 84], [295, 748, 1090, 100]), t('Mượn 1 trận', 'Borrow once'), () => muon.click());
-      }
+      const nhan = muon ? `${window.KHONG_QC ? '' : '📺 '}${t('Mượn 1 trận', 'Borrow once')}`
+        : nutThat ? (dung ? t('✓ Đang mang', '✓ Equipped') : t('Mang theo', 'Equip'))
+          : dung ? t('✓ Đang mượn 1 trận', '✓ Borrowed for 1 battle') : t('Sắp có', 'Coming soon');
+      if (muon) chu(g([120, 1425, 700, 60], [815, 610, 830, 55]), `🔒 ${can}`, 'can', g(40, 34));
+      const oNut = g([190, 1500, 560, 130], [950, 690, 560, 125]);
+      chu(oNut, nhan, `chinh${nutThat && dung ? ' roi' : ''}`, g(54, 46));
+      const that = muon || nutThat;
+      if (that) bam(oNut, nhan, () => that.click());
     },
 
     thap() {
@@ -283,7 +285,7 @@
     if (!m) return;
     const he = m === 'thap' ? null : heroId();
     const ten = m === 'chon' ? `chon-${he}` : m === 'qua' && $('#troluc [data-the="luc"]').getAttribute('aria-pressed') === 'true' ? 'troluc' : m;
-    root.style.setProperty('--buc', `url(ui/moi2/${g('', 'ngang-')}${ten}.webp)`);
+    root.style.setProperty('--buc', m === 'chieu' ? 'url(ui/moi/nen-chinh.webp)' : `url(ui/moi2/${g('', 'ngang-')}${ten}.webp)`);
     root.toggleAttribute('data-ngang', ngang.matches);
     root.dataset.man = m;
     box.innerHTML = '';
