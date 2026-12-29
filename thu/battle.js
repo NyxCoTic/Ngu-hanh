@@ -211,28 +211,20 @@
     FX.shock?.(p.x, p.y, p.w * 0.85 * k);
   }
 
-  let audio = null, muted = false;
+  let muted = false;
   try { muted = localStorage.getItem('nguhanh.mute') === '1'; } catch { /* bị chặn thì thôi */ }
-  function tone(from, to, dur, type = 'triangle', vol = 0.12, delay = 0) {
-    if (muted || !G.speed) return;
-    try {
-      audio ||= new AudioContext();
-      const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
-      o.type = type;
-      o.frequency.setValueAtTime(from, t);
-      o.frequency.exponentialRampToValueAtTime(to, t + dur);
-      g.gain.setValueAtTime(vol, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g).connect(audio.destination);
-      o.start(t); o.stop(t + dur);
-    } catch { /* máy không phát được */ }
+  // tiếng nằm trong am.js; xem máy đấu tua nhanh (G.speed = 0) thì im
+  function am(ten, rate, win) {
+    if (!G.speed) return;
+    if (ten) window.AM?.play(ten, rate);
+    else window.AM?.ket(win);
   }
   const SFX = {
-    match: n => tone(380 + n * 90, 700 + n * 90, 0.12),
-    hit: () => { tone(240, 60, 0.16, 'square', 0.12); tone(900, 200, 0.1, 'sawtooth', 0.06); },
-    boom: () => { tone(160, 30, 0.6, 'sawtooth', 0.2); tone(90, 25, 0.8, 'square', 0.1); },
-    gem: () => [660, 880, 1320].forEach((f, i) => tone(f, f, 0.14, 'sine', 0.12, i * 0.07)),
-    cast: () => { tone(200, 900, 0.45, 'sawtooth', 0.09); tone(300, 1350, 0.45, 'triangle', 0.08); },
+    match: n => am('ghep', 2 ** (Math.min(Math.max(n - 1, 0), 7) * 2 / 12)),
+    hit: () => am('chem'),
+    boom: () => am('no'),
+    gem: () => am('ngoc'),
+    cast: () => am('phep'),
   };
   const onLeft = side => { const b = faceBox(side)?.getBoundingClientRect?.(); return b?.width ? b.left + b.width / 2 < innerWidth / 2 : side === G.my; };
   function cutin(side, title, note, mini = false) {
@@ -516,6 +508,7 @@
 
   /* ---------- một nước đi ---------- */
   async function swapAndResolve(side, a, b) {
+    am('doi');
     const round = G.round;
     if (locked(a) || locked(b)) return null;
     G.busy = true; hud();
@@ -2259,6 +2252,7 @@
     }
     const title = G.watch ? `${winner.name} thắng!` : win ? 'Chiến thắng!' : 'Thất bại';
     const climbed = G.floor && window.LEO.result(win, G.floor, me.id);
+    am(null, 1, G.watch || win);
     if (win && !G.watch) { window.NGAY?.ghi('thang'); if (G.floor) window.NGAY?.ghi('man'); }
     const diem = G.watch ? '' : window.MANH?.reward(win, !!G.floor) || '';
     body += diem;
@@ -2325,7 +2319,7 @@
     if (root.requestFullscreen) root.requestFullscreen().catch(tip);
     else tip();
   };
-  const muteLabel = () => { $('#mute').textContent = muted ? '🔇' : '🔊'; };
+  const muteLabel = () => { $('#mute').textContent = muted ? '🔇' : '🔊'; $('#mute').toggleAttribute('data-tat', muted); };
   $('#mute').onclick = () => {
     muted = !muted;
     try { localStorage.setItem('nguhanh.mute', muted ? '1' : '0'); } catch { /* không lưu được */ }

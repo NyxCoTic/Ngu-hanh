@@ -24,5 +24,17 @@
 #moi .chu.so { font-family: 'Lora', Georgia, serif; font-style: italic; }
 #moi .chu.so.mo { opacity: .75; }
 #moi .khoa { object-fit: fill; border-radius: 28%; pointer-events: none; }
+/* chiêu đang trỏ vào: hình nổi to lên, viền sáng nhấp nháy */
+#moi .noi { border-radius: 50%; background-repeat: no-repeat; pointer-events: none; border: .5cqh solid #fff; animation: noi 1s ease-in-out infinite alternate; }
+@keyframes noi { from { scale: 1.1; box-shadow: 0 0 1.6cqh .4cqh #ffd23f, 0 0 4cqh #ff8a1f; } to { scale: 1.18; box-shadow: 0 0 2.8cqh 1cqh #fff3a0, 0 0 6cqh 1cqh #ffb020; } }
+#moi .chu.chon-ten { scale: 1.16; filter: drop-shadow(0 0 1cqh #fff) drop-shadow(0 0 1.6cqh #ffd23f); }
+#moi .chu.mota b.ten { font-size: 1.3em; }
+/* loa đang tắt: phủ hình loa gạch chéo lên nút trong tranh */
+#moi .loa-tat, html body #mute#mute#mute#mute[data-tat]::after { border-radius: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='%23584a72' stroke='%23cfc6e0' stroke-width='4'/%3E%3Cpath d='M24 40h12l16-14v48L36 60H24z' fill='%23fff'/%3E%3Cpath d='M60 38l22 24M82 38L60 62' stroke='%23ff4d5e' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
+html body #mute#mute#mute#mute[data-tat]::after { content: ''; position: absolute; inset: 0; }
+/* vệt sáng chạy qua nút Chơi ngay */
+#moi .loe { border-radius: 99px; overflow: hidden; pointer-events: none; }
+#moi .loe::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 42%, #fffa 50%, transparent 58%); translate: -100% 0; animation: loe 2.6s ease-in-out infinite; mix-blend-mode: soft-light; }
+@keyframes loe { 55%, 100% { translate: 100% 0; } }
 #moi .vong { border-radius: 50%; border: .45cqh solid #fff3a0; box-shadow: 0 0 2cqh #ffd23f, inset 0 0 1.4cqh #ffd23f; pointer-events: none; }
 #moi .toi { border-radius: 50%; background: radial-gradient(#e9a4ff, #9a35e0 55%, #5a10a8); box-shadow: 0 0 2.4cqh 1cqh #fff0a0; pointer-events: none; }

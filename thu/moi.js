@@ -63,6 +63,13 @@
     e.style.fontSize = `${co / g(16.72, 9.41)}cqh`;
     return e;
   };
+  // cắt đúng mảng tranh ở vùng này ra thành miếng riêng để phóng to, cho nổi lên
+  const catTranh = vung => {
+    const e = them('div', 'noi', vung), [W, H] = g([941, 1672], [1672, 941]), [x, y, w, h] = vung;
+    Object.assign(e.style, { backgroundImage: 'var(--buc)', backgroundSize: `${W / w * 100}% ${H / h * 100}%`, backgroundPosition: `${x / (W - w) * 100}% ${y / (H - h) * 100}%` });
+    return e;
+  };
+  const tatTieng = () => $('#mute')?.textContent === '🔇';
   const bam = (vung, ten, lam) => {
     const b = them('button', 'cham', vung);
     b.type = 'button';
@@ -84,8 +91,11 @@
       const oNut = g([548, 18, 235, 84], [1291, 28, 250, 60]);
       chu(oNut, t('<b>VI</b> / EN', 'VI / <b>EN</b>'), '', g(44, 36));
       bam(oNut, 'VI / EN', () => { ghi('nguhanh.lang', en ? 'vi' : 'en'); location.reload(); });
-      bam(g([812, 18, 100, 100], [1562, 16, 90, 90]), t('Âm thanh', 'Sound'), () => $('#mute')?.click());
+      const oLoa = g([812, 18, 100, 100], [1562, 16, 90, 90]);
+      if (tatTieng()) them('div', 'loa-tat', oLoa);
+      bam(oLoa, t('Âm thanh', 'Sound'), () => $('#mute')?.click());
       chu(g([90, 120, 700, 270], [150, 10, 640, 150]), t(g('Ngũ Hành<br>Chibi', 'Ngũ Hành Chibi'), g('Five Elements<br>Chibi', 'Five Elements Chibi')), 'tua', g(en ? 92 : 118, 84));
+      them('div', 'loe', g([95, 990, 750, 160], [1055, 283, 512, 135]));
       bam(g([60, 970, 820, 200], [1036, 268, 550, 165]), t('Chơi ngay', 'Play'), () => di('chon'));
       chu(g([140, 990, 660, 160], [1070, 285, 480, 130]), t('Chơi ngay', 'Play'), 'dam', g(118, 90));
       bam(g([30, 1205, 410, 130], [1024, 465, 300, 138]), t('Chơi với bạn', 'Play with Friend'), () => { di('chon'); window.battle.roomMenu(heroId()); });
@@ -204,8 +214,10 @@
         const y = g([397, 647, 885, 1126, 1367][Math.floor(i / 2)], i < 5 ? 377 : 646);
         const s = CHIEU[i], ten = t(s.name, MANH_EN[s.id][0]);
         const khoa = li.classList.contains('khoa'), dung = li.classList.contains('dung');
-        if (dung) them('div', 'vong', g([x - 138, y - 215, 276, 200], [x - 110, y - 217, 220, 220]));
-        chu(g([x - 130, y - 30, 260, 60], [x - 105, y - 24, 210, 48]), `${dung ? '✓ ' : ''}${ten}`, 'dam', g(ten.length > 13 ? 30 : 40, ten.length > 16 ? 21 : ten.length > 13 ? 26 : 31));
+        const oHinh = g([x - 138, y - 215, 276, 200], [x - 110, y - 217, 220, 220]);
+        if (i === xemManh) catTranh(oHinh);
+        if (dung) them('div', 'vong', oHinh);
+        chu(g([x - 130, y - 30, 260, 60], [x - 105, y - 24, 210, 48]), `${dung ? '✓ ' : ''}${ten}`, i === xemManh ? 'dam chon-ten' : 'dam', g(ten.length > 13 ? 30 : 40, ten.length > 16 ? 21 : ten.length > 13 ? 26 : 31));
         if (khoa) them('img', 'khoa', g([x + 85, y - 195, 58, 67], [x + 62, y - 210, 48, 56])).src = 'ui/moi2/khoa.webp';
         bam(g([x - 160, y - 225, 320, 260], [x - 115, y - 215, 230, 240]), ten, () => {
           xemManh = i; cu = null;
@@ -214,7 +226,7 @@
       });
       const s = CHIEU[xemManh], li = ds[xemManh], muon = li.querySelector('[data-muon]');
       const can = s.cap ? t(`Cần cấp ${s.cap}`, `Level ${s.cap} needed`) : s.thap === 'het' ? t('Cần lên đỉnh cả 5 tháp', 'Clear all 5 towers') : t(`Cần lên đỉnh tháp ${s.thap + 1}`, `Clear tower ${s.thap + 1}`);
-      chu(g([50, 1478, 840, muon ? 80 : 140], muon ? [200, 682, 1280, 60] : [310, 755, 1060, 88]), `<b>${t(s.name, MANH_EN[s.id][0])}:</b> ${t(s.ta, MANH_EN[s.id][1])}`, 'mota', g(29, 28));
+      chu(g([30, 1425, 880, muon ? 134 : 200], muon ? [200, 682, 1280, 60] : [310, 755, 1060, 88]), `<b class="ten">${t(s.name, MANH_EN[s.id][0])}</b>${g('<br>', ': ')}${t(s.ta, MANH_EN[s.id][1])}`, 'mota', g(37, 30));
       if (muon) {
         // tranh ngang đã vẽ sẵn nút tím, tranh dọc thì vẽ bằng mã
         chu(g([120, 1568, 700, 72], [310, 760, 1060, 76]), `🔒 ${can} · ${window.KHONG_QC ? '' : '📺 '}${t('Mượn 1 trận', 'Borrow once')}`, g('nut', ''), g(34, 36));
@@ -263,7 +275,7 @@
   function veLai() {
     hen = 0;
     const m = man();
-    const dau = m ? [m, ngang.matches, en, chon, xemManh, heroId(), $('#troluc')?.hidden === false ? $('#troluc').innerHTML : '', $('#manh')?.hidden === false ? $('#manh ul')?.innerHTML : '', $('#leo-map .sky')?.innerHTML].join('|') : '';
+    const dau = m ? [m, ngang.matches, en, chon, xemManh, heroId(), tatTieng(), $('#troluc')?.hidden === false ? $('#troluc').innerHTML : '', $('#manh')?.hidden === false ? $('#manh ul')?.innerHTML : '', $('#leo-map .sky')?.innerHTML].join('|') : '';
     if (dau === cu) return;
     cu = dau;
     root.hidden = !m;
