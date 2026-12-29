@@ -23,6 +23,10 @@
     box.appendChild(el);
     return el;
   };
+  const song = (vung, tre) => {
+    const e = them('div', 'song', vung), [x, y, w, h] = vung;
+    Object.assign(e.style, { backgroundSize: `${kho[0] / w * 100}% ${kho[1] / h * 100}%`, backgroundPosition: `${x / (kho[0] - w) * 100}% ${y / (kho[1] - h) * 100}%`, animationDelay: `${-tre}s` });
+  };
   // vùng bấm: chạm vào tranh là bấm nút thật
   const thach = (vung, ngang) => {
     const that = $('#leo-map .thach');
@@ -382,8 +386,9 @@
       const a = $$('#m-actions > button'), body = $('#m-body');
       const hero = body.querySelector('img.mung')?.getAttribute('src').match(/nv-(\w+)/)?.[1];
       const so = [...(body.querySelector('.leo-stars')?.textContent ?? '')].filter(c => c === '★').length;
-      [[319, 211, 132, 132], [447, 173, 160, 160], [607, 223, 118, 118]].forEach((v, k) => anh(`ngoi${k < so ? '' : ' tat'}`, v, 'sao-vang'));
-      anh('vui', [219, 318, 550, 432], `vui-${hero}`);
+      them('div', 'tia-thang', [165, 190, 680, 680]);
+      [[297, 211, 132, 132], [425, 173, 160, 160], [585, 223, 118, 118]].forEach((v, k) => anh(`ngoi${k < so ? '' : ' tat'}`, v, 'sao-vang'));
+      anh('vui', [230, 318, 550, 432], `vui-${hero}`);
       const qua = new Map();
       body.querySelectorAll('.leo-loot > div').forEach(d => {
         const o = d.querySelector('.orb'), khoa = `${o.dataset.k}:${o.querySelector('em').textContent}`;
@@ -391,20 +396,20 @@
       });
       if (qua.size) {
         const ruong = [...body.querySelectorAll('p')].some(p => p.textContent.includes('rương'));
-        them('div', 'muc', [0, 738, 929, 62], ruong ? '🎁 Phần thưởng rương sao' : 'Phần thưởng');
-        const to = Math.min(150, 760 / qua.size), buoc = Math.min(272, 850 / qua.size), x0 = 508 - buoc * (qua.size - 1) / 2;
+        them('div', 'muc', [41, 738, 929, 62], ruong ? '🎁 Phần thưởng rương sao' : 'Phần thưởng');
+        const to = Math.min(150, 760 / qua.size), buoc = Math.min(272, 850 / qua.size), x0 = 505 - buoc * (qua.size - 1) / 2;
         [...qua].forEach(([khoa, n], k) => {
           const [loai, cap] = khoa.split(':'), x = x0 + buoc * k;
-          anh('qua', [x - to / 2 - 18, 886 - to / 2, to, to], `ngoc-${loai}`);
-          them('span', 'dem', [x + to / 2 - 40, 908, 80, 50], `×${n}`);
-          if (qua.size <= 4) them('span', 'ten', [x - buoc / 2 - 12, 962, buoc, 30], `${Kho.GEMS[loai].name} ${cap}`);
+          anh('qua', [x - to / 2, 886 - to / 2, to, to], `ngoc-${loai}`);
+          them('span', 'dem', [x + to / 2 - 34, 908, 80, 50], `×${n}`);
+          if (qua.size <= 4) them('span', 'ten', [x - buoc / 2, 962, buoc, 30], `${Kho.GEMS[loai].name} ${cap}`);
         });
       }
       const hieu = body.querySelector('.hieu')?.textContent;
       if (hieu) {
-        them('div', 'muc nho2', [0, 992, 929, 54], 'Danh hiệu mới');
-        anh('huy', [119, 1044, 690, 170], 'huy-hieu');
-        them('div', 'hieu2', [220, 1108, 490, 70], hieu);
+        them('div', 'muc nho2', [41, 992, 929, 54], 'Danh hiệu mới');
+        anh('huy', [160, 1044, 690, 170], 'huy-hieu');
+        them('div', 'hieu2', [261, 1108, 490, 70], hieu);
       }
       const nhan = a[0]?.textContent ?? '';
       them('span', 'kem', [628, 1286, 190, 46], nhan.includes('Lên màn') ? `(màn ${nhan.match(/\d+/)?.[0]})` : '(tháp khác)');
@@ -424,6 +429,7 @@
     },
     thap() {
       const dao = { kim: [20, 95, 340, 200, 200, 296], thuy: [320, 262, 325, 172, 483, 436], moc: [30, 405, 340, 172, 190, 578], hoa: [305, 512, 350, 182, 478, 696], tho: [30, 650, 340, 190, 200, 842] };
+      Object.values(dao).forEach((v, k) => song(v.slice(0, 4), k * .8));
       $$('#leo-map .isle').forEach(d => {
         const el = [...d.classList].find(c => c.startsWith('i-'))?.slice(2), v = dao[el];
         if (!v) return;
@@ -438,6 +444,7 @@
       troLuc([380, 862, 200, 52]);
     },
     luat() {
+      song([170, 80, 320, 190], 0);
       $$('#m-body [data-tab]').slice(0, 6).forEach((t, i) => bam([35, [261, 377, 491, 601, 707, 813][i] - 52, 590, 104], t));
       bam([100, 892, 460, 98], $('#m-actions > button'));
     },
@@ -503,7 +510,7 @@
     return null; // trang chủ và chọn nhân vật (cả dọc lẫn ngang) do moi.js vẽ
   }
 
-  let cu = '', hen = 0;
+  let cu = '', hen = 0, manCu = '', henVao = 0;
   function ve() {
     hen = 0;
     const m = man();
@@ -512,7 +519,7 @@
     cu = dau;
     root.hidden = !m;
     document.body.classList.toggle('co-tranh', !!m);
-    if (!m) return;
+    if (!m) { manCu = ''; return; }
     kho = m[0] === 'thang' ? [929, 1694] : m[0].endsWith('-ngang') ? [1672, 941] : [W, H];
     const url = m[0] === 'thang' ? 'url(ui/moi/nen-thang.webp?v=4)' : `url(ui/man/${m[1]}.webp?v=7)`;
     root.style.setProperty('--buc', url);
@@ -520,6 +527,12 @@
     root.toggleAttribute('data-ngang', m[0].endsWith('-ngang'));
     box.innerHTML = '';
     MAN[m[0]]();
+    // sang màn khác thì các món bật vào; vẽ lại cùng màn thì đứng yên
+    if (m[1] !== manCu) {
+      manCu = m[1];
+      root.classList.add('vao');
+      clearTimeout(henVao); henVao = setTimeout(() => root.classList.remove('vao'), 1400);
+    }
   }
   const doi = () => { hen ||= requestAnimationFrame(ve); };
   new MutationObserver(list => {

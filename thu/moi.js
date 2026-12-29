@@ -306,7 +306,7 @@
   let cu = null, hen = 0, manCu = null, henVao = 0;
   function veLai() {
     hen = 0;
-    const trongTran = !$('#battle').hidden;
+    const trongTran = !$('#battle').hidden && $('#modal').hidden;
     if (bay.hidden !== trongTran) bay.hidden = trongTran;
     const m = man();
     const dau = m ? [m, ngang.matches, en, chon, xemManh, heroId(), tatTieng(), $('#troluc')?.hidden === false ? $('#troluc').innerHTML : '', $('#manh')?.hidden === false ? $('#manh ul')?.innerHTML : '', $('#leo-map .sky')?.innerHTML].join('|') : '';

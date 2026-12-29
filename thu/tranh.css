@@ -4,7 +4,7 @@
 /* Tranh giữ nét: phủ hết bề ngang (xén mỗi bên ~3%), được kéo cao thêm tối đa 7%.
    Màn còn dài hơn thì lấy dải trời sát mép trên (1,4%) và dải nước sát mép dưới (7%)
    của chính bức tranh, soi gương cho đầy. Không làm mờ, không lộ chữ hay nút. */
-#tranh .buc, #tranh::before, #tranh::after { --w: min(107cqw, 100cqh * 657 / 1078); --h: min(100cqh, 107cqw * 1078 / 657 * 1.07); --t: calc((100cqh - var(--h)) * .2); position: absolute; left: calc(50cqw - var(--w) / 2); width: var(--w); }
+#tranh .buc, #tranh::before, #tranh::after { --w: min(107cqw, 100cqh * 657 / 1078 * 1.07); --h: min(100cqh, 107cqw * 1078 / 657 * 1.07); --t: calc((100cqh - var(--h)) * .2); position: absolute; left: calc(50cqw - var(--w) / 2); width: var(--w); }
 #tranh .buc { top: var(--t); height: var(--h); background: var(--buc) center / 100% 100% no-repeat; container-type: size; }
 #tranh::before, #tranh::after { content: ''; transform: scaleY(-1); }
 #tranh::before { top: 0; height: calc(var(--t) + 1px); background: var(--buc) center top / 100% max(var(--h), var(--t) / .014) no-repeat; }
@@ -33,7 +33,7 @@
 #tranh .khung .leo-title b { display: block; font-size: 2.2cqh; color: #ffe27a; }
 #tranh .de { display: grid; place-items: center; border-radius: 99px; background: #ffd433; color: #4a1760; font: 3cqh 'Pacifico', cursive; white-space: nowrap; pointer-events: none; }
 /* màn thắng: khổ riêng 929×1694, chữ nghiêng như trong tranh */
-#tranh[data-man="thang"] .buc, #tranh[data-man="thang"]::before, #tranh[data-man="thang"]::after { --w: min(107cqw, 100cqh * 929 / 1694); --h: min(100cqh, 107cqw * 1694 / 929 * 1.07); }
+#tranh[data-man="thang"] .buc, #tranh[data-man="thang"]::before, #tranh[data-man="thang"]::after { --w: min(107cqw, 100cqh * 929 / 1694 * 1.07); --h: min(100cqh, 107cqw * 1694 / 929 * 1.07); }
 #tranh .buc img { object-fit: contain; pointer-events: none; }
 #tranh .buc img.huy { object-fit: fill; }
 #tranh .ngoi { filter: drop-shadow(0 0 1.4cqh #ffb32e); }
@@ -164,3 +164,26 @@ body:has(#tranh[data-man="saoluu-ngang"]:not([hidden])) #saoluu { visibility: hi
 #tranh .chu-thap.chu-thach.ngang small { font-size: 3.6cqh; }
 #tranh .tui .the .manh.moi { background: center 30% / 88% auto no-repeat; }
 #tranh .tui .the .ten { position: absolute; left: 0; right: 0; bottom: 4%; text-align: center; font-size: 1.5cqw; font-weight: 800; white-space: nowrap; text-shadow: 0 0 .5cqw #1a0b4a, 0 0 .9cqw #1a0b4a; }
+
+
+/* --- chuyển động --- */
+/* màn thắng phủ kín rồi thì giấu bảng thật bên dưới, khỏi lộ thanh cuộn */
+body:has(#tranh[data-man="thang"]:not([hidden])) #modal { visibility: hidden; }
+#tranh .song { pointer-events: none; background-image: var(--buc); background-repeat: no-repeat; -webkit-mask: radial-gradient(closest-side, #000 64%, transparent 100%); mask: radial-gradient(closest-side, #000 64%, transparent 100%); animation: bong 2.2s ease-in-out infinite alternate; }
+@keyframes bong { to { transform: translateY(-2.2%) scale(1.035); } }
+#tranh.vao .buc { animation: vao-tranh .4s cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes vao-tranh { from { opacity: 0; scale: .94; } }
+#tranh .tia-thang { border-radius: 50%; pointer-events: none; background: repeating-conic-gradient(#fffbe0 0 8deg, transparent 14deg 30deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 95%); mask: radial-gradient(closest-side, #000 20%, transparent 95%); opacity: .85; animation: quay-ngoc 22s linear infinite; }
+#tranh .buc img.vui { transform-origin: 50% 100%; animation: mung 1.1s ease-in-out infinite; }
+@keyframes mung { 0%, 100% { transform: scale(1.04, .96); } 45% { transform: translateY(-7%) scale(.98, 1.03); } 75% { transform: translateY(0) scale(1); } }
+#tranh .buc img.ngoi:not(.tat), #tranh .ngoi-n:not(.tat) { animation: lap-lanh 1.3s ease-in-out infinite alternate; }
+#tranh .buc img.ngoi:nth-of-type(2) { animation-delay: -.45s; }
+#tranh .buc img.ngoi:nth-of-type(3) { animation-delay: -.9s; }
+@keyframes lap-lanh { to { scale: 1.14; rotate: 7deg; filter: drop-shadow(0 0 3cqh #ffe27a) brightness(1.2); } }
+#tranh .buc img.qua { animation: bong-qua 1.4s ease-in-out infinite alternate; }
+@keyframes bong-qua { to { translate: 0 -9%; scale: 1.06; } }
+#tranh.vao .buc img.ngoi, #tranh.vao .ngoi-n { animation: bat .5s cubic-bezier(.2, 2, .4, 1) backwards; }
+#tranh.vao .buc img.ngoi:nth-of-type(2) { animation-delay: .25s; }
+#tranh.vao .buc img.ngoi:nth-of-type(3) { animation-delay: .5s; }
+#tranh.vao .buc img.qua, #tranh.vao .dem, #tranh.vao .ten, #tranh.vao .nhan-qua { animation: bat .5s .7s cubic-bezier(.2, 1.8, .4, 1) backwards; }
+@keyframes bat { from { scale: 0; rotate: -90deg; opacity: 0; } }
