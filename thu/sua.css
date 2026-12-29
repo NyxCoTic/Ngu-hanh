@@ -457,3 +457,11 @@ html, body { overscroll-behavior: none; }
 #kho#kho#kho .bag button[aria-pressed="true"] { scale: 1.14; z-index: 1; }
 #kho#kho#kho .bag button[aria-pressed="true"]::before { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #ffd23f) brightness(1.15); }
 #kho#kho#kho .bag button[aria-pressed="true"] b { color: #ffe36b; }
+
+/* --- chuyển động ở kho đồ --- */
+#kho .bag button img, #kho .bag button > i, #kho .bag button > span:first-child { animation: noi 1.6s ease-in-out infinite alternate; }
+#kho .bag button:nth-child(even) > * { animation-delay: -.8s; }
+@keyframes noi { to { translate: 0 -5px; } }
+
+/* phần lấp mép dưới chỉ lấy dải sát đáy và làm mờ, kẻo nút trong tranh hiện lộn ngược */
+#tranh::after { background-size: 100% max(var(--h), (100cqh - var(--t) - var(--h)) / .028) !important; filter: blur(5px); }
