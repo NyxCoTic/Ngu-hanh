@@ -250,6 +250,7 @@
 
     let word = null;
     function words(text, x, y, color, size = 34) {
+      text = window.tr?.(text) ?? text;
       if (word) { word.dead = true; drop(word.obj); } // chữ mới thay chữ cũ, không đè lên nhau
       const style = (fill, stroke, width) => ({ fontFamily: 'system-ui, sans-serif', fontWeight: '900', fontSize: size, fill, stroke: { color: stroke, width, join: 'round' }, padding: 12 });
       const box = new P.Container();

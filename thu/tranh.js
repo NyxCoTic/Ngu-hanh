@@ -2,7 +2,7 @@
 // Chỉ dùng cho tiếng Việt (chữ đã vẽ sẵn trong tranh). Màn ngang mới có bức màn chính và màn chọn chế độ.
 (() => {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-  if (document.documentElement.lang !== 'vi') return;
+  if (document.documentElement.lang !== 'vi') return; // bản tiếng Anh: chữ vẽ sẵn không dịch được, dùng giao diện chữ thật
   const W = 657, H = 1078, doc = matchMedia('(orientation: portrait)');
   const ngang = matchMedia('(orientation: landscape) and (min-aspect-ratio: 4/3) and (min-width: 560px)');
   const root = document.createElement('div'), box = document.createElement('div');
@@ -498,14 +498,9 @@
     const map = $('#leo-map');
     if (map) {
       if (map.querySelector('.isles')) { leo.thap = ''; return ngang.matches ? ['thap-ngang', 'thap-ngang-khoa'] : ['thap', 'thap']; }
-      const he = map.style.backgroundImage.match(/nen-(\w+)\.webp/)?.[1];
-      if (!ngang.matches || !CO_LEO.includes(he)) return null;
-      if (leo.thap !== he) Object.assign(leo, { thap: he, trang: null });
-      return ['leo-ngang', `leo-nen-${he}`];
+      return null; // màn leo tháp do moi.js vẽ
     }
-    const id = $('#roster button[aria-pressed="true"]')?.dataset.id;
-    const ten = ngang.matches ? 'chinh-ngang' : 'chinh';
-    return id ? [ten, `${ten}-${id}`] : null;
+    return null; // trang chủ và chọn nhân vật (cả dọc lẫn ngang) do moi.js vẽ
   }
 
   let cu = '', hen = 0;

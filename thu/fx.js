@@ -158,6 +158,7 @@ window.FX = (() => {
   }
   let word = null;
   function words(text, x, y, color, size = 34) {
+    text = window.tr?.(text) ?? text;
     list = list.filter(e => e !== word); // chữ mới thay chữ cũ, không đè lên nhau
     add(0.95, k => {
       const pop = k < 0.2 ? k / 0.2 * 1.35 : Math.max(1, 1.35 - (k - 0.2) * 3);

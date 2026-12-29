@@ -1927,7 +1927,7 @@
         <p>Đá nào ai ghép cũng được hưởng. Ghép đá <b>đúng hệ mình</b> thì gấp đôi và tích thêm <b>Nộ</b>.</p>`],
       ['Chiêu', `<h3>Ba nút chiêu</h3>
         <ul><li><b>Chiêu nhỏ</b> (trái): tốn mana.</li>
-          <li><b>Tuyệt chiêu</b> (giữa): ${TUNE.nuHalf} nộ tung bản nhỏ (${TUNE.ultHalf * 100}% máu), ${TUNE.nuFull} nộ tung bản lớn (${TUNE.ultFull * 100}% máu). Chiêu còn phá một vùng đá: mỗi viên kiếm trong vùng cộng ${TUNE.sword} sát thương, đá màu vẫn cho lợi ích. Xem từng hệ ở tab Tướng.</li>
+          <li><b>Tuyệt chiêu</b> (giữa): ${TUNE.nuHalf} nộ tung bản nhỏ (${Math.round(TUNE.ultHalf * 100)}% máu), ${TUNE.nuFull} nộ tung bản lớn (${Math.round(TUNE.ultFull * 100)}% máu). Chiêu còn phá một vùng đá: mỗi viên kiếm trong vùng cộng ${TUNE.sword} sát thương, đá màu vẫn cho lợi ích. Xem từng hệ ở tab Tướng.</li>
           <li><b>Dựng khiên</b> (phải, ${TUNE.guardCost} mana): cả hai cùng thấy. Tới lượt sau của bạn, mọi đòn đánh vào bạn chỉ còn ${TUNE.guardCut * 100}% và tuyệt chiêu mất hiệu ứng kèm theo. Khiên không dội đòn. Đối thủ ghép 4 kiếm trở lên thì phá khiên.</li><li><b>Trần sát thương:</b> một lượt chỉ lấy được tối đa ${TUNE.turnCap} máu của đối thủ, dù chuỗi nổ dài đến đâu.</li><li><b>Phá đá bằng tuyệt chiêu:</b> đá cùng hệ mình bị phá không cho gì; chuỗi nổ sau đó không nạp nộ.</li></ul>
         <h3>Tranh đoạt</h3>
         <p>Thanh <b>Khí thế</b> (${TUNE.momFull}) đầy, bị đánh càng đau nạp càng nhanh, thì hai bên cùng ghép 10 giây. Ai nhiều kiếm hơn chém phần chênh (tối đa ${TUNE.duelCap * 100}% máu). Đá màu được hưởng ${TUNE.haulPart * 100}%. Lúc này không dùng được chiêu.</p>`],
@@ -1997,7 +1997,7 @@
   async function share(button, link) {
     const label = button.querySelector('b');
     try {
-      if (navigator.share) return await navigator.share({ title: 'Ngũ Hành Chibi', text: 'Vào đấu với mình một trận!', url: link });
+      if (navigator.share) return await navigator.share({ title: window.tr?.('Ngũ Hành Chibi') ?? 'Ngũ Hành Chibi', text: window.tr?.('Vào đấu với mình một trận!') ?? 'Vào đấu với mình một trận!', url: link });
       await navigator.clipboard.writeText(link);
       label.textContent = 'Đã chép link, dán vào tin nhắn';
     } catch (err) {

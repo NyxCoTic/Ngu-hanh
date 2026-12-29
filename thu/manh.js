@@ -144,6 +144,7 @@ window.MANH = (() => {
 
   /* ---------- nhân vật xuất chiêu: trận ngũ hành tụ lực rồi bùng ---------- */
   function xuat(src, ten, chu) {
+    ten = window.tr?.(ten) ?? ten; chu = window.tr?.(chu) ?? chu;
     const keu = tieng(), nv = new Image();
     nv.src = src;
     keu('xuat');
