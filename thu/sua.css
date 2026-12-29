@@ -447,3 +447,13 @@ html, body { overscroll-behavior: none; }
   #troluc#troluc section > button[data-a] { grid-column: auto; }
   #troluc#troluc section > .qua { grid-column: 1 / -1; }
 }
+/* đang chọn ai, chọn viên nào: phải nhìn ra ngay */
+#kho#kho#kho .who button { transition: scale .2s; }
+#kho#kho#kho .who button[aria-pressed="false"] { filter: brightness(.75) saturate(.75); }
+#kho#kho#kho .who button[aria-pressed="true"] { scale: 1.1; z-index: 2; animation: sang-tuong 1.2s ease-in-out infinite alternate; }
+@keyframes sang-tuong { from { filter: drop-shadow(0 0 4px #ffe98a); } to { filter: brightness(1.08) drop-shadow(0 0 9px #ffd23f); } }
+#kho .dang-kham { margin: 6px 0 2px; text-align: center; font: 700 15px 'Baloo 2', system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; }
+#kho .dang-kham b { font-size: 19px; }
+#kho#kho#kho .bag button[aria-pressed="true"] { scale: 1.14; z-index: 1; }
+#kho#kho#kho .bag button[aria-pressed="true"]::before { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px #ffd23f) brightness(1.15); }
+#kho#kho#kho .bag button[aria-pressed="true"] b { color: #ffe36b; }

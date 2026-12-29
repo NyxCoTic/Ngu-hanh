@@ -41,7 +41,7 @@
     ['giảm {}% sát thương tuyệt chiêu và Thủy Tiễn', '-{0}% damage from ultimates and Water Arrow'], ['dội lại {}% sát thương', 'reflects {0}% damage'], ['mỗi nhát kiếm rút {} mana địch', 'each sword hit drains {0} foe mana'],
     ['+{}% máu tối đa', '+{0}% max HP'], ['+{} giáp tối đa, vào trận đầy', '+{0} max armor, full at start'],
     // kho đồ
-    ['Khảm ngọc', 'Socket Gems'], ['Ép ngọc', 'Forge'], ['Về', 'Back'], ['Kho trống. Đánh trận để kiếm thêm ngọc.', 'No gems yet. Win battles to earn some.'], ['Ô trống', 'Empty'],
+    ['Khảm ngọc', 'Socket Gems'], ['Đang khảm cho', 'Socketing'], ['Ép ngọc', 'Forge'], ['Về', 'Back'], ['Kho trống. Đánh trận để kiếm thêm ngọc.', 'No gems yet. Win battles to earn some.'], ['Ô trống', 'Empty'],
     ['Bấm ngọc trong kho để khảm, bấm ngọc đang khảm để gỡ.', 'Tap a gem to socket it; tap a socketed gem to remove it.'], ['Tự khảm ngọc tốt nhất', 'Auto-socket best gems'],
     ['Chọn một loại ngọc trong kho. Cần 3 viên cùng loại, cùng cấp.', 'Pick a gem. You need 3 of the same kind and level.'], ['Ngọc đã đạt cấp tối đa.', 'This gem is at max level.'],
     ['Cấp {} → {}: {} → <b>{}</b><br>Tỉ lệ thành công <b>{}%</b>. Xịt mất 2 viên, giữ 1.', 'Level {0} → {1}: {2} → <b>{3}</b><br>Success rate <b>{4}%</b>. Failure loses 2 gems, keeps 1.'],

@@ -42,6 +42,15 @@
 #moi .chu.mang { z-index: 2; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #a8f57a, #2f9e2a); box-shadow: 0 .3cqh .6cqh #0008; text-shadow: 0 1px 2px #0008; }
 #moi .chu.chinh { border-radius: 99px; color: #5a1d00; text-shadow: 0 1px 0 #fff8; background: linear-gradient(#fff6a8, #ffd23f 45%, #ff9d16); box-shadow: inset 0 .25cqh 0 #fff, inset 0 -.7cqh 0 #c9620a, 0 .8cqh 1.6cqh #0007, 0 0 2.4cqh #ffb02088; }
 #moi .chu.chinh.roi { color: #fff; text-shadow: 0 1px 2px #0009; background: linear-gradient(#8ee36a, #3faf34 55%, #2b8a24); box-shadow: inset 0 .25cqh 0 #d6ffc4, inset 0 -.7cqh 0 #1d6418, 0 .8cqh 1.6cqh #0007; }
+/* đang chọn: chỉ phát sáng, không khung không viền */
+#moi .sang { border-radius: 50%; pointer-events: none; -webkit-backdrop-filter: brightness(1.1); backdrop-filter: brightness(1.1); animation: sang 1.2s ease-in-out infinite alternate; }
+@keyframes sang { from { box-shadow: 0 0 .9cqh .3cqh #ffe98a99; } to { box-shadow: 0 0 1.5cqh .6cqh #ffd23fcc; } }
+/* đáy vòng tròn chiêu nằm sau bảng tên: cắt quầng sáng ở đó */
+#moi .sang.chieu-sang { clip-path: inset(-40% -40% 13% -40%); }
+/* tranh vẽ sẵn quầng quanh mặt tướng đang chọn; chiêu không có nên mã phải sáng cho bằng */
+#moi .sang.chieu-sang { animation-name: sang-chieu; }
+@keyframes sang-chieu { from { box-shadow: 0 0 .5cqh .4cqh #fff6b8, 0 0 1.6cqh 1cqh #ffd23f, inset 0 0 .8cqh #fff6b8aa; } to { box-shadow: 0 0 .7cqh .6cqh #fffbd8, 0 0 2.4cqh 1.3cqh #ffd23f, inset 0 0 1.1cqh #fff6b8cc; } }
+#moi .chu.chon-ten { scale: 1.06; filter: drop-shadow(0 0 .8cqh #ffd23f); }
 /* loa đang tắt: phủ hình loa gạch chéo lên nút trong tranh */
 #moi .loa-tat, html body #mute#mute#mute#mute[data-tat]::after { border-radius: 50%; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='%23584a72' stroke='%23cfc6e0' stroke-width='4'/%3E%3Cpath d='M24 40h12l16-14v48L36 60H24z' fill='%23fff'/%3E%3Cpath d='M60 38l22 24M82 38L60 62' stroke='%23ff4d5e' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
 html body #mute#mute#mute#mute[data-tat]::after { content: ''; position: absolute; inset: 0; }

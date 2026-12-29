@@ -135,9 +135,13 @@
       chieu.forEach(([ten], i) => {
         const x = g([135, 360, 584, 810], [906, 1112, 1319, 1530])[i];
         const nho = ten.length > 13;
-        chu(g([x - 100, 1048, 200, 54], [x - 90, 397, 180, 46]), ten, 'dam', g(nho ? 26 : 33, nho ? 23 : 28));
+        // chiêu đang xem: phát sáng, tên sáng lên
+        if (i === chon) them('div', 'sang chieu-sang', g([x - 85, 900, 170, 170], [x - 76, 264, 152, 152]));
+        chu(g([x - 100, 1048, 200, 54], [x - 90, 397, 180, 46]), ten, i === chon ? 'dam chon-ten' : 'dam', g(nho ? 26 : 33, nho ? 23 : 28));
         bam(g([x - 100, 880, 200, 222], [x - 92, 265, 184, 180]), ten, () => { chon = chon === i ? -1 : i; cu = null; });
       });
+      const iTuong = HE.indexOf(id), xT = g([110, 297, 475, 653, 838], [860, 1036, 1216, 1391, 1566])[iTuong];
+      them('div', 'sang', g([xT - 84, 1138, 168, 168], [xT - 76, 482, 152, 152]));
       $$('#roster button').forEach((r, i) => bam(g([[110, 297, 475, 653, 838][i] - 92, 1130, 184, 184], [[860, 1036, 1216, 1391, 1566][i] - 85, 473, 170, 170]), t(TUONG[HE[i]][0], TUONG[HE[i]][1]), () => { r.click(); chon = -1; }));
       bam(g([120, 1355, 700, 190], [876, 668, 640, 168]), t('Vào trận', 'Fight'), () => $('#fight').click());
       chu(g([150, 1372, 640, 155], [900, 690, 590, 125]), t('Vào trận', 'Fight'), 'dam', g(108, 86));

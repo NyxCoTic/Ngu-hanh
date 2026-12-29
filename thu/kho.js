@@ -125,10 +125,12 @@ window.Kho = (() => {
     }).join('') + '</div>';
   }
 
+  const TEN = { kim: 'Ngân Linh', moc: 'Diệp Nhi', thuy: 'Lam Miên', hoa: 'Viêm Bảo', tho: 'Nham Đôn' };
   function socketView() {
     const list = worn(hero);
     return `<div class="who">${HEROES.map(h => `<button data-hero="${h.id}" style="--e:${h.color}" aria-pressed="${h.id === hero}">
         <span class="face" style='background-image:${getComputedStyle($k(`#roster [data-id="${h.id}"] .ava`)).backgroundImage}'></span></button>`).join('')}</div>
+      <p class="dang-kham">Đang khảm cho <b style="color:${HEROES.find(h => h.id === hero).color}">${TEN[hero]}</b></p>
       <div class="worn">${Array.from({ length: SOCKETS }, (_, i) => {
         if (!list[i]) return '<div class="hole"><span>+</span><small>Ô trống</small></div>';
         const { kind, level } = parse(list[i]);
