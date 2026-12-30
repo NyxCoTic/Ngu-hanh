@@ -465,3 +465,13 @@ html, body { overscroll-behavior: none; }
 
 /* phần lấp mép dưới chỉ lấy dải sát đáy và làm mờ, kẻo nút trong tranh hiện lộn ngược */
 #tranh::after { background-size: 100% max(var(--h), (100cqh - var(--t) - var(--h)) / .028) !important; filter: blur(5px); }
+
+/* dòng chú thích dưới bàn đá */
+#chu-da { order: 2; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 2px 8px; flex: none; margin: 2px 0; padding: 0 4px; font: 800 11px/18px 'Baloo 2', system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; }
+#chu-da span { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+#chu-da img { width: 18px; height: 18px; border-radius: 4px; }
+@media (orientation: landscape) and (min-aspect-ratio: 4/3) and (min-width: 560px) {
+  #battle#battle > #chu-da { position: absolute; left: 8px; bottom: 10px; width: 28vw; margin: 0; }
+}
+/* máu là màu đỏ, đúng màu đá tim */
+html body #battle#battle#battle#battle#battle .fighter > .hp > i { background: linear-gradient(#ff7a8c, #c81e46) !important; }

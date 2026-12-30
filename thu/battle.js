@@ -6,12 +6,12 @@
 
   // Mọi con số cân bằng nằm ở đây để dò bằng cách cho máy tự đấu.
   const TUNE = {
-    hp: { kim: 325, moc: 417, thuy: 350, hoa: 386, tho: 217 },
+    hp: { kim: 354, moc: 404, thuy: 346, hoa: 430, tho: 212 },
     swordShare: 0.22,           // tỉ lệ đá kiếm
     sword: 8,                   // sát thương mỗi viên kiếm
-    armor: 3, heal: 3, mana: 1, fury: 3, grow: 3, // lợi ích mỗi viên màu (đúng hệ mình thì gấp đôi)
+    armor: 3, heal: 2, mana: 1, rage: 1, grow: 3, // lợi ích mỗi viên màu (đúng hệ mình thì gấp đôi)
     melt: 4, wither: 4, block: 1,                 // khoá sở trường đối thủ, mỗi viên
-    furyCap: 30, growCap: 90,
+    growCap: 90, quench: 0.34,     // quench: nộ địch mất mỗi viên nước khi Thủy khắc hệ họ
     nuHalf: 9, nuFull: 16,      // nộ cần để tung chiêu yếu / mạnh
     ultHalf: 0.14, ultFull: 0.34,// phần máu tối đa mà chiêu lấy đi (chưa kể đá kiếm trong vùng phá)
     ultScale: {},  // hệ số đòn gốc riêng từng hệ; bỏ trống là 100%
@@ -40,10 +40,10 @@
   const PRIZE = { mau: { icon: '❤️', name: 'hồi máu' }, no: { icon: '⚡', name: 'đầy mana và thêm nộ' }, don: { icon: '💥', name: 'giáng một đòn' } };
   const COLOR = {
     kim: { gain: 'giáp', lock: 'chặn hồi máu' },
-    moc: { gain: 'hồi máu', lock: 'hút bớt máu tối đa' },
-    thuy: { gain: 'mana', lock: 'dập lửa tích cho kiếm' },
-    hoa: { gain: 'lửa cho nhát kiếm sau', lock: 'nung chảy giáp' },
-    tho: { gain: 'máu tối đa', lock: 'chặn mana' },
+    moc: { gain: 'máu tối đa', lock: 'hút bớt máu tối đa' },
+    thuy: { gain: 'mana', lock: 'dập bớt nộ' },
+    hoa: { gain: 'hồi máu', lock: 'nung chảy giáp' },
+    tho: { gain: 'nộ', lock: 'chặn mana' },
   };
   const HERO = {
     kim: { ult: 'Thiên Lôi Phạt', icon: '⚡', extra: 'đánh xuyên giáp', zone: 'sét đánh các cụm 4 ô ở những chỗ bạn chạm', aim: true },
@@ -270,6 +270,8 @@
   /* ---------- ô đá ---------- */
   // Ảnh đá và kỹ năng của bộ giao diện pha lê (thư mục ui/).
   const STONE = { kiem: 'sword', kim: 'light', moc: 'leaf', thuy: 'water', hoa: 'heart', tho: 'earth' };
+  // đá hệ: màu của hệ, hình của thứ nó cộng (khiên, tim, giọt nước, lửa), khớp với thanh trên đầu; dựng bằng cg-nguon/da.py
+  const daTen = t => 'da-' + t;
   const uiSrc = name => window.UI?.[name] ?? `ui/${name}.${name.startsWith('ic-') ? 'svg' : 'webp'}`;
   const art = name => `<img src="${uiSrc(name)}" alt="" draggable="false">`;
   const nameOf = t => t === 'kiem' ? 'Kiếm' : t === 'ruong' ? 'Rương báu' : t === 'qua' ? 'Hộp quà' : byId(t).stone;
@@ -279,7 +281,7 @@
     x.el.dataset.t = x.t;
     x.el.innerHTML = x.t === 'ruong'
       ? `<b class="box">🎁</b><i>${PRIZE[x.prize].icon}</i><u>${x.left > TUNE.chestTurns ? '🔒' : x.left}</u>`
-      : x.t === 'qua' ? art('o-qua') : art('gem-' + STONE[x.t]);
+      : x.t === 'qua' ? art('o-qua') : art(daTen(x.t));
     x.el.setAttribute('aria-label', nameOf(x.t));
     mark(x);
   }
@@ -486,8 +488,9 @@
     if (t === 'kiem') return 3.2;
     let w = 1;
     if (t === u.el) w = u.nu < TUNE.nuFull ? 2.4 : 1.8;
-    if (t === 'moc' && u.hp < u.max * 0.6 && !u.noheal) w += 1;
+    if (t === 'hoa' && u.hp < u.max * 0.6 && !u.noheal) w += 1;
     if (beats(t, v.el)) w += 0.7;
+    if (t === 'tho' && u.el !== 'tho' && u.nu < TUNE.nuFull) w += 1;
     return w;
   }
   function aiMove(side) {
@@ -1027,10 +1030,11 @@
     const mine = t === u.el, k = n * (mine ? 2 : 1), x = xOf(side);
     if (mine && !noRage && !G.noRage) u.nu = Math.min(TUNE.nuFull, u.nu + Math.round(n * (side !== G.my && G.floor ? G.floor.nuMul : 1)));
     if (t === 'kim') u.armor = Math.min(u.armorCap, u.armor + TUNE.armor * k);
-    if (t === 'moc') heal(u, TUNE.heal * k, x);
+    if (t === 'hoa') heal(u, TUNE.heal * k, x);
     if (t === 'thuy') u.mana = Math.min(manaCap(u), u.mana + TUNE.mana * k);
-    if (t === 'hoa') u.fury = Math.min(TUNE.furyCap, u.fury + TUNE.fury * k);
-    if (t === 'tho') {
+    // đá nâu: ai ghép cũng được nộ (hệ Thổ được thêm phần đúng hệ ở trên, thành gấp đôi)
+    if (t === 'tho' && !noRage && !G.noRage) u.nu = Math.min(TUNE.nuFull, u.nu + Math.round(n * TUNE.rage * (side !== G.my && G.floor ? G.floor.nuMul : 1)));
+    if (t === 'moc') {
       const add = Math.min(TUNE.grow * k, TUNE.growCap - u.grown);
       u.grown += add; u.max += add; u.hp += add;
     }
@@ -1040,7 +1044,7 @@
       const cut = Math.min(TUNE.wither * n, v.max - Math.round(v.base * 0.8));
       if (cut > 0) { v.max -= cut; v.hp = Math.min(v.hp, v.max); }
     }
-    if (t === 'thuy') v.fury = 0; // chỉ dập lửa tích cho kiếm, không tắt vết cháy đang hành hạ họ
+    if (t === 'thuy') v.nu = Math.max(0, v.nu - Math.round(n * TUNE.quench));
     if (t === 'hoa') v.armor = Math.max(0, v.armor - TUNE.melt * n);
     if (t === 'tho') v.mana = Math.max(0, v.mana - TUNE.block * n);
   }
@@ -1631,6 +1635,7 @@
     if (playing) { random = seeded(seed); fillBoard(); G.busy = false; }
     hud(); // đổi tiêu đề sang "GHÉP NHANH!" dù tranh đoạt nổ ở lượt ai
     let left = G.duelMs, last = performance.now(), sent = 0;
+    if (!G.speed) { bots.forEach(side => { G.score[side] = Math.round(goal[side].kiem); }); left = 0; } // chạy thử không hoạt cảnh: khỏi chờ 10 giây
     while (left > 0 && round === G.round) {
       await new Promise(r => setTimeout(r, 80));
       const now = performance.now(), dt = now - last;
@@ -1826,7 +1831,7 @@
         say(`${u.name} nổi giận: kiếm đánh mạnh gấp ${TUNE.rageHit} cho tới khi gỡ lại.`);
       }
       box.classList.toggle('rage', mad);
-      box.querySelector('.armor').textContent = [mad && '😡', u.fury && `🔥${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.frozen && '❄️', G.lua && G.lua.side !== sideOf(u) && '♨️' + G.lua.left, G.song && G.song.side === sideOf(u) && '🌊' + G.song.left, u.pierceReady && '🗡️', u.sealed && '🔒', u.guard && '✋'].filter(Boolean).join(' ');
+      box.querySelector('.armor').textContent = [mad && '😡', u.fury && `⚔️+${u.fury}`, u.burn && '♨️', u.noheal && '🚫', u.daze && '😵', u.tired === 1 && '🥱', u.bound && '🌿', u.frozen && '❄️', G.lua && G.lua.side !== sideOf(u) && '♨️' + G.lua.left, G.song && G.song.side === sideOf(u) && '🌊' + G.song.left, u.pierceReady && '🗡️', u.sealed && '🔒', u.guard && '✋'].filter(Boolean).join(' ');
       box.classList.toggle('dazed', !!u.daze);
       box.classList.toggle('tired', u.tired === 1);
       box.classList.toggle('bound', !!u.bound);
@@ -1905,7 +1910,7 @@
 
   // luật chơi chia tab, mở từ màn chính hoặc nút ? trong trận (khi đó tab Tướng chọn sẵn nhân vật của mình)
   function rules(back, mine) {
-    const stone = t => `<img class="ic" src="${uiSrc('gem-' + STONE[t])}" alt="">`;
+    const stone = t => `<img class="ic" src="${uiSrc(daTen(t))}" alt="">`;
     const pages = [
       ['Cơ bản', `<h3>Mục tiêu</h3>
         <p>Đổi chỗ hai viên đá cạnh nhau để xếp <b>3 viên cùng loại</b> trở lên. Đánh cho đối thủ <b>hết máu</b> là thắng.</p>
@@ -1935,7 +1940,7 @@
       ['Ký hiệu', `<h3>Ngọc khảm</h3>
         <p>Luôn có tác dụng, không may rủi. Mỗi nhát kiếm: 💥 thêm sát thương, 🗡️ xuyên bớt giáp, 🧲 rút bớt giáp địch về mình, 🔒 rút mana địch. 🛡️ giảm sát thương tuyệt chiêu và Thủy Tiễn, 🔁 dội đòn.</p>
         <h3>Trên thẻ</h3>
-        <p>Thanh vàng 🛡 là giáp · 🔥 lửa cho nhát kiếm sau · ♨️ đang cháy · 🚫 không hồi máu được · ✋ đang có khiên.</p>
+        <p>Thanh vàng 🛡 là giáp · ♨️ đang cháy · 🚫 không hồi máu được · ✋ đang có khiên.</p>
         <h3>Trạng thái xấu</h3>
         <p>😵 choáng: không dùng được chiêu · 🥱 vừa tung chiêu: lượt sau kiếm yếu đi · 🌿 trói: mất lượt.</p>`],
       ['Tướng', `<div class="pick">${HEROES.map(h => `<button type="button" data-hero="${h.id}" style="--e:${h.color}" aria-label="${h.name}">${face(h.id)}</button>`).join('')}</div>

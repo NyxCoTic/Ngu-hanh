@@ -112,8 +112,8 @@
     ['Đấu với bạn qua mạng chưa dùng được chiêu khủng.', 'Mega skills are not available in online matches yet.'],
     // trong trận
     ['Rời trận', 'Leave'], ['❮ Rời trận', '❮ Leave'], ['Tua nhanh', 'Fast forward'], ['Toàn màn hình', 'Full screen'], ['Âm thanh', 'Sound'], ['Tạm dừng', 'Pause'], ['Luật chơi', 'How to Play'],
-    ['hồi máu', 'healing'], ['đầy mana và thêm nộ', 'mana and extra rage'], ['giáng một đòn', 'a direct hit'], ['giáp', 'armor'], ['chặn hồi máu', 'blocks healing'], ['hút bớt máu tối đa', 'lowers max HP'], ['dập lửa tích cho kiếm', 'puts out sword fire'],
-    ['lửa cho nhát kiếm sau', 'fire for the next sword hit'], ['nung chảy giáp', 'melts armor'], ['máu tối đa', 'max HP'], ['chặn mana', 'blocks mana'],
+    ['hồi máu', 'healing'], ['đầy mana và thêm nộ', 'mana and extra rage'], ['giáng một đòn', 'a direct hit'], ['giáp', 'armor'], ['chặn hồi máu', 'blocks healing'], ['hút bớt máu tối đa', 'lowers max HP'], ['dập bớt nộ', 'drains rage'],
+    ['nộ', 'rage'], ['nung chảy giáp', 'melts armor'], ['máu tối đa', 'max HP'], ['chặn mana', 'blocks mana'],
     ['Thiên Lôi Phạt', 'Thunder Strike'], ['đánh xuyên giáp', 'pierces armor'], ['sét đánh các cụm 4 ô ở những chỗ bạn chạm', 'lightning hits 4-cell groups where you tap'],
     ['Vạn Mộc Giảo Sát', 'Root Bind'], ['trói đối thủ mất lượt', 'binds the foe to skip a turn'], ['rễ cây quấn từng viên cùng loại với viên bạn chạm (quấn kiếm thì chỉ tính sát thương tối đa 2 viên)', 'roots wrap every gem of the type you tap (swords count for at most 2 hits)'],
     ['Cuồng Phong Trận', 'Cyclone'], ['cuốn sạch mana đối thủ', 'takes all foe mana'], ['gió lốc quét ngang, dọc hoặc chéo theo hướng bạn kéo', 'a whirlwind sweeps the line you drag'],
@@ -166,7 +166,7 @@
     ['Khắc hệ đối thủ thì kiếm mạnh thêm {}%, và ghép màu khắc hệ sẽ khoá một thứ của họ:', "Countering your rival makes swords {0}% stronger, and matching the countering color locks one of their resources:"],
     ['Giáp', 'Armor'], ['30 giáp là giảm 30% sát thương, tối đa {}%. Mỗi đòn trúng làm giáp mòn đi.', '30 armor cuts damage by 30%, up to {0}%. Each hit wears armor down.'], ['Nổi Giận', 'Enrage'], ['Máu còn lại thua đối thủ từ {}% trở lên thì kiếm đánh mạnh gấp {}.', 'When you trail by {0}% HP or more, swords hit x{1}.'],
     ['Ngọc khảm', 'Socket gems'], ['Luôn có tác dụng, không may rủi. Mỗi nhát kiếm: 💥 thêm sát thương, 🗡️ xuyên bớt giáp, 🧲 rút bớt giáp địch về mình, 🔒 rút mana địch. 🛡️ giảm sát thương tuyệt chiêu và Thủy Tiễn, 🔁 dội đòn.', 'Always active, no luck. Per sword hit: 💥 more damage, 🗡️ armor piercing, 🧲 steal armor, 🔒 drain mana. 🛡️ cuts ultimate and Water Arrow damage, 🔁 reflects.'],
-    ['Trên thẻ', 'On the hero card'], ['Thanh vàng 🛡 là giáp · 🔥 lửa cho nhát kiếm sau · ♨️ đang cháy · 🚫 không hồi máu được · ✋ đang có khiên.', 'Yellow bar 🛡 is armor · 🔥 fire for next hit · ♨️ burning · 🚫 cannot heal · ✋ shielded.'],
+    ['Trên thẻ', 'On the hero card'], ['Thanh vàng 🛡 là giáp · ♨️ đang cháy · 🚫 không hồi máu được · ✋ đang có khiên.', 'Yellow bar 🛡 is armor · ♨️ burning · 🚫 cannot heal · ✋ shielded.'],
     ['Trạng thái xấu', 'Bad states'], ['😵 choáng: không dùng được chiêu · 🥱 vừa tung chiêu: lượt sau kiếm yếu đi · 🌿 trói: mất lượt.', '😵 stunned: no skills · 🥱 just cast: weaker swords next turn · 🌿 bound: skip a turn.'],
     ['<b>{}</b> · Hệ {} (khắc {})<br> <b>Nội tại</b>: {}.<br>{} <b>{}</b> ({} mana): {}.<br>{} <b>{}</b>: {}; {}.', '<b>{0}</b> · {1} (counters {2})<br> <b>Passive</b>: {3}.<br>{4} <b>{5}</b> ({6} mana): {7}.<br>{8} <b>{9}</b>: {10}; {11}.'],
     // chọn chế độ, phòng
@@ -186,7 +186,7 @@
     ['Thông tin', 'Info'], ['Đá khắc hệ đối thủ sẽ khoá một thứ của họ; kiếm khắc hệ đánh mạnh hơn.', "Countering gems lock your rival's resources; countering swords hit harder."], ['Nhân vật', 'Heroes'], ['Chiêu thức', 'Skills'], ['Nội tại', 'Passive'], ['luôn bật', 'always on'], ['{} nộ', '{0} rage'],
     ['Lấy {}% máu, {}. Đủ {} nộ tung được bản non {}% máu.', 'Takes {0}% HP, {1}. At {2} rage, a half version takes {3}% HP.'], ['lấy {}% máu, {}; đủ {} nộ tung được bản non {}% máu', 'takes {0}% HP, {1}; at {2} rage a half version takes {3}% HP'],
     ['Tới lượt sau, mọi đòn chỉ còn {}%. Ghép 4 kiếm phá được.', 'Until next turn hits deal only {0}%. 4 swords break it.'], ['tới lượt sau, mọi đòn chỉ còn {}%; ghép 4 kiếm phá được', 'until next turn hits deal only {0}%; 4 swords break it'],
-    ['Hệ {} · khắc <b style="{}">{}</b> · sợ <b style="{}">{}</b>', '{0} · beats <b style="{1}">{2}</b> · fears <b style="{3}">{4}</b>'], ['Máu', 'HP'], ['Nộ', 'Rage'],
+    ['Hệ {} · khắc <b style="{}">{}</b> · sợ <b style="{}">{}</b>', '{0} · beats <b style="{1}">{2}</b> · fears <b style="{3}">{4}</b>'], ['Máu', 'HP'], ['Đánh', 'Attack'], ['Máu tối đa', 'Max HP'], ['Nộ', 'Rage'],
     // sao lưu
     ['Sao lưu', 'Save code'], ['Sao lưu tiến độ', 'Back up progress'], ['Mã giữ ngọc, sao tháp và cài đặt của máy này. Cất mã vào Ghi chú, sang máy khác thì dán vào.', 'The code keeps your gems, tower stars and settings. Save it in your notes and paste it on another device.'],
     ['Chép mã của tôi', 'Copy my code'], ['Mã sao lưu của bạn', 'Your save code'], ['Đã có mã?', 'Have a code?'], ['Dán mã vào đây', 'Paste code here'], ['Dán mã sao lưu', 'Paste save code'], ['Khôi phục', 'Restore'],
