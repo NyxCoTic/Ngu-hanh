@@ -1,0 +1,5 @@
+/* làm tối trang chủ đang vẽ sẵn bên dưới, chỉ để lại dòng chữ */
+#batdau { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; background: rgba(10, 4, 34, .74); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .35s; }
+#batdau.di { opacity: 0; pointer-events: none; }
+#batdau button { margin: 0; padding: 0 16px; border: 0; background: none; outline: 0; cursor: pointer; font-family: 'Lora', Georgia, serif; font-style: italic; font-weight: 700; font-size: min(9vw, 9vh); text-align: center; color: #ffe566; text-shadow: 0 2px 0 #a3420c, 0 0 18px #ffb020; animation: batdau-nhip 1.4s ease-in-out infinite; }
+@keyframes batdau-nhip { 50% { opacity: .55; transform: scale(1.05); } }
