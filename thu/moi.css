@@ -74,8 +74,8 @@ html body #mute#mute#mute#mute[data-tat]::after { content: ''; position: absolut
 @keyframes nhip-toi { to { scale: 1.1; filter: brightness(1.35); } }
 #moi .buc.vao { animation: vao .4s cubic-bezier(.2, 1.3, .4, 1); }
 @keyframes vao { from { opacity: 0; scale: .94; } }
-#moi .buc.vao .chu > span { animation: troi .5s .1s cubic-bezier(.2, 1.6, .4, 1) backwards; }
-@keyframes troi { from { translate: 0 60%; opacity: 0; } }
+#moi .buc.vao .chu > span { animation: chu-troi .5s .1s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+@keyframes chu-troi { from { translate: 0 60%; opacity: 0; } }
 #bay { position: fixed; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; }
 #bay[hidden] { display: none; }
 #bay i { position: absolute; left: var(--x); top: -20px; scale: var(--co); animation: roi var(--t) var(--tre) linear infinite; }

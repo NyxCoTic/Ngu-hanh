@@ -362,10 +362,12 @@
       if (ma) {
         them('div', 'ma-phong', [480, 668, 712, 92], `<span class="chia"></span>Mã phòng <strong>${ma}</strong>`);
         manh($('#tranh .chia'), [478, 668, 84, 86], 'phong-ngang-mau');
-      } else if (a.length > 1) {
-        them('div', 'nut-chinh vang', [590, 670, 492, 86], '<b>⚔️ Bắt đầu</b>');
+      } else if (a.length > 2) { // Bắt đầu (chủ phòng) hoặc Sẵn sàng (khách)
+        them('div', `nut-chinh vang${a[0].disabled ? ' mo' : ''}`, [590, 670, 492, 86], `<b>${a[0].textContent}</b>`);
         bam([590, 670, 492, 86], a[0]);
       }
+      them('div', 'nut-chinh vang', [1100, 826, 330, 80], '<b>📖 Hướng dẫn</b>');
+      bam([1100, 826, 330, 80], a.at(-2));
       const loi = khach.classList.contains('invite') ? khach.querySelector('b').textContent : 'Mời bạn';
       them('div', 'bao-phong', [380, 770, 912, 44], loi === 'Mời bạn' ? [...$$('#m-body > p')].at(-1).textContent : loi);
       if (loi.startsWith('Nhấn giữ')) them('div', 'link', [330, 910, 1012, 28], $('#m-body .url')?.textContent);

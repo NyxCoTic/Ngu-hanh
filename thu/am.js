@@ -8,6 +8,8 @@ window.AM = (() => {
   const NHAC = { menu: ['menu-3', 'menu-4', 'menu-1', 'menu-2'], tran: ['tran-1', 'tran-2', 'tran-3', 'tran-4'] };
   const luot = { menu: Math.random() * 2 | 0, tran: Math.random() * 4 | 0 };
   const NEN = 0.3;
+  // tiếng tuyệt chiêu (sét, lửa, đá giậm...) ở ui/manh/; phát chung một bộ phát đã mở khoá, iPhone mới cho kêu
+  const CHIEU = ['xuat', 'gam', 'giam', 'kiem', 'song', 'bang', 'vo', 'lua', 'gai', 'hut', 'set'];
   const buf = {}, last = {};
   let ctx = null, chung = null, bed = null, bai = null, dang = null, lang = 0, dangPhat = '';
 
@@ -16,7 +18,7 @@ window.AM = (() => {
     if (b) return b.textContent === '🔇';
     try { return localStorage.getItem('nguhanh.mute') === '1'; } catch { return false; }
   };
-  const tai = ten => (buf[ten] ??= fetch(`am/${ten}.mp3?v=3`)
+  const tai = ten => (buf[ten] ??= fetch(ten.startsWith('ui/') ? `${ten}.mp3?v=1` : `am/${ten}.mp3?v=3`)
     .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
     .then(b => new Promise((ok, loi) => ctx.decodeAudioData(b, ok, loi)))
     .catch(() => null));
@@ -32,6 +34,7 @@ window.AM = (() => {
       bed = ctx.createGain();
       bed.connect(chung);
       FX.forEach(tai);
+      CHIEU.forEach(t => tai(`ui/manh/${t}`));
     }
     if (ctx.state !== 'running' && !document.hidden) ctx.resume()?.catch?.(() => {});
     return true;
@@ -52,6 +55,11 @@ window.AM = (() => {
     if (now - (last[ten] ?? -1e9) < 55) return; // nhiều đá nổ cùng lúc thì không chồng tiếng
     last[ten] = now;
     tai(ten).then(b => { if (b) nguon(b, TO[ten] * to, chung, rate).src.start(); });
+  }
+
+  function chieu(ten, to = 1) {
+    if (!ctx || tat() || document.hidden) return;
+    tai(`ui/manh/${ten}`).then(b => { if (b) nguon(b, to, chung).src.start(); });
   }
 
   function dung(giay = 0.6) {
@@ -127,5 +135,5 @@ window.AM = (() => {
   const loa = document.querySelector('#mute');
   if (loa) new MutationObserver(theoMan).observe(loa, { childList: true, characterData: true, subtree: true });
 
-  return { play, nhac, ket, get bai() { return bai; }, get phat() { return dang ? dangPhat : ''; }, get state() { return ctx?.state; } };
+  return { play, chieu, nhac, ket, get bai() { return bai; }, get phat() { return dang ? dangPhat : ''; }, get state() { return ctx?.state; } };
 })();

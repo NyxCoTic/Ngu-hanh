@@ -1298,6 +1298,14 @@
       return { x: p.x, y: p.y, at: (LEAD + delay(x, i) + IMPACT) / 1000, line: x.c * vy - x.r * vx };
     });
     window.ULTFX?.play(id, wrap, full, FX.quake, marks, size);
+    // tiếng của từng hệ, khớp lúc hiệu ứng chạm bàn
+    const keu = (ten, luc, to) => setTimeout(() => window.AM?.chieu(ten, to), luc);
+    const cham = LEAD + IMPACT, dot = i => cham + delay(cells[i], i); // từng cụm 4 ô
+    if (id === 'kim') cells.forEach((x, i) => { if (i % 4 === 0) keu('set', dot(i) - 60, 0.75); });
+    else if (id === 'hoa') { keu('lua', 0, 0.9); cells.forEach((x, i) => { if (i % 4 === 0) keu('giam', dot(i), 0.7); }); }
+    else if (id === 'moc') { keu('gai', cham, 1); keu('gai', cham + 700, 0.7); }
+    else if (id === 'thuy') keu('song', 120, 1);
+    else { keu('giam', cham, 1); keu('vo', cham + 120, 0.8); }
     setTimeout(() => flash(byId(id).color), LEAD + IMPACT);
     let last = 0;
     cells.forEach((x, i) => {
@@ -2003,16 +2011,25 @@
     }
   }
   // phòng chờ: mình bên trái, bạn bên phải (chưa có ai thì là chỗ bấm mời), chủ phòng bấm Bắt đầu
-  function waitingRoom({ code, host, mine, rival }, myId) {
+  let lobbyState = null;
+  function waitingRoom(state, myId) {
+    lobbyState = state;
+    // đang đọc hướng dẫn thì đừng chen ngang; bấm Đã hiểu là về phòng với tin mới nhất
+    if (!$('#modal').hidden && $('#modal').classList.contains('doc')) return;
+    const { code, host, mine, rival, ready } = state;
+    const guide = () => rules(() => waitingRoom(lobbyState, myId), lobbyState.mine);
     const leaveRoom = () => { closeRoom(); roomMenu(myId); };
-    const slot = (id, who) => `<div class="slot"><img class="cut" src="ui/moi/nv-${id}.webp" alt=""><b>${byId(id).name}</b><small>${who} · Hệ ${byId(id).element}</small></div>`;
+    const slot = (id, who, ok) => `<div class="slot"><img class="cut" src="ui/moi/nv-${id}.webp" alt=""><b>${byId(id).name}</b><small>${who} · Hệ ${byId(id).element}</small>${ok ? '<u>✅ Đã sẵn sàng</u>' : ''}</div>`;
     const empty = `<button type="button" class="slot invite"><i>+</i><b>Mời bạn</b><small>Gửi link qua Zalo, Messenger</small></button>`;
-    modal('Phòng chờ', `<div class="pair">${slot(mine, 'Bạn')}<em>VS</em>${rival ? slot(rival, 'Đối thủ') : empty}</div>
+    modal('Phòng chờ', `<div class="pair">${slot(mine, 'Bạn')}<em>VS</em>${rival ? slot(rival, 'Đối thủ', host && ready) : empty}</div>
       <p>Chọn tướng của bạn</p><div class="pick">${HEROES.map(h => `<button type="button" data-hero="${h.id}" aria-pressed="${h.id === mine}" aria-label="${h.name}"><span class="face">${face(h.id)}</span></button>`).join('')}</div>
       ${host && !rival ? `<p class="code">Mã phòng <strong>${code}</strong></p><p class="url">${inviteLink(code)}</p>` : ''}
-      <p>${rival ? (host ? 'Đủ hai người rồi!' : 'Chờ chủ phòng bấm Bắt đầu…') : 'Đang chờ bạn vào… Giữ trang này mở nhé.'}</p>`,
-    [...(host && rival ? [['⚔️ Bắt đầu', () => room?.start(), 'go']] : []), ['Rời phòng', leaveRoom]]);
+      <p>${!rival ? 'Đang chờ bạn vào… Giữ trang này mở nhé.' : host ? (ready ? 'Bạn ấy đã sẵn sàng, bấm Bắt đầu!' : 'Chờ bạn ấy bấm Sẵn sàng…') : (ready ? 'Đã sẵn sàng. Chờ chủ phòng bấm Bắt đầu…' : 'Chọn tướng rồi bấm Sẵn sàng.')}</p>`,
+    [...(!rival ? [] : host ? [[ready ? '⚔️ Bắt đầu' : '⏳ Chờ bạn sẵn sàng', () => room?.start(), 'go']]
+      : [[ready ? '✖ Chưa sẵn sàng' : '✅ Sẵn sàng', () => room?.setReady(!ready), 'go']]),
+      ['📖 Hướng dẫn', guide, 'huong-dan'], ['Rời phòng', leaveRoom]]);
     $('#modal').classList.add('lobby');
+    if (host && rival && !ready) $('#m-actions > button.go').disabled = true;
     const invite = $('#m-body .invite');
     if (invite) invite.onclick = () => share(invite, inviteLink(code));
     for (const b of $('#m-body').querySelectorAll('[data-hero]')) b.onclick = () => room?.pick(b.dataset.hero);

@@ -85,26 +85,8 @@ window.MANH = (() => {
   const kep = t => t < 0 ? 0 : t > 1 ? 1 : t;
   const ease = t => { t = kep(t); return t * t * (3 - 2 * t); };
 
-  // tiếng rồng gầm, đá vỡ, tụ lực: ba đoạn tạo sẵn, theo nút tắt tiếng của game
-  let loa = null;
-  const tep = {}, am = {};
-  for (const k of ['xuat', 'gam', 'giam', 'kiem', 'song', 'bang', 'vo', 'lua', 'gai', 'hut', 'set']) tep[k] = fetch(`ui/manh/${k}.mp3?v=1`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
-  // phải gọi ngay trong lúc người chơi bấm, điện thoại mới cho phát
-  function tieng() {
-    let tat = false;
-    try { tat = localStorage.getItem('nguhanh.mute') === '1' || document.querySelector('#mute')?.textContent === '🔇'; } catch { /* bị chặn thì thôi */ }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (tat || !AC) return () => {};
-    try { loa ??= new AC(); loa.resume(); } catch { return () => {}; }
-    for (const k in tep) am[k] ??= tep[k].then(b => b && new Promise((ok, loi) => loa.decodeAudioData(b.slice(0), ok, loi))).catch(() => null);
-    return (ten, to = 1) => am[ten].then(buf => {
-      if (!buf) return;
-      const src = loa.createBufferSource(), g = loa.createGain();
-      src.buffer = buf; g.gain.value = to;
-      src.connect(g).connect(loa.destination);
-      src.start();
-    });
-  }
+  // tiếng của chiêu nằm trong am.js (một bộ phát chung, theo nút tắt tiếng của game)
+  const tieng = () => (ten, to = 1) => window.AM?.chieu(ten, to);
 
   // tấm vẽ phủ màn hình: `ve(g, t)` gọi từng khung tới hết `dai` giây; tab ẩn thì vẫn kết thúc
   function dien(dai, ve, het) {

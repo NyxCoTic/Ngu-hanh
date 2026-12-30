@@ -11,7 +11,8 @@
 #modal#modal#modal #m-actions > button { border: 0 !important; border-radius: 0 !important; border-image: none !important; box-shadow: none !important; background: url(ui/moi/dai-tim.webp) center / 100% 100% no-repeat !important; min-height: 48px; color: #fff; font: 800 17px/1.2 var(--than); text-shadow: 0 1px 3px #1a0050; }
 #modal#modal#modal #m-actions > button::before, #modal#modal#modal #m-actions > button::after { display: none; }
 #modal#modal#modal #m-actions > button:active { scale: .97; }
-.cut { display: block; margin: 0 auto; object-fit: contain; filter: drop-shadow(0 8px 14px #1a005099); animation: troi 2.6s ease-in-out infinite alternate; }
+.cut { display: block; margin: 0 auto; object-fit: contain; filter: drop-shadow(0 8px 14px #1a005099); transform-origin: 50% 100%; animation: tho-nhe 2.4s ease-in-out infinite alternate; }
+@keyframes tho-nhe { to { scale: 1.012 1.028; } }
 .ico img { display: block; width: 44px; height: 40px; object-fit: contain; filter: drop-shadow(0 2px 3px #1a0050); }
 #modal#modal#modal.modes .cut { height: min(30dvh, 260px); max-width: 80%; }
 #modal#modal#modal.modes #m-body p { margin: 4px 0 6px; font-size: 13px; line-height: 1.35; }
@@ -135,3 +136,7 @@ body #kho#kho { background: linear-gradient(#14063a44, #1a084899), var(--nen) ce
 #modal#modal#modal.lobby .code strong { font-size: 22px; letter-spacing: 4px; color: #ffe27a; user-select: all; }
 #modal#modal#modal.lobby .url { font-size: 11px; font-weight: 600; opacity: .8; word-break: break-all; user-select: all; margin: 0; }
 #modal#modal#modal.lobby #m-actions > button.go { background-image: url(ui/moi/dai-vang.webp) !important; color: #4a1d00; text-shadow: 0 1px 0 #fff8; min-height: 60px; font-size: 21px; }
+
+/* phòng chờ: dấu sẵn sàng dưới tướng, nút chờ thì mờ đi */
+#modal#modal#modal.lobby .slot u { text-decoration: none; font: 800 13px/1.4 var(--than); color: #8dff7a; }
+#modal#modal#modal.lobby #m-actions > button.go:disabled { filter: grayscale(.7) brightness(.8); font-size: 17px; }

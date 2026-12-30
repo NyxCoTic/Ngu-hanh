@@ -2,7 +2,7 @@
 // chủ phòng xếp thứ tự các nước nên hai bên không lệch nhau. Tin đi qua một trạm chuyển tiếp công cộng (MQTT qua
 // WebSocket) nên hai máy khác mạng (4G, wifi công ty) vẫn gặp nhau được. Trạm này ai cũng dùng được: đừng gửi điều riêng tư.
 window.Net = (() => {
-  const PROTO = 110, PREFIX = 'nguhanh-thu/', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const PROTO = 111, PREFIX = 'nguhanh-thu/', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const LIB = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js', BROKER = 'wss://broker.emqx.io:8084/mqtt';
   const KNOCK = 2000, GIVE_UP = 90000;
 
@@ -98,21 +98,22 @@ window.Net = (() => {
   async function session(open, me, on) {
     let link = null, queue = [], waiter = null, over = false, rival = null, wants = false, rivalWants = false;
     let count = 0, mine = [], theirs = [], seen = Date.now(), warned = false, connected = false, playing = false;
+    let ready = false; // khách đã bấm Sẵn sàng trong phòng chờ chưa
 
     const push = cmd => { if (waiter) { const w = waiter; waiter = null; w(cmd); } else queue.push(cmd); };
     const flush = () => { queue = []; if (waiter) { const w = waiter; waiter = null; w(null); } };
     const close = () => { if (over) return; over = true; clearInterval(beat); flush(); link?.close(); };
     const fail = why => { if (over) return; close(); on.lost(why); };
-    const roster = () => ({ k: 'lobby', heroes: [me.hero, rival.hero] });
-    const lobby = () => { if (!over && !playing) on.lobby?.({ host: link.host, mine: me.hero, rival: rival?.hero ?? null }); };
+    const roster = () => ({ k: 'lobby', heroes: [me.hero, rival.hero], ready });
+    const lobby = () => { if (!over && !playing) on.lobby?.({ host: link.host, mine: me.hero, rival: rival?.hero ?? null, ready }); };
     const gone = () => { // người khách rời khi chưa đấu
       if (over || playing) return false;
-      rival = null; connected = false; warned = false; lobby();
+      rival = null; connected = false; warned = false; ready = false; lobby();
       return true;
     };
     const begin = game => {
       flush();
-      count = 0; mine = []; theirs = []; wants = rivalWants = false; playing = true;
+      count = 0; mine = []; theirs = []; wants = rivalWants = false; playing = true; ready = false;
       on.start(game);
     };
     function deal() { // chỉ chủ phòng gọi
@@ -131,14 +132,20 @@ window.Net = (() => {
         if (m.v !== PROTO) return fail('Hai máy dùng hai bản game khác nhau. Hãy tải lại trang.');
         if (!heroOk(m.hero)) return;
         rival = { hero: m.hero, gear: cleanGear(m.gear) };
+        ready = false;
         link.send(roster());
         lobby();
       } else if (m.k === 'pick' && link.host && !playing && rival && heroOk(m.hero)) {
         rival = { hero: m.hero, gear: cleanGear(m.gear) };
         link.send(roster());
         lobby();
+      } else if (m.k === 'ready' && link.host && !playing && rival) {
+        ready = !!m.on;
+        link.send(roster());
+        lobby();
       } else if (m.k === 'lobby' && !link.host && !playing && Array.isArray(m.heroes) && m.heroes.every(heroOk)) {
         rival = { hero: m.heroes[0] };
+        ready = !!m.ready;
         lobby();
       } else if (m.k === 'start' && !link.host && Array.isArray(m.heroes) && m.heroes.every(heroOk) && Number.isInteger(m.seed) && Array.isArray(m.gear)) {
         begin({ seed: m.seed, heroes: m.heroes.slice(0, 2), gear: [cleanGear(m.gear[0]), cleanGear(m.gear[1])] });
@@ -194,7 +201,13 @@ window.Net = (() => {
         else if (rival) link.send(roster());
         lobby();
       },
-      start() { if (!over && !playing && link.host && rival) deal(); },
+      start() { if (!over && !playing && link.host && rival && ready) deal(); },
+      setReady(on) { // khách báo sẵn sàng; chủ phòng chỉ bắt đầu được sau đó
+        if (over || playing || link.host || !rival) return;
+        ready = !!on;
+        link.send({ k: 'ready', on: ready });
+        lobby();
+      },
       submit(cmd) {
         if (over) return;
         if (!link.host) return link.send({ k: 'req', cmd });
