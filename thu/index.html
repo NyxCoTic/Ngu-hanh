@@ -44,6 +44,9 @@ if (/tgWebApp/.test(location.hash)) {
 <link rel="stylesheet" href="batdau.css?v=2">
 </head>
 <body>
+<!-- màn chờ: che khung cũ trong lúc tải; batdau.js gỡ khi trang chủ đã vẽ xong -->
+<div id="cho" style="position:fixed;inset:0;z-index:1999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#1a0848;text-align:center;font:italic 700 34px/1.2 Lora,Georgia,serif;color:#ffe566"><span>Ngũ Hành Chibi</span><span style="font-size:18px;color:#d9ccff">Đang tải…</span></div>
+<script>try { if (localStorage.getItem('nguhanh.lang') === 'en') document.getElementById('cho').innerHTML = document.getElementById('cho').innerHTML.replace('Ngũ Hành Chibi', 'Five Elements Chibi').replace('Đang tải…', 'Loading…'); } catch { }</script>
 <main>
   <header>
     <h1>Ngũ Hành Chibi</h1>
@@ -163,6 +166,6 @@ if (/tgWebApp/.test(location.hash)) {
 <script src="moi.js?v=11"></script>
 <script src="saoluu.js?v=3"></script>
 <script src="bam.js?v=1"></script>
-<script src="batdau.js?v=2"></script>
+<script src="batdau.js?v=5"></script>
 </body>
 </html>
