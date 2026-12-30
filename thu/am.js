@@ -16,7 +16,7 @@ window.AM = (() => {
     if (b) return b.textContent === '🔇';
     try { return localStorage.getItem('nguhanh.mute') === '1'; } catch { return false; }
   };
-  const tai = ten => (buf[ten] ??= fetch(`am/${ten}.mp3?v=1`)
+  const tai = ten => (buf[ten] ??= fetch(`am/${ten}.mp3?v=2`)
     .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
     .then(b => new Promise((ok, loi) => ctx.decodeAudioData(b, ok, loi)))
     .catch(() => null));
